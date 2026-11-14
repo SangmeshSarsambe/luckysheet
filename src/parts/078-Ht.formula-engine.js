@@ -5319,6 +5319,100 @@ parseDateToSerial: function (input) {
                 const d = en.derived || (en.derived = {});
                 return d[name] || (d[name] = build(en));
             },
+            // Flat value list of a pass-cached range (same output as getRangeArray(data)[0]),
+            // computed once per pass. Returns null if `data` is not a pass-cached range.
+            // The returned array is shared: callers must not modify it.
+            p._passFlat = function (data) {
+                const pc = this._passRangeCache;
+                if (!pc || !pc.byData) return null;
+                const en = pc.byData.get(data);
+                if (!en) return null;
+                const d = en.derived || (en.derived = {});
+                return d.flat || (d.flat = this.getRangeArray(en.data)[0]);
+            },
+            // Candidate rows for *IFS-style functions (criteria_range, criterion pairs starting
+            // at args[start]). Uses a value -> positions hash for plain equality criteria and
+            // verifies the remaining criteria only on those rows with the original
+            // `!!cell && acompareb(cell, criterion)` test, so results are identical to the
+            // full scan. Returns ascending positions, or null when the fast path does not
+            // apply (caller then runs its normal full scan).
+            p._ifsCandidates = function (args, start, n) {
+                const pc = this._passRangeCache;
+                if (!pc || !pc.byData) return null;
+                const crits = [];
+                for (let e = start; e < args.length; e += 2) {
+                    const en = pc.byData.get(args[e]);
+                    if (!en) return null;
+                    const d = en.derived || (en.derived = {});
+                    const flat = d.flat || (d.flat = this.getRangeArray(en.data)[0]);
+                    if (flat.length !== n) return null;
+                    crits.push({ d: d, flat: flat, u: args[e + 1], list: null });
+                }
+                if (crits.length === 0) return null;
+                let best = null;
+                for (let i = 0; i < crits.length; i++) {
+                    const c = crits[i], u = c.u;
+                    let kind = null, key = null;
+                    if ((typeof u === "number" || typeof u === "string") && B(u)) {
+                        key = parseFloat(u);
+                        if (key === key) kind = "num";
+                    } else if (typeof u === "string" && u.trim() !== "" && u.indexOf("*") === -1 && u.indexOf("?") === -1 && u.charCodeAt(0) !== 35 && !this.isCompareOperator(u).flag) {
+                        kind = "str";
+                        key = u;
+                    }
+                    if (!kind) continue;
+                    let idx = c.d.critIndex;
+                    if (!idx) {
+                        // num: numeric cells by parsed value; str: plain text cells by exact text;
+                        // odd: everything else that is truthy (booleans, errors, blank-ish strings),
+                        // always checked with the original comparison.
+                        idx = c.d.critIndex = { num: new Map(), str: new Map(), odd: [] };
+                        const flat = c.flat;
+                        for (let pos = 0; pos < flat.length; pos++) {
+                            const f = flat[pos];
+                            if (!f) continue;
+                            let m = null, k = null;
+                            if (typeof f === "number") { m = idx.num; k = f; }
+                            else if (typeof f === "string" && f.charCodeAt(0) !== 35) {
+                                if (B(f)) { k = parseFloat(f); if (k === k) m = idx.num; }
+                                else if (f.trim() !== "") { m = idx.str; k = f; }
+                            }
+                            if (m) {
+                                const arr = m.get(k);
+                                arr ? arr.push(pos) : m.set(k, [pos]);
+                            } else idx.odd.push(pos);
+                        }
+                    }
+                    let list = (kind === "num" ? idx.num : idx.str).get(key) || [];
+                    if (idx.odd.length > 0) {
+                        const merged = [];
+                        let a = 0, b = 0;
+                        const odd = idx.odd;
+                        while (a < list.length || b < odd.length) {
+                            if (b >= odd.length || (a < list.length && list[a] < odd[b])) merged.push(list[a++]);
+                            else { const pos = odd[b++]; this.acompareb(c.flat[pos], u) && merged.push(pos); }
+                        }
+                        list = merged;
+                    }
+                    c.list = list;
+                    if (!best || list.length < best.list.length) best = c;
+                }
+                if (!best) return null;
+                if (crits.length === 1) return best.list;
+                const out = [];
+                for (let j = 0; j < best.list.length; j++) {
+                    const pos = best.list[j];
+                    let ok = true;
+                    for (let i = 0; i < crits.length; i++) {
+                        const c = crits[i];
+                        if (c === best) continue;
+                        const f = c.flat[pos];
+                        if (!(!!f && this.acompareb(f, c.u))) { ok = false; break; }
+                    }
+                    ok && out.push(pos);
+                }
+                return out;
+            },
             p._passRangeCachePatch = function (r, c, si, val) {
                 const pc = this._passRangeCache;
                 if (!pc) return;

@@ -2595,7 +2595,16 @@
                     var t = 0
                         , l = arguments;
                     qn(l);
-                    for (var a = p.getRangeArray(l[0])[0], o = new Array(a.length), e = 0; e < o.length; e++)
+                    // Fast path (custom): hash-based candidate rows on pass-cached ranges.
+                    var a = p._passFlat(l[0])
+                        , _cand = a ? p._ifsCandidates(l, 1, a.length) : null;
+                    if (_cand) {
+                        for (var e = 0; e < _cand.length; e++)
+                            t = _t(t, "+", a[_cand[e]] || '');
+                        return t
+                    }
+                    a || (a = p.getRangeArray(l[0])[0]);
+                    for (var o = new Array(a.length), e = 0; e < o.length; e++)
                         o[e] = !0;
                     for (var e = 1; e < l.length; e += 2)
                         for (var s = p.getRangeArray(l[e])[0], u = l[e + 1], d = 0; d < s.length; d++) {
