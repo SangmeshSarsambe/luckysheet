@@ -1,0 +1,88 @@
+    var Ho, Pp, Lp, Yf, Xf = Ie(() => {
+        nl();
+        Ht();
+        Ze();
+        Lc();
+        Ho = Ml(yn());
+        Al();
+        pa();
+        Pp = e => {
+            let n = e.replace(/y/g, "Y");
+            return n = n.replace(/d/g, "D"),
+                n = n.replace(/h/g, "H"),
+                n = n.replace(/上午\/下午/g, "A"),
+                n = n.replace(/上午/g, "A"),
+                n = n.replace(/下午/g, "A"),
+                n = n.replace(/AM\/PM/g, "A"),
+                n = n.replace(/AM/g, "A"),
+                n = n.replace(/PM/g, "A"),
+                n = n.replace(/\"/g, ""),
+                n.includes("A") && (n = n.replace(/H/g, "h")),
+                n
+        }
+            ,
+            Lp = {
+                cellFocus: function (e, n, t) {
+                    let l = h.visibledatarow[e]
+                        , a = e == 0 ? 0 : h.visibledatarow[e - 1]
+                        , o = h.visibledatacolumn[n]
+                        , s = n == 0 ? 0 : h.visibledatacolumn[n - 1]
+                        , u = be.mergeborer(h.flowdata, e, n)
+                        , d = t.ct.fa || "YYYY-MM-DD"
+                        , f = mt("yyyy-MM-dd hh:mm:ss", t.v)
+                        , m = Pp(d)
+                        , g = !1
+                        , y = !1
+                        , v = !1
+                        , k = !0
+                        , b = !1;
+                    u && (l = u.row[1],
+                        a = u.row[0],
+                        o = u.column[1],
+                        s = u.column[0]),
+                        $(".cell-date-picker").show().css({
+                            width: o - s + 1,
+                            height: l - a + 1,
+                            left: s,
+                            top: a
+                        }),
+                        /[上午下午]/.test(d) && (b = !0),
+                        /[Hhms]/.test(m) && (g = !0),
+                        /[YMD]/.test(m) || (y = !0),
+                        /s/.test(m) && (v = !0),
+                        /A/.test(m) && (k = !1);
+                    let w = Bo("#luckysheet-input-box", {
+                        allowInput: !1,
+                        noCalendar: y,
+                        enableSeconds: v,
+                        enableTime: g,
+                        dateFormat: m,
+                        time_24hr: k,
+                        defaultDate: f,
+                        onClose() {
+                            setTimeout(() => {
+                                w.destroy()
+                            }
+                                , 0)
+                        },
+                        parseDate: (x, C) => (0,
+                            Ho.default)(x).toDate(),
+                        formatDate: (x, C, S) => b ? (0,
+                            Ho.default)(x).format(C).replace("AM", "\u4E0A\u5348").replace("PM", "\u4E0B\u5348") : (0,
+                                Ho.default)(x).format(C),
+                        onChange: function (x, C) {
+                            let S = Ws(new Date(x));
+                            $("#luckysheet-rich-text-editor").html(C),
+                                Ka(e, n, S, {
+                                    isRefresh: !1
+                                }),
+                                zc(e, n, "ct", t.ct),
+                                g || p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1])
+                        }
+                    });
+                    $("#luckysheet-input-box").click()
+                }
+            },
+            Yf = Lp
+    }
+    );

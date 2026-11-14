@@ -1,0 +1,79 @@
+    function vc(e, n, t, l, a) {
+        let o = _u();
+        o = xe(o, {
+            logotitle: a
+        }),
+            o = xe(o, {
+                menu: Ou()
+            });
+        let s = Cu;
+        h.config == null && (h.config = {}),
+            gn(n, e);
+        let d = Q().info
+            , f = '<button id="luckysheet-bottom-add-row" class="btn btn-default">' + d.add + '</button><input id="luckysheet-bottom-add-row-input" type="text" class="luckysheet-datavisual-config-input luckysheet-mousedown-cancel" placeholder="' + (me.addRowCount || 100) + '"><span style="font-size: 14px;">' + d.row + '</span><span style="font-size: 14px;color: #9c9c9c;">(' + d.addLast + ")</span>"
+            , m = ' <button id="luckysheet-bottom-bottom-top" class="btn btn-default" style="">' + d.backTop + "</button>"
+            , g = xe(d.pageInfo, {
+                total: me.total ? me.total : "",
+                totalPage: me.pageInfo.totalPage ? me.pageInfo.totalPage : "",
+                currentPage: me.pageInfo.currentPage ? me.pageInfo.currentPage : ""
+            })
+            , y = ' <span id="luckysheet-bottom-page-info" style="font-size: 14px;color: #f34141;">' + g + '</span> <button id="luckysheet-bottom-page-next" class="btn btn-danger" style="">\u4E0B\u4E00\u9875</button>'
+            , v = ' <span id="luckysheet-bottom-page-info" style="font-size: 14px;color: #f34141;">' + g + "</span>"
+            , k = "";
+        me.enableAddRow && (k += f),
+            me.enablePage && (parseInt(me.pageInfo.totalPage) == 1 ? k += v : k += y),
+            me.enableAddBackTop && (k += m);
+        let b = xe('<div id="luckysheetcoltable_0" class="luckysheet-cell-flow-col"> <div id ="luckysheet-sheettable_0" class="luckysheet-cell-sheettable" style="height:${height}px;width:${width}px;"></div><div id="luckysheet-bottom-controll-row" class="luckysheet-bottom-controll-row"> ' + k + " </div> </div>", {
+            height: h.rh_height,
+            width: h.ch_width - 1
+        })
+            , w = xe(Ru, {
+                width: h.ch_width,
+                index: 0,
+                column: ""
+            });
+        s = xe(s, {
+            width: h.ch_width,
+            flow: b,
+            index: 0
+        }),
+            o = xe(o, {
+                flow: s,
+                rowHeader: "<div style='height:" + h.rh_height + "px' id='luckysheetrowHeader_0' class='luckysheetsheetchange'></div>",
+                columnHeader: w,
+                functionButton: me.functionButton
+            }),
+            $("#" + h.container).append(o),
+            $("#luckysheet-scrollbar-x div").width(h.ch_width),
+            $("#luckysheet-scrollbar-y div").height(h.rh_height + h.columnHeaderHeight - h.cellMainSrollBarSize - 3),
+            $("body").append(Fu),
+            $("body").append(Tu),
+            $("body").append(Su()),
+            $("body").append(Mu),
+            $("body").append(xe(Wi(), {
+                menuid: "filter"
+            })),
+            $("body").append(xe(Yi(), {
+                menuid: "filter"
+            })),
+            $("body").append(Eu()),
+            $("#luckysheet-rows-h").width(h.rowHeaderWidth - 1.5),
+            $("#luckysheet-cols-h-c").height(h.columnHeaderHeight - 1.5),
+            $("#luckysheet-left-top").css({
+                width: h.rowHeaderWidth - 1.5,
+                height: h.columnHeaderHeight - 1.5
+            }),
+            $("#luckysheet_info_detail_input").val(me.title)
+    }
+    var Sf = Ie(() => {
+        jt();
+        Sl();
+        jr();
+        Yt();
+        Kt();
+        Ti();
+        ht();
+        Ze();
+        vt()
+    }
+    );

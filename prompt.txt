@@ -1,0 +1,87 @@
+# Context: custom spreadsheet engine for very large Excel workbooks
+
+## What this file is
+`C:\Sangmesh\ls\js\luckysheet.umd.0.5.5.js` (~6 MB, ~116k lines) is the core of a web app that works like Excel in the browser. It was originally built on the open-source Luckysheet library, but has since been extended far beyond it. **Treat it as its own codebase.** It's an esbuild UMD bundle, pretty-printed, so the names are short and meaningless (`p`, `h`, `Ft`, `K`, `zl`, `nr`, `Ye`, `me`). Since then it has been **heavily hand-edited directly inside the bundle**. You can spot the custom code because it has comments; the original minified code has none. It isn't under git, and there's no source map.
+
+**This file is the only source of truth.** Do NOT fetch, read or compare against the public Luckysheet repository, its docs, npm packages, or anything else online. The public version is very old and far less capable than this one. Everything you need is in this file.
+
+Main objects you'll come across (check these yourself):
+- `p` / `Mp`: the formula engine object (`execfunction`, `execFunctionGroup`, `getcellrange`, the calc chain, and the custom `_dependency*` index attached around line 68160+)
+- `h`: global store (`h.flowdata` = current sheet grid, `h.luckysheetfile` = all sheets, undo/redo stacks)
+- `me`: config (`luckysheet.config`), including custom flags like `enableDependencyIndexOptimization`, `debugDependencyIndex`, `validateDependencyIndex` and `dependencyIndexMaxRefKeys`
+- `Ye(...)`: apply changes, record undo and redraw. `groupValuesRefresh`: write calculated values back into the sheet.
+- Built-in formula functions (VLOOKUP, XLOOKUP, SUMIFS, ...) are defined around lines 98000-100000+
+
+Main custom areas (rough line ranges):
+- 44058-44404: autofill (drag-fill) with formulas
+- 52218-52406: rewritten `Ye` (undo/redo snapshots, refresh)
+- 57292-58562: rewritten copy / cut / paste / paste-values
+- 61906-61967: copy sheet
+- 62952-63075: date parsing (DD-MMM-YY, Excel serial dates)
+- 63456+: `getcellusedrange` (whole-column refs like `J:J`)
+- 63711-64453: formula bar help, keeping the cursor in place, F4 to cycle `$` references
+- 65594-66490: calc chain upkeep, which sheets depend on which, circular-reference detection and reporting
+- 66492-67790: `execFunctionGroup` (recalculation) plus a near-copy, `execFunctionGroupChanged`
+- 67877-68100: `execfunction` (convert one formula to JS, compile with a cache, run it)
+- 68160-69165: persistent **dependency index** (list of which formulas read which ranges, patched as cells change; recalculates only what's affected)
+- 98900-100000+: VLOOKUP/XLOOKUP and related changes with a used-range cache
+
+## Workload: this matters most
+The app handles **very large, very complex Excel workbooks**:
+- many sheets with cross-sheet references, tens or hundreds of thousands of rows, and tens of thousands of formulas
+- heavy use of VLOOKUP / XLOOKUP / INDEX-MATCH / SUMIFS / COUNTIFS / SUMPRODUCT / OFFSET / INDIRECT, whole-column references (`A:A`) and long dependency chains
+- users editing, pasting large blocks, filling formulas down thousands of rows, inserting or deleting rows and columns, and switching sheets
+
+Users notice two things: **calculation speed** (load, edit-then-recalculate, paste, fill) and **correctness** (no stale values, results matching Excel). Each was built by hand on top of the other over many changes.
+
+## What I want from you
+1. **Read and understand the code yourself.** Trace a single-cell edit end to end: input -> `execFunctionGroup` -> dependency index or fallback path -> `execfunction` -> reading cell values (`luckysheet_getcelldata`) -> `groupValuesRefresh` -> `Ye` and redraw. Do the same for paste, autofill, insert/delete rows, and the first recalculation when a workbook loads.
+2. **Find correctness bugs**, especially cases where a dependency is missed (an edit doesn't recalculate a formula that reads it), stale caches, undo/redo errors, and cross-sheet or whole-column edge cases.
+3. **Find what makes it slow at scale:** anything that grows with the square of the data, repeated full scans, caches that get thrown away too early, needless deep copies, re-parsing, per-cell overhead and redundant index rebuilds. Estimate the complexity of each and how big the impact is.
+4. **Review maintainability:** duplicated code, empty `catch` blocks, global variables, and how risky it is to keep editing inside a single bundle.
+5. **Give a prioritised plan:** for each item, say what to change, where, the expected gain, the risk, and how to check it.
+6. **Restructure into modules** (see the section below), then implement the fixes, each step after I approve. Do the restructure first if it makes the fixes safer to apply.
+
+## Leads from an earlier review: verify, don't assume
+- `_collectRefRangesForNode` hides whole function calls (INDEX, VLOOKUP, OFFSET, SUMPRODUCT, XLOOKUP...) from the reference scan, so references in arguments it doesn't handle may be lost (e.g. `INDEX(A:A, B5)`, `VLOOKUP(A1, T, C1, 0)`).
+- `getcellrange` strips characters it doesn't recognise and may turn expressions such as `A1&B1` into the wrong range (e.g. `AB11`).
+- Inside the recalculation loops, `luckysheet_getcelldata_cache`, `__VLOOKUP_CACHE` and `__XLOOKUP_CACHE` are cleared before every formula, so large ranges get copied again for every formula.
+- Exact-match VLOOKUP/XLOOKUP/MATCH scan row by row; there's no value->row lookup table per recalculation pass.
+- `execfunction` and `insertUpdateFunctionGroup` scan the whole `calcChain` for every formula they recalculate, and may also call `saveParam` once per formula.
+- `_dependencyCalcSignature` includes `calcChain.length`, which may force a full index rebuild after new formulas are added.
+- Autofill calls `execFunctionGroup` once per filled cell instead of once per batch.
+- `execfunction` re-parses the formula (`functionParserExe`) before checking the compile cache.
+- `getAllFunctionGroup` uses `o[0]` where it should probably use `o[s]`.
+- `_replaceQuotedCellWithValue` reads `celldata` (the snapshot from load time) instead of the live values.
+- `webWorkerFlowDataCache` copies the whole sheet to a new Worker after every refresh.
+- `Ye`'s undo snapshot may record the after-state when `h.flowdata` was changed in place.
+
+## Split the single file into proper modules
+Everything currently lives in this one 6 MB file: the engine, all custom logic, the CSS and the HTML templates. That makes it hard to read, review, test and version. I want it reorganised into a proper project structure.
+
+1. **Extract the modules from this file.** Work out the internal module boundaries from the code itself. The esbuild bundle wraps each original module in an `Ie(() => { ... })` / `kl(...)` block, and those blocks are good natural split points. Turn them into separate readable source files, then add a bundler build (Vite/esbuild) that produces a single output file that behaves the same as today.
+2. **Target layout** (adjust once you've seen the code), e.g.:
+   - `src/engine/dependency-index.js`
+   - `src/engine/recalc.js` (merge `execFunctionGroup` and `execFunctionGroupChanged` into one)
+   - `src/engine/execfunction.js`
+   - `src/engine/circular-refs.js`
+   - `src/functions/lookup.js` (VLOOKUP / XLOOKUP / MATCH) and other function groups
+   - `src/editing/paste.js`, `src/editing/cut.js`, `src/editing/autofill.js`
+   - `src/editing/undo-redo.js` (the `Ye` changes)
+   - `src/ui/formula-bar.js`, `src/ui/styles/*.css`, `src/ui/templates/*`
+   - `src/utils/date-parse.js`, `src/utils/number-format.js`
+   - `src/config.js` (custom config flags)
+   - one entry file that loads everything in the right order
+3. **Give readable names** to the short minified ones as you go (e.g. `h` -> `store`, `Ft()` -> `getAllSheets()`, `nr` -> `getCellData`). Keep a mapping table so I can still trace old line references.
+4. **Replace `window.*` globals** (`__VLOOKUP_CACHE`, `__compiledFormulaCache`, `luckysheet_getcelldata_cache`, ...) with module-level state owned by the engine, with explicit reset functions.
+5. **Remove the duplicated code** (autofill up/down vs left/right, the various paste paths, the two recalculation functions), with no change in behaviour.
+6. **Do it step by step, keeping the app working at every step.** Move one area at a time and confirm the output still behaves the same after each move. Don't fix bugs and move code in the same step: first move with no behaviour change, then fix in separate, reviewable changes.
+7. **Add tests next to each module:** unit tests for range parsing, dependency extraction and date parsing, plus regression tests that load real .xlsx files, recalculate, and compare against the values Excel saved in the file.
+8. Keep the final build output a single file (e.g. `dist/luckysheet.umd.js`) so the host app loads it the same way as now, with the same global `luckysheet` API.
+
+## Rules
+- Use only this file. No web searches, no fetching Luckysheet sources or docs, no comparing with any external version.
+- Don't load the whole file at once. Search for what you need and read it in pieces.
+- Ask me before changing anything. Keep behaviour identical unless the change fixes a bug, and keep changes small and easy to review.
+- The engine has built-in diagnostics: `window.__perfDiag = []`, `luckysheet.config.debugDependencyIndex = true`, `window.__depSigMismatch`, `window.__depFallbackPath` and `window.__depBuildCount`. Use them when you suggest how to measure something.
+- Show your findings with `file:line` references, and keep what you confirmed separate from what you suspect.
