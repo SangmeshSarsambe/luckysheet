@@ -80,3 +80,41 @@ export function runLookupScenario(eng, ROWS, F) {
   fullRecalc(eng); steps.push(dump(eng));
   return steps;
 }
+
+// Simulates updatecell for typing a formula into a cell of the current sheet:
+// execfunction(..., true) evaluates + registers it, then the grid gets the cell.
+export function typeFormula(eng, r, c, f) {
+  const { p, h } = eng.I;
+  const res = p.execfunction(f, r, c, undefined, true);
+  h.flowdata[r][c] = { f: res[2], v: res[1] };
+  p.groupValuesRefresh();
+  p.execFunctionGlobalData = null;
+}
+// Simulates updatecell for typing a plain value over a formula cell (current sheet).
+export function overwriteFormula(eng, r, c, v) {
+  const { p, h } = eng.I;
+  p.delFunctionGroup(r, c);
+  p.execFunctionGroup(r, c, v);
+  h.flowdata[r][c] = { v, m: String(v), ct: { fa: 'General', t: 'n' } };
+  p.groupValuesRefresh();
+  p.execFunctionGlobalData = null;
+}
+
+export function runStructureScenario(eng) {
+  setWorkbook(eng, [
+    { name: 'S', rows: 40, cols: 10, cells: { A1: 1, A2: 2, A3: 3, B1: '=A1*2', B2: '=B1+A2', C1: '=SUM(A1:B3)', D1: '=Other!A1+B2' } },
+    { name: 'Other', rows: 20, cols: 6, cells: { A1: 100, B1: '=S!C1*2', B2: '=SUM(S!A:A)' } },
+  ]);
+  const steps = [];
+  fullRecalc(eng); steps.push(dump(eng));
+  typeFormula(eng, 4, 4, '=B2*10'); steps.push(dump(eng));        // new formula E5
+  typeFormula(eng, 5, 4, '=E5+A3'); steps.push(dump(eng));        // new formula E6 depending on E5
+  editValue(eng, 0, 1, 0, 50); steps.push(dump(eng));             // A2 -> B2 -> E5 -> E6, C1, Other
+  typeFormula(eng, 0, 1, '=A1*3'); steps.push(dump(eng));         // change existing formula B1
+  editValue(eng, 0, 0, 0, 7); steps.push(dump(eng));              // A1
+  overwriteFormula(eng, 1, 1, 5); steps.push(dump(eng));          // B2 becomes a constant
+  editValue(eng, 0, 1, 0, 60); steps.push(dump(eng));             // A2 no longer feeds B2
+  editValue(eng, 0, 2, 0, 9); steps.push(dump(eng));              // A3 -> E6, C1
+  editValue(eng, 1, 0, 0, 500); steps.push(dump(eng));            // Other!A1 -> S!D1
+  return steps;
+}

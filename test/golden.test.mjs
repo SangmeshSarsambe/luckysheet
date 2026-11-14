@@ -16,3 +16,19 @@ test('lookup-heavy workbook: full recalc + edits match original', () => {
   a.forEach((step, i) => assert.deepEqual(b[i], step, `step ${i} differs`));
   assert.ok(Object.keys(a[0]).length > 500);
 });
+
+import { runStructureScenario } from './scenarios.mjs';
+test('adding / changing / removing formulas between edits matches original', () => {
+  const a = runStructureScenario(original);
+  const b = runStructureScenario(current);
+  a.forEach((step, i) => assert.deepEqual(b[i], step, `step ${i} differs`));
+  assert.equal(b[9]['S!R6C5'], a[9]['S!R6C5']);
+});
+test('adding and removing formulas patches the dependency index instead of rebuilding it', () => {
+  current.window.__depBuildCount = 0;
+  original.window.__depBuildCount = 0;
+  runStructureScenario(current);
+  runStructureScenario(original);
+  assert.equal(current.window.__depBuildCount, 1, 'new build: one index build for the whole scenario');
+  assert.ok(original.window.__depBuildCount > 1, 'original rebuilt the index repeatedly');
+});

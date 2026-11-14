@@ -2719,7 +2719,7 @@ parseDateToSerial: function (input) {
                     index: l,
                     func: t
                 };
-                    o.calcChain.push(s),
+                    this._depChainEdit(e, n, l, true, () => { o.calcChain.push(s); this._calcChainAppended(o.calcChain); }),
                     ne.saveParam("fc", l, JSON.stringify(s), {
                         op: "add",
                         pos: o.calcChain.length - 1
@@ -3056,9 +3056,7 @@ parseDateToSerial: function (input) {
                     c: n,
                     index: t
                 };
-                o.push(s),
-                    this._calcChainAppended(o),
-                    a.calcChain = o,
+                this._depChainEdit(e, n, t, true, () => { o.push(s); this._calcChainAppended(o); a.calcChain = o; }),
                     ne.saveParam("fc", t, JSON.stringify(s), {
                         op: "add",
                         pos: a.calcChain.length - 1
@@ -4988,7 +4986,7 @@ parseDateToSerial: function (input) {
                     for (let u = 0; u < o.length; u++) {
                         let d = o[u];
                         if (d.r == e && d.c == n && d.index == t) {
-                            o.splice(u, 1),
+                            this._depChainEdit(e, n, t, false, () => { o.splice(u, 1); }),
                                 ne.saveParam("fc", t, null, {
                                     op: "del",
                                     pos: u
@@ -5061,8 +5059,10 @@ parseDateToSerial: function (input) {
                         currentSheet.calcChain = currentSheet.calcChain ?? [];
                         const exists = s._calcChainPos(currentSheet.calcChain, n, t) > -1 || currentSheet.calcChain.some(x => x.r === n && x.c === t);
                         if (!exists) {
-                            currentSheet.calcChain.push({ r: n, c: t, index: sheetIndex });
-                            s._calcChainAppended(currentSheet.calcChain);
+                            s._depChainEdit(n, t, sheetIndex, true, () => {
+                                currentSheet.calcChain.push({ r: n, c: t, index: sheetIndex });
+                                s._calcChainAppended(currentSheet.calcChain);
+                            });
                         }
 
                         // Remove self sheet qualifier e.g., 'Sheet1'!A1  -> A1 (perf: cached regex)
@@ -5835,6 +5835,7 @@ parseDateToSerial: function (input) {
                 idx.initialized = false;
                 idx.disabled = true;
                 idx.disabledReason = reason || 'disabled';
+                idx.pendingNew && idx.pendingNew.clear();
                 idx.dependencies = {};
                 idx.dependentsBySheet = {};
                 idx.dependentsRowIndex = {};
@@ -5853,12 +5854,41 @@ parseDateToSerial: function (input) {
                 }
                 return sig;
             },
+            // Wraps a calcChain push/splice the engine itself performs for cell (r, c, index).
+            // If the dependency index was in sync before the change, the cell is queued for
+            // an incremental patch and the signature is re-stamped, so adding or removing a
+            // formula no longer throws the whole index away. Any change made elsewhere
+            // still shows up as a signature mismatch and forces a full rebuild.
+            p._depChainEdit = function (r, c, index, isAdd, mutate) {
+                let idx = null, inSync = false;
+                try {
+                    idx = this._formulaDependencyIndex;
+                    inSync = !!(idx && idx.valid && idx.initialized && !idx.disabled && this._dependencyIndexEnabled() && idx.signature === this._dependencyCalcSignature());
+                } catch (err) { inSync = false; }
+                mutate();
+                if (!inSync) return;
+                try {
+                    const key = "r" + r + "c" + c + "i" + index;
+                    idx.dirtyCells.add(key);
+                    if (isAdd) {
+                        // The formula text may not be in the grid yet (it is written by the
+                        // caller afterwards). Keep the cell queued until a formula is seen.
+                        idx.pendingNew || (idx.pendingNew = new Set());
+                        idx.pendingNew.add(key);
+                        if (idx.pendingNew.size > 20000) { this._dependencyInvalidate('pending-new-overflow'); return; }
+                    }
+                    idx.signature = this._dependencyCalcSignature();
+                } catch (err) {
+                    this._dependencyInvalidate('chain-edit-failed');
+                }
+            },
             p._dependencyInvalidate = function (reason) {
                 const idx = this._dependencyEnsureState();
                 idx.valid = false;
                 idx.invalidReason = reason || 'invalidate';
                 idx.stats.invalidations++;
                 idx.dirtyCells.clear();
+                idx.pendingNew && idx.pendingNew.clear();
                 idx.dependencies = {};
                 idx.dependentsBySheet = {};
                 idx.dependentsRowIndex = {};
@@ -6059,6 +6089,7 @@ parseDateToSerial: function (input) {
                     }
                     idx.dependentsRowIndex = rowIndex;
                     idx.dirtyCells.clear();
+                    idx.pendingNew && idx.pendingNew.clear();
                     idx.formulaCount = count;
                     idx.refKeyCount = refKeyTotal;
                     idx.valid = true;
@@ -6113,6 +6144,10 @@ parseDateToSerial: function (input) {
                             }
                         }
                     };
+                    if (idx.pendingNew && idx.pendingNew.has(key)) {
+                        if (R) idx.pendingNew.delete(key);
+                        else idx.dirtyCells.add(key);
+                    }
                     if (!R) {
                         if (oldMeta) {
                             detachRanges(oldMeta);
