@@ -3656,6 +3656,10 @@ parseDateToSerial: function (input) {
                     s._depIndexPrimed = true;
                     s._dependencyGet();
                 }
+                if (forceRefresh && s._dependencyIndexEnabled && s._dependencyIndexEnabled() && s._dependencyTryExecute({}, { all: true, recomputeAllOnEmpty: false })) {
+                    if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "index-all", ms: performance.now() - _efgT0, row: e, col: n, sheet: l });
+                    return;
+                }
                 if (!forceRefresh && (e != null || s.execFunctionExist != null) && s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: false, validate: me.validateDependencyIndex === true })) {
                     var _efgMs = performance.now() - _efgT0;
                     window.__depGraphPath = (window.__depGraphPath || 0) + 1;
@@ -6115,7 +6119,10 @@ parseDateToSerial: function (input) {
                     };
 
                     const seeds = new Set();
-                    for (let i = 0; i < execKeys.length; i++) {
+                    if (opts.all) {
+                        for (const dk in idx.dependencies) impacted.add(dk);
+                    }
+                    for (let i = 0; !opts.all && i < execKeys.length; i++) {
                         const changedKey = execKeys[i];
                         if (!changedKey || changedKey.indexOf('i') < 0) continue;
                         const cm = /^r(\d+)c(\d+)i(.+)$/.exec(changedKey);
@@ -6239,11 +6246,8 @@ parseDateToSerial: function (input) {
                 // via _dependencyGet() right after the forced recalculation pass).
                 // Falling back to the base full-scan path there avoids paying the
                 // dependent-graph BFS on top of the mandatory first recalculation.
-                const _idxPre = this._formulaDependencyIndex;
-                if (!_idxPre || !_idxPre.initialized) {
-                    if (p._depEvalProfile && typeof performance !== 'undefined') p._depEvalProfile.ms += (performance.now() - _t0e);
-                    return false;
-                }
+                // (The index is now built on demand by _dependencyTryBuildGraph -> _dependencyGet,
+                // so the first pass no longer goes through the per-cell fallback graph.)
                 const dataStart = this.groupValuesRefreshData ? this.groupValuesRefreshData.length : 0;
                 var _depT0 = performance.now();
                 try {
@@ -6258,24 +6262,33 @@ parseDateToSerial: function (input) {
                     const processed = {};
                     const color = {};
                     let cycleDetected = false;
-                    const dfsVisit = (k, stack) => {
-                        if (processed[k]) return;
-                        const curColor = color[k] || 'w';
-                        if (curColor === 'g') { cycleDetected = true; return; }
-                        if (curColor === 'b') return;
-                        color[k] = 'g';
-                        stack.push(k);
-                        const parents = Object.keys(nodes[k]?.parents || {})
-                            .filter(pk => nodes[pk] && impacted.has(pk))
-                            .sort();
-                        for (let i = 0; i < parents.length; i++) {
-                            const pk = parents[i];
-                            if (!processed[pk]) dfsVisit(pk, stack);
+                    const parentsOf = (k) => Object.keys(nodes[k]?.parents || {})
+                        .filter(pk => nodes[pk] && impacted.has(pk))
+                        .sort();
+                    const dfsVisit = (root) => {
+                        if (processed[root]) return;
+                        const rootColor = color[root] || 'w';
+                        if (rootColor === 'g') { cycleDetected = true; return; }
+                        if (rootColor === 'b') return;
+                        color[root] = 'g';
+                        const frames = [{ k: root, parents: parentsOf(root), i: 0 }];
+                        while (frames.length > 0) {
+                            const fr = frames[frames.length - 1];
+                            if (fr.i < fr.parents.length) {
+                                const pk = fr.parents[fr.i++];
+                                if (processed[pk]) continue;
+                                const pc = color[pk] || 'w';
+                                if (pc === 'g') { cycleDetected = true; continue; }
+                                if (pc === 'b') continue;
+                                color[pk] = 'g';
+                                frames.push({ k: pk, parents: parentsOf(pk), i: 0 });
+                            } else {
+                                color[fr.k] = 'b';
+                                processed[fr.k] = 1;
+                                ordered.push(nodes[fr.k]);
+                                frames.pop();
+                            }
                         }
-                        color[k] = 'b';
-                        processed[k] = 1;
-                        ordered.push(nodes[k]);
-                        stack.pop();
                     };
                     for (const k of impacted) {
                         if (nodes[k] && !processed[k]) dfsVisit(k, []);
