@@ -3643,7 +3643,7 @@ parseDateToSerial: function (input) {
                 if (t != null) {
                     const tmp = [[{ v: null }]];
                     At(0, 0, tmp, t);
-                    s.execFunctionGlobalData[e + "_" + n + "_" + l] = tmp[0][0];
+                    s._egdSet(e, n, l, tmp[0][0]);
                 }
 
                 // ---------- Early exit: no cell changed, no targets, not forced ----------
@@ -4238,10 +4238,10 @@ parseDateToSerial: function (input) {
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    const _egd = s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
+                    const _egd = s._egdSet(T.r, T.c, T.index, {
                         v: Rres[1],
                         f: Rres[2]
-                    };
+                    });
                     s._passRangeCachePatch(T.r, T.c, T.index, _egd);
                     s.groupValuesRefreshData.push({
                         r: T.r,
@@ -4288,7 +4288,7 @@ parseDateToSerial: function (input) {
                 if (t != null) {
                     const tmp = [[{ v: null }]];
                     At(0, 0, tmp, t);
-                    s.execFunctionGlobalData[e + "_" + n + "_" + l] = tmp[0][0];
+                    s._egdSet(e, n, l, tmp[0][0]);
                 }
 
                 // ---------- Build sheetMap & execSet (volatile scan) ----------
@@ -4869,10 +4869,10 @@ parseDateToSerial: function (input) {
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    const _egd = s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
+                    const _egd = s._egdSet(T.r, T.c, T.index, {
                         v: Rres[1],
                         f: Rres[2]
-                    };
+                    });
                     s._passRangeCachePatch(T.r, T.c, T.index, _egd);
                     s.groupValuesRefreshData.push({
                         r: T.r,
@@ -4918,10 +4918,10 @@ parseDateToSerial: function (input) {
                     spe: l[3],
                     index: e.index
                 }),
-                    n.execFunctionGlobalData[e.r + "_" + e.c + "_" + e.index] = {
+                    n._egdSet(e.r, e.c, e.index, {
                         v: l[1],
                         f: l[2]
-                    }
+                    })
             },
             groupValuesRefreshData: [],
             groupValuesRefresh: function () {
@@ -4965,7 +4965,6 @@ parseDateToSerial: function (input) {
                                         const entry = idx.dependentsBySheet[si] && idx.dependentsBySheet[si][rg.id];
                                         if (entry) {
                                             entry.nodeKeys.delete(delKey);
-                                            if (entry.nodeKeys.size === 0) delete idx.dependentsBySheet[si][rg.id];
                                         }
                                     }
                                 }
@@ -5359,6 +5358,48 @@ parseDateToSerial: function (input) {
             p._compiledCacheTrim = function () {
                 const c = window.__compiledFormulaCache;
                 c && c.size > this._COMPILED_CACHE_MAX && c.clear();
+            },
+            // ---------------------------------------------------------------------
+            // Pending-results row index (custom)
+            // execFunctionGlobalData maps "r_c_sheet" -> pending result. Range reads have
+            // to overlay those onto the grid; probing one string key per cell made every
+            // range read expensive. This mirror ( sheet -> Map(row -> Map(col -> value)) )
+            // is tied to the identity of the execFunctionGlobalData object, so replacing
+            // or nulling that object discards it. All writes must go through _egdSet.
+            // ---------------------------------------------------------------------
+            p._egdMirror = new WeakMap(),
+            p._egdMirrorAdd = function (m, r, c, index, val) {
+                const si = String(index);
+                let rows = m[si];
+                rows || (rows = m[si] = new Map());
+                let cols = rows.get(r);
+                cols || rows.set(r, cols = new Map());
+                cols.set(c, val);
+            },
+            p._egdSet = function (r, c, index, val) {
+                const egd = this.execFunctionGlobalData;
+                egd[r + "_" + c + "_" + index] = val;
+                const m = this._egdMirror.get(egd);
+                m && typeof r === "number" && typeof c === "number" && this._egdMirrorAdd(m, r, c, index, val);
+                return val;
+            },
+            // Rows with pending results for a sheet: Map(row -> Map(col -> value)) or undefined.
+            p._egdRowsFor = function (index) {
+                const egd = this.execFunctionGlobalData;
+                if (egd == null) return;
+                let m = this._egdMirror.get(egd);
+                if (!m) {
+                    m = {};
+                    for (const k in egd) {
+                        const i1 = k.indexOf("_"), i2 = k.indexOf("_", i1 + 1);
+                        if (i1 < 1 || i2 < 0) continue;
+                        const rs = k.substring(0, i1), cs = k.substring(i1 + 1, i2), r = +rs, c = +cs;
+                        if (String(r) !== rs || String(c) !== cs) continue;
+                        this._egdMirrorAdd(m, r, c, k.substring(i2 + 1), egd[k]);
+                    }
+                    this._egdMirror.set(egd, m);
+                }
+                return m[String(index)];
             },
             p._passRangeCache = null,
             p._PASS_RANGE_CACHE_MAX_PER_SHEET = 256,
@@ -5909,21 +5950,65 @@ parseDateToSerial: function (input) {
             p._depRangeContains = function (rg, r, c, si) {
                 return String(rg.si) === String(si) && r >= rg.r0 && r <= rg.r1 && c >= rg.c0 && c <= rg.c1;
             },
+            // Row lookup for "which range entries contain cell (r, c)?" (custom).
+            // Per sheet: a segment tree over rows (2^20, Excel's row limit) keyed per column.
+            // A range is stored on O(log rows) tree nodes per column instead of once per
+            // row it covers, and a lookup walks one leaf-to-root path. Ranges wider than
+            // _DEP_SEG_WIDE columns (or outside the tree) go to a small linear list.
+            p._DEP_SEG_SIZE = 1048576,
+            p._DEP_SEG_WIDE = 64,
+            p._depSegAdd = function (segIndex, entry) {
+                const si = String(entry.si);
+                let sh = segIndex[si];
+                sh || (sh = segIndex[si] = { nodes: new Map(), wide: [] });
+                const SIZE = this._DEP_SEG_SIZE;
+                const r0 = entry.r0, r1 = entry.r1, c0 = entry.c0, c1 = entry.c1;
+                if (!(Number.isInteger(r0) && Number.isInteger(r1) && Number.isInteger(c0) && Number.isInteger(c1)) || r0 < 0 || r1 >= SIZE || r1 < r0 || c0 < 0 || c1 - c0 + 1 > this._DEP_SEG_WIDE) {
+                    sh.wide.push(entry);
+                    return;
+                }
+                const ids = [];
+                let l = r0 + SIZE, r = r1 + SIZE + 1;
+                while (l < r) {
+                    if (l & 1) ids.push(l++);
+                    if (r & 1) ids.push(--r);
+                    l >>= 1;
+                    r >>= 1;
+                }
+                for (let c = c0; c <= c1; c++) {
+                    const base = c * 2097152;
+                    for (let i = 0; i < ids.length; i++) {
+                        const k = base + ids[i];
+                        const arr = sh.nodes.get(k);
+                        arr ? arr.push(entry) : sh.nodes.set(k, [entry]);
+                    }
+                }
+            },
+            p._depSegQuery = function (sh, r, c, out) {
+                if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < this._DEP_SEG_SIZE && c >= 0) {
+                    const base = c * 2097152;
+                    for (let id = r + this._DEP_SEG_SIZE; id >= 1; id >>= 1) {
+                        const arr = sh.nodes.get(base + id);
+                        if (arr === undefined) continue;
+                        for (let i = 0; i < arr.length; i++) {
+                            const nks = arr[i].nodeKeys;
+                            if (nks.size > 0) for (const nk of nks) out.add(nk);
+                        }
+                    }
+                }
+                const wide = sh.wide;
+                for (let i = 0; i < wide.length; i++) {
+                    const e = wide[i];
+                    if (r >= e.r0 && r <= e.r1 && c >= e.c0 && c <= e.c1 && e.nodeKeys.size > 0) for (const nk of e.nodeKeys) out.add(nk);
+                }
+            },
             p._depDependentsOfCell = function (idx, r, c, si, out) {
                 const _si = String(si);
                 const _dbg = (me && me.debugDependencyIndex === true) ? p._depEvalProfile : null;
                 const _t0s = (_dbg && typeof performance !== 'undefined') ? performance.now() : 0;
                 const ri = idx.dependentsRowIndex && idx.dependentsRowIndex[_si];
-                if (ri && ri[r]) {
-                    const entries = ri[r];
-                    for (let ei = 0; ei < entries.length; ei++) {
-                        const entry = entries[ei];
-                        if (c >= entry.c0 && c <= entry.c1) {
-                            const nks = entry.nodeKeys;
-                            if (nks.forEach) nks.forEach(function (nk) { out.add(nk); });
-                            else for (const nk of nks) out.add(nk);
-                        }
-                    }
+                if (ri && ri.nodes) {
+                    this._depSegQuery(ri, r, c, out);
                 } else {
                     const sheet = idx.dependentsBySheet[_si];
                     if (sheet) {
@@ -6077,15 +6162,7 @@ parseDateToSerial: function (input) {
                     const rowIndex = {};
                     for (const si in dependentsBySheet) {
                         const sheetEntries = dependentsBySheet[si];
-                        const ri = {};
-                        for (const id in sheetEntries) {
-                            const e = sheetEntries[id];
-                            for (let r = e.r0; r <= e.r1; r++) {
-                                if (!ri[r]) ri[r] = [];
-                                ri[r].push(e);
-                            }
-                        }
-                        rowIndex[si] = ri;
+                        for (const id in sheetEntries) this._depSegAdd(rowIndex, sheetEntries[id]);
                     }
                     idx.dependentsRowIndex = rowIndex;
                     idx.dirtyCells.clear();
@@ -6139,8 +6216,8 @@ parseDateToSerial: function (input) {
                             const si = String(rg.si);
                             const entry = idx.dependentsBySheet[si] && idx.dependentsBySheet[si][rg.id];
                             if (entry) {
+                                // emptied entries stay registered so they are reused, not duplicated
                                 entry.nodeKeys.delete(key);
-                                if (entry.nodeKeys.size === 0) delete idx.dependentsBySheet[si][rg.id];
                             }
                         }
                     };
@@ -6182,15 +6259,11 @@ parseDateToSerial: function (input) {
                     for (const rg of refRanges) {
                         const si = String(rg.si);
                         if (!idx.dependentsBySheet[si]) idx.dependentsBySheet[si] = {};
-                        if (!idx.dependentsBySheet[si][rg.id]) idx.dependentsBySheet[si][rg.id] = { r0: rg.r0, r1: rg.r1, c0: rg.c0, c1: rg.c1, si: rg.si, nodeKeys: new Set() };
-                        idx.dependentsBySheet[si][rg.id].nodeKeys.add(key);
-                        if (!idx.dependentsRowIndex[si]) idx.dependentsRowIndex[si] = {};
-                        const _ri = idx.dependentsRowIndex[si];
-                        const _entry = idx.dependentsBySheet[si][rg.id];
-                        for (let _rr = rg.r0; _rr <= rg.r1; _rr++) {
-                            if (!_ri[_rr]) _ri[_rr] = [];
-                            if (_ri[_rr].indexOf(_entry) === -1) _ri[_rr].push(_entry);
+                        if (!idx.dependentsBySheet[si][rg.id]) {
+                            const _entry = idx.dependentsBySheet[si][rg.id] = { r0: rg.r0, r1: rg.r1, c0: rg.c0, c1: rg.c1, si: rg.si, nodeKeys: new Set() };
+                            this._depSegAdd(idx.dependentsRowIndex, _entry);
                         }
+                        idx.dependentsBySheet[si][rg.id].nodeKeys.add(key);
                     }
                     if (volatile) {
                         if (!idx.volatileNodesBySheet[index]) idx.volatileNodesBySheet[index] = new Set();
@@ -6521,7 +6594,7 @@ parseDateToSerial: function (input) {
                         window.__VLOOKUP_CACHE = {};
                         window.__XLOOKUP_CACHE = {};
                         const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                        const _egd = this.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = { v: Rres[1], f: Rres[2] };
+                        const _egd = this._egdSet(T.r, T.c, T.index, { v: Rres[1], f: Rres[2] });
                         this._passRangeCachePatch(T.r, T.c, T.index, _egd);
                         this.groupValuesRefreshData.push({ r: T.r, c: T.c, v: Rres[1], f: Rres[2], spe: Rres[3], index: T.index });
                     }
