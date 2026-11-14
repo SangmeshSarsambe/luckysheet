@@ -851,12 +851,39 @@
                 row: u,
                 column: d
             });
-            if (p.execFunctionGlobalData != null)
-                for (let v = u[0]; v <= u[1]; v++)
-                    for (let k = d[0]; k <= d[1]; k++) {
-                        let b = p.execFunctionGlobalData[v + "_" + k + "_" + o];
-                        b != null && (f[v - u[0]][k - d[0]] = b)
+            if (p.execFunctionGlobalData != null) {
+                // (custom) overlay pending results. When there are fewer pending results than
+                // cells in the range, walk the pending results instead of probing every cell.
+                let _egd = p.execFunctionGlobalData
+                    , _cells = (u[1] - u[0] + 1) * (d[1] - d[0] + 1)
+                    , _n = 0;
+                for (let _k in _egd)
+                    if (++_n > _cells)
+                        break;
+                if (_n <= _cells && f.length === u[1] - u[0] + 1) {
+                    let _os = "_" + o;
+                    for (let _k in _egd) {
+                        let _b = _egd[_k];
+                        if (_b == null || !_k.endsWith(_os))
+                            continue;
+                        let _i1 = _k.indexOf("_")
+                            , _i2 = _k.indexOf("_", _i1 + 1);
+                        if (_i1 < 1 || _i2 < 0 || _k.length - _i2 !== _os.length)
+                            continue;
+                        let _rs = _k.substring(0, _i1)
+                            , _cs = _k.substring(_i1 + 1, _i2)
+                            , _r = +_rs
+                            , _c = +_cs;
+                        if (_r >= u[0] && _r <= u[1] && _c >= d[0] && _c <= d[1] && String(_r) === _rs && String(_c) === _cs)
+                            f[_r - u[0]][_c - d[0]] = _b
                     }
+                } else
+                    for (let v = u[0]; v <= u[1]; v++)
+                        for (let k = d[0]; k <= d[1]; k++) {
+                            let b = p.execFunctionGlobalData[v + "_" + k + "_" + o];
+                            b != null && (f[v - u[0]][k - d[0]] = b)
+                        }
+            }
             let m = u[1] - u[0] + 1
                 , g = d[1] - d[0] + 1
                 , y = {

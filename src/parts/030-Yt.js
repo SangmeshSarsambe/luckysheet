@@ -43,14 +43,26 @@
             , l = [];
         if (e == null)
             return l;
+        // (custom) skip the per-cell "r_c" key lookups when there are no spill cells at all
+        let _hasSpill = !1;
+        for (let _k in t) {
+            _hasSpill = !0;
+            break
+        }
         for (let a = n.row[0]; a <= n.row[1]; a++) {
             if (e[a] == null)
                 continue;
             let o = [];
-            for (let s = n.column[0]; s <= n.column[1]; s++) {
-                let u;
-                a + "_" + s in t ? u = t[a + "_" + s] : u = e[a][s],
-                    o.push(u)
+            if (_hasSpill)
+                for (let s = n.column[0]; s <= n.column[1]; s++) {
+                    let u;
+                    a + "_" + s in t ? u = t[a + "_" + s] : u = e[a][s],
+                        o.push(u)
+                }
+            else {
+                let _row = e[a];
+                for (let s = n.column[0]; s <= n.column[1]; s++)
+                    o.push(_row[s])
             }
             l.push(o)
         }
