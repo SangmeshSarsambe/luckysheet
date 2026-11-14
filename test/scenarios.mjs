@@ -93,6 +93,8 @@ export function typeFormula(eng, r, c, f) {
 // Simulates updatecell for typing a plain value over a formula cell (current sheet).
 export function overwriteFormula(eng, r, c, v) {
   const { p, h } = eng.I;
+  // updatecell strips the formula from the live cell before recalculating
+  if (h.flowdata[r][c]) { delete h.flowdata[r][c].f; delete h.flowdata[r][c].m; }
   p.delFunctionGroup(r, c);
   p.execFunctionGroup(r, c, v);
   h.flowdata[r][c] = { v, m: String(v), ct: { fa: 'General', t: 'n' } };
