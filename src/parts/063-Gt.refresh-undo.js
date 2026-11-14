@@ -11,7 +11,7 @@
         p.execFunctionExist.reverse(),
             p.execFunctionGroup(null, null, null, null, t, false, oldData),
             p.execFunctionGlobalData = null,
-            window.__compiledFormulaCache && window.__compiledFormulaCache.clear()
+            p._compiledCacheTrim()
     }
 
     function Ye(

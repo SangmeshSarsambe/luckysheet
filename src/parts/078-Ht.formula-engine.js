@@ -1136,7 +1136,17 @@ parseDateToSerial: function (input) {
                         return
                     }
                 }
-                const oldData = JSON.parse(JSON.stringify(h.flowdata));
+                // (custom) Sparse pre-edit snapshot. Ye only reads the edited cell from this
+                // (for the undo record), so copying the whole sheet here was pure overhead.
+                const oldData = [];
+                {
+                    const _row = h.flowdata?.[e];
+                    if (_row != null) {
+                        const _c = _row[n];
+                        oldData[e] = [];
+                        oldData[e][n] = _c == null ? null : JSON.parse(JSON.stringify(_c));
+                    }
+                }
                 const cell = h.flowdata?.[e]?.[n];
                 if (cell) {
                     const isFormula = typeof s === "string" && s.startsWith("=");
@@ -1317,7 +1327,7 @@ parseDateToSerial: function (input) {
                         column: [n, n]
                     }], S, v, !0, false, undefined, oldData),
                         a.execFunctionGlobalData = null,
-                        window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+                        a._compiledCacheTrim();
                 else
                     return {
                         data: k,
@@ -5342,6 +5352,13 @@ parseDateToSerial: function (input) {
                     ci.map.has(k) || ci.map.set(k, chain.length - 1);
                 }
                 ci.len = chain.length;
+            },
+            // Compiled formulas are pure functions of their generated source text, so they
+            // stay valid across edits. Only bound the cache size.
+            p._COMPILED_CACHE_MAX = 50000,
+            p._compiledCacheTrim = function () {
+                const c = window.__compiledFormulaCache;
+                c && c.size > this._COMPILED_CACHE_MAX && c.clear();
             },
             p._passRangeCache = null,
             p._PASS_RANGE_CACHE_MAX_PER_SHEET = 256,

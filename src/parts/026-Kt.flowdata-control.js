@@ -9,13 +9,47 @@
             deepCopyFlowDataState: !1,
             deepCopyFlowDataCache: "",
             deepCopyFlowDataWorker: null,
+            // (custom) Deep copy with the same result as $.extend(true, [], grid) (plain
+            // objects and arrays are copied recursively, undefined values are skipped,
+            // anything else is kept by reference) but without jQuery's per-property overhead.
+            _cloneGridValue: function (v) {
+                if (Array.isArray(v)) {
+                    let out = [];
+                    for (let i = 0, len = v.length; i < len; i++) {
+                        let x = v[i];
+                        x !== void 0 && (out[i] = x !== null && typeof x == "object" ? this._cloneGridValue(x) : x)
+                    }
+                    return out
+                }
+                let _pr = v !== null && typeof v == "object" ? Object.getPrototypeOf(v) : void 0;
+                if (_pr !== void 0 && (_pr === Object.prototype || _pr === null || $.isPlainObject(v))) {
+                    let out = {};
+                    for (let k in v) {
+                        if (k === "__proto__")
+                            continue;
+                        let x = v[k];
+                        x !== void 0 && (out[k] = x !== null && typeof x == "object" ? this._cloneGridValue(x) : x)
+                    }
+                    return out
+                }
+                return v
+            },
             deepCopyFlowData: function (e) {
-                let n = this;
-                return n.deepCopyFlowDataState ? (n.deepCopyFlowDataWorker != null && n.deepCopyFlowDataWorker.terminate(),
-                    n.deepCopyFlowDataCache) : (e == null && (e = h.flowdata),
-                        $.extend(!0, [], e))
+                // (custom) Always copies the live grid. The old Worker-prepared copy could be
+                // older than in-place changes made since it was posted.
+                return e == null && (e = h.flowdata),
+                    Array.isArray(e) ? this._cloneGridValue(e) : $.extend(!0, [], e)
             },
             webWorkerFlowDataCache: function (e) {
+                // (custom) No longer posts the whole grid to a new Worker after every refresh
+                // (two full structured clones per edit). deepCopyFlowData copies on demand.
+                let n = this;
+                n.deepCopyFlowDataWorker != null && (n.deepCopyFlowDataWorker.terminate(),
+                    n.deepCopyFlowDataWorker = null);
+                n.deepCopyFlowDataState = !1;
+                n.deepCopyFlowDataCache = ""
+            },
+            _webWorkerFlowDataCacheLegacy: function (e) {
                 let n = this;
                 try {
                     n.deepCopyFlowDataWorker != null && n.deepCopyFlowDataWorker.terminate();
