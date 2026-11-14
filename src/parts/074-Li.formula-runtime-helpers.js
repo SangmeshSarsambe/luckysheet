@@ -746,6 +746,10 @@
         return n
     }
     function _t(e, n, t) {
+        // (custom) Whole numbers need no decimal correction: the precise adder's factor is 1
+        // and it returns exactly e + t. Skips two toString/split calls per addition.
+        if (n == "+" && typeof e == "number" && typeof t == "number" && Number.isSafeInteger(e) && Number.isSafeInteger(t))
+            return e + t + 0;
         let l;
         return n == "+" ? l = (0,
             Pi.default)(e).add(t).value() : n == "-" ? l = (0,
