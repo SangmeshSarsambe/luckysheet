@@ -4208,16 +4208,19 @@ parseDateToSerial: function (input) {
                 // ---------- Evaluate ----------
                 window.__VLOOKUP_CACHE = {};
                 window.__XLOOKUP_CACHE = {};
+                s._passRangeCacheBegin();
+                try {
                 for (let i = 0; i < ordered.length; i++) {
                     const T = ordered[i];
                     window.luckysheet_getcelldata_cache = null;
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
+                    const _egd = s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
                         v: Rres[1],
                         f: Rres[2]
                     };
+                    s._passRangeCachePatch(T.r, T.c, T.index, _egd);
                     s.groupValuesRefreshData.push({
                         r: T.r,
                         c: T.c,
@@ -4227,6 +4230,7 @@ parseDateToSerial: function (input) {
                         index: T.index
                     });
                 }
+                } finally { s._passRangeCacheEnd(); }
                 allFuncCells = null;
                 window.__VLOOKUP_CACHE = {};
                 window.__XLOOKUP_CACHE = {};
@@ -4835,16 +4839,19 @@ parseDateToSerial: function (input) {
                 // ---------- Evaluate ----------
                 window.__VLOOKUP_CACHE = {};
                 window.__XLOOKUP_CACHE = {};
+                s._passRangeCacheBegin();
+                try {
                 for (let i = 0; i < ordered.length; i++) {
                     const T = ordered[i];
                     window.luckysheet_getcelldata_cache = null;
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
+                    const _egd = s.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = {
                         v: Rres[1],
                         f: Rres[2]
                     };
+                    s._passRangeCachePatch(T.r, T.c, T.index, _egd);
                     s.groupValuesRefreshData.push({
                         r: T.r,
                         c: T.c,
@@ -4854,6 +4861,7 @@ parseDateToSerial: function (input) {
                         index: T.index
                     });
                 }
+                } finally { s._passRangeCacheEnd(); }
                 allFuncCells = null;
                 window.__VLOOKUP_CACHE = {};
                 window.__XLOOKUP_CACHE = {};
@@ -5269,6 +5277,46 @@ parseDateToSerial: function (input) {
             // Enabled by default; roll back via config:
             //   luckysheet.config.enableDependencyIndexOptimization = false
             // =====================================================================
+            // =====================================================================
+            // Pass-level range cache (custom)
+            // Active only while a recalculation loop is evaluating formulas. Holds the
+            // materialised data of multi-cell ranges read through luckysheet_getcelldata
+            // so each distinct range is copied once per pass instead of once per formula.
+            // _passRangeCachePatch must be called for every formula result stored in
+            // execFunctionGlobalData so cached ranges stay identical to a fresh read.
+            // =====================================================================
+            p._passRangeCache = null,
+            p._PASS_RANGE_CACHE_MAX_PER_SHEET = 256,
+            p._passRangeCacheBegin = function () {
+                this._passRangeCache = { byKey: new Map(), bySheet: {} };
+            },
+            p._passRangeCacheEnd = function () {
+                this._passRangeCache = null;
+            },
+            p._passRangeCacheAdd = function (key, si, rows, cols, data) {
+                const pc = this._passRangeCache;
+                if (!pc || key == null) return;
+                const list = pc.bySheet[si] || (pc.bySheet[si] = []);
+                if (list.length >= this._PASS_RANGE_CACHE_MAX_PER_SHEET) return;
+                const en = { r0: rows[0], r1: rows[1], c0: cols[0], c1: cols[1], rowl: rows[1] - rows[0] + 1, coll: cols[1] - cols[0] + 1, data: data, derived: null };
+                list.push(en);
+                pc.byKey.set(key, en);
+                pc.byData || (pc.byData = new Map());
+                pc.byData.set(data, en);
+            },
+            p._passRangeCachePatch = function (r, c, si, val) {
+                const pc = this._passRangeCache;
+                if (!pc) return;
+                const list = pc.bySheet[si];
+                if (!list) return;
+                for (let i = 0; i < list.length; i++) {
+                    const en = list[i];
+                    if (r >= en.r0 && r <= en.r1 && c >= en.c0 && c <= en.c1) {
+                        en.data[r - en.r0][c - en.c0] = val;
+                        en.derived = null;
+                    }
+                }
+            },
             p._formulaDependencyIndex = null,
             p._fmrSplit = /==|!=|<>|<=|>=|[,()=+\-/*%&^><]/,
             p._DEP_CALL_NAMES = ['HLOOKUP', 'VLOOKUP', 'XLOOKUP', 'INDEX', 'MATCH', 'SUMIF', 'SUMIFS', 'AVERAGEIF', 'AVERAGEIFS', 'COUNTIF', 'COUNTIFS', 'MINIFS', 'MAXIFS', 'SUMPRODUCT', 'OFFSET', 'INDIRECT'],
@@ -6241,15 +6289,19 @@ parseDateToSerial: function (input) {
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};
                     var _evalT0 = performance.now();
+                    this._passRangeCacheBegin();
+                    try {
                     for (let i = 0; i < ordered.length; i++) {
                         const T = ordered[i];
                         window.luckysheet_getcelldata_cache = null;
                         window.__VLOOKUP_CACHE = {};
                         window.__XLOOKUP_CACHE = {};
                         const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                        this.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = { v: Rres[1], f: Rres[2] };
+                        const _egd = this.execFunctionGlobalData[`${T.r}_${T.c}_${T.index}`] = { v: Rres[1], f: Rres[2] };
+                        this._passRangeCachePatch(T.r, T.c, T.index, _egd);
                         this.groupValuesRefreshData.push({ r: T.r, c: T.c, v: Rres[1], f: Rres[2], spe: Rres[3], index: T.index });
                     }
+                    } finally { this._passRangeCacheEnd(); }
                     var _evalMs = performance.now() - _evalT0;
                     window.__VLOOKUP_CACHE = {};
                     window.__XLOOKUP_CACHE = {};

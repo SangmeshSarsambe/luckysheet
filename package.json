@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node --test test/"
+    "test": "node tools/build.mjs && node --test"
+  },
+  "devDependencies": {
+    "jquery": "^3.7.1",
+    "jsdom": "^31.0.1"
   }
 }

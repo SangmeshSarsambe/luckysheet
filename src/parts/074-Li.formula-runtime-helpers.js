@@ -825,6 +825,28 @@
                 d[0] > d[1])
                 return U.info("Selection failed", "Incorrect input range!"),
                     [];
+            // Pass-level range cache (custom): within one recalculation pass many formulas
+            // read the same large range. Reuse the materialised copy instead of re-copying
+            // and re-overlaying it for every formula. p._passRangeCachePatch keeps it in
+            // sync as formula results are produced, so readers see exactly what a fresh
+            // read would return.
+            let _pc = p._passRangeCache
+                , _pk = null;
+            if (_pc) {
+                _pk = o + "|" + u[0] + "_" + u[1] + "_" + d[0] + "_" + d[1];
+                let _hit = _pc.byKey.get(_pk);
+                if (_hit) {
+                    let _yh = {
+                        sheetName: l,
+                        startCell: a[0],
+                        rowl: _hit.rowl,
+                        coll: _hit.coll,
+                        data: _hit.data
+                    };
+                    return window.luckysheet_getcelldata_cache[e] = _yh,
+                        _yh
+                }
+            }
             let f = la(s, {
                 row: u,
                 column: d
@@ -844,6 +866,7 @@
                     coll: g,
                     data: f
                 };
+            _pc && f.length === m && p._passRangeCacheAdd(_pk, o, u, d, f);
             return window.luckysheet_getcelldata_cache[e] = y,
                 y
         }
