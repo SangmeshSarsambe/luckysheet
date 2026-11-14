@@ -5335,7 +5335,7 @@ parseDateToSerial: function (input) {
             // verifies the remaining criteria only on those rows with the original
             // `!!cell && acompareb(cell, criterion)` test, so results are identical to the
             // full scan. Returns ascending positions, or null when the fast path does not
-            // apply (caller then runs its normal full scan).
+            // apply (caller then runs its normal full scan). Pass n = -1 to skip the length check.
             p._ifsCandidates = function (args, start, n) {
                 const pc = this._passRangeCache;
                 if (!pc || !pc.byData) return null;
@@ -5345,7 +5345,7 @@ parseDateToSerial: function (input) {
                     if (!en) return null;
                     const d = en.derived || (en.derived = {});
                     const flat = d.flat || (d.flat = this.getRangeArray(en.data)[0]);
-                    if (flat.length !== n) return null;
+                    if (n >= 0 && flat.length !== n) return null;
                     crits.push({ d: d, flat: flat, u: args[e + 1], list: null });
                 }
                 if (crits.length === 0) return null;

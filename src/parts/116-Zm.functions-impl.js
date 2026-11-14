@@ -1094,8 +1094,10 @@
                         , l = arguments[0].data
                         , a = arguments[0].rowl
                         , o = arguments[0].coll
-                        , s = Ua(arguments[1]);
-                    if (l = p.getRangeArray(l)[0],
+                        , s = Ua(arguments[1])
+                        // Fast path (custom): rows matching the criterion via the pass-level hash.
+                        , _ix = p._ifsCandidates([l, s], 0, -1);
+                    if (l = p._passFlat(l) || p.getRangeArray(l)[0],
                         arguments[2]) {
                         var u = []
                             , d = arguments[2].startCell
@@ -1119,22 +1121,32 @@
                                 b = g + "!" + d + ":" + k,
                                 u = nr(b).data
                         }
-                        u = p.getRangeArray(u)[0];
-                        for (var e = 0; e < l.length; e++) {
-                            var C = l[e];
-                            if (!!C && p.acompareb(C, s)) {
+                        u = p._passFlat(u) || p.getRangeArray(u)[0];
+                        if (_ix)
+                            for (var _j = 0; _j < _ix.length; _j++) {
+                                var e = _ix[_j];
                                 if (!B(u[e]))
                                     continue;
                                 t = _t(t, "+", u[e])
                             }
-                        }
+                        else
+                            for (var e = 0; e < l.length; e++) {
+                                var C = l[e];
+                                if (!!C && p.acompareb(C, s)) {
+                                    if (!B(u[e]))
+                                        continue;
+                                    t = _t(t, "+", u[e])
+                                }
+                            }
                     } else
+                        // (custom fix: the operator here was "" which made SUMIF without a
+                        // sum_range return undefined)
                         for (var e = 0; e < l.length; e++) {
                             var C = l[e];
                             if (!!C && p.acompareb(C, s)) {
                                 if (!B(C))
                                     continue;
-                                t = _t(t, "", C)
+                                t = _t(t, "+", C)
                             }
                         }
                     return t
@@ -2772,7 +2784,12 @@
                 try {
                     var t = arguments;
                     qn(t);
-                    for (var l = new Array(p.getRangeArray(t[0])[0].length), e = 0; e < l.length; e++)
+                    // Fast path (custom): hash-based candidate rows on pass-cached ranges.
+                    var _f0 = p._passFlat(t[0])
+                        , _cand = _f0 ? p._ifsCandidates(t, 0, _f0.length) : null;
+                    if (_cand)
+                        return _cand.length;
+                    for (var l = new Array((_f0 || p.getRangeArray(t[0])[0]).length), e = 0; e < l.length; e++)
                         l[e] = !0;
                     for (var e = 0; e < t.length; e += 2)
                         for (var a = p.getRangeArray(t[e])[0], o = t[e + 1], s = 0; s < a.length; s++) {
@@ -6941,6 +6958,7 @@
                 try {
                     // ---- Determine form: array vs reference (single or multi-area) --------
 
+                    let _gridShared = false;
                     let t = arguments[0];   // array or reference (or multi-area)
                     let refMode = false;    // true => reference form (return reference object)
                     let multiAreas = null;  // holds array of reference objects if multi-area
@@ -6998,7 +7016,13 @@
                     } else {
                         // REFERENCE FORM
                         // Use "value" to preserve text/number/date as-is
-                        grid = M.getCellDataDyadicArr(selectedRef, "value");
+                        // (custom) reuse one converted grid per pass-cached range instead of
+                        // copying the whole range for every INDEX call. Shared: read-only.
+                        grid = p._passDerived(selectedRef, "gridValue", function (en) {
+                            return M.getCellDataDyadicArr({ data: en.data }, "value");
+                        });
+                        _gridShared = !!grid;
+                        grid || (grid = M.getCellDataDyadicArr(selectedRef, "value"));
                         sheetName = selectedRef.sheetName;
 
                         // Normalize and anchor startCell for whole-row/col references
@@ -7086,7 +7110,7 @@
 
                     function selectEntireRowReturn(rowIndex1Based) {
                         if (rowIndex1Based < 1 || rowIndex1Based > rows) return p.error.r;
-                        const dataRow = grid[rowIndex1Based - 1];
+                        const dataRow = _gridShared ? grid[rowIndex1Based - 1].slice() : grid[rowIndex1Based - 1];
 
                         if (refMode) {
                             // Anchor to first cell of that row within the band

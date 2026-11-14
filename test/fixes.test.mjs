@@ -36,6 +36,14 @@ test('MATCH: blank cells keep their position; zero is matchable', () => {
   assert.equal(v('C4'), 'b');
 });
 
+test('SUMIF without sum_range sums the matching cells', () => {
+  const v = calc({ A1: 3, A2: 8, A3: 10, C1: '=SUMIF(A1:A3,">5")', C2: '=SUMIF(A1:A3,8)', C3: '=COUNTIFS(A1:A3,8)', C4: '=SUMIF(A1:A3,">5",A1:A3)' });
+  assert.equal(v('C1'), 18);
+  assert.equal(v('C2'), 8);
+  assert.equal(v('C3'), 1);
+  assert.equal(v('C4'), 18);
+});
+
 test('lookups follow edits (cached lookup tables are invalidated)', () => {
   const v = calc({ A1: 'x', A2: 'y', A3: 'z', B2: 5, C1: '=MATCH("q",A1:A3,0)', C2: '=VLOOKUP("q",A1:B3,2,0)' });
   assert.equal(v('C1'), '#N/A');
