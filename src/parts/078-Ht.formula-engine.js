@@ -3022,6 +3022,15 @@ parseDateToSerial: function (input) {
                     , a = l[K(t)]
                     , o = a.calcChain;
                 o == null && (o = []);
+                // (custom) O(1) hit through the calcChain position index; misses use the scan below
+                let _cp = this._calcChainPos(o, e, n);
+                if (_cp > -1 && o[_cp].index == t) {
+                    ne.saveParam("fc", t, JSON.stringify(o[_cp]), {
+                        op: "update",
+                        pos: _cp
+                    });
+                    return
+                }
                 for (let u = 0; u < o.length; u++) {
                     let d = o[u];
                     if (d.r == e && d.c == n && d.index == t) {
@@ -3038,6 +3047,7 @@ parseDateToSerial: function (input) {
                     index: t
                 };
                 o.push(s),
+                    this._calcChainAppended(o),
                     a.calcChain = o,
                     ne.saveParam("fc", t, JSON.stringify(s), {
                         op: "add",
@@ -5039,9 +5049,10 @@ parseDateToSerial: function (input) {
                     // Calc chain update (unchanged)
                     if ((sheetIndex == l || (!l && l !== 0))) {
                         currentSheet.calcChain = currentSheet.calcChain ?? [];
-                        const exists = currentSheet.calcChain.some(x => x.r === n && x.c === t);
+                        const exists = s._calcChainPos(currentSheet.calcChain, n, t) > -1 || currentSheet.calcChain.some(x => x.r === n && x.c === t);
                         if (!exists) {
                             currentSheet.calcChain.push({ r: n, c: t, index: sheetIndex });
+                            s._calcChainAppended(currentSheet.calcChain);
                         }
 
                         // Remove self sheet qualifier e.g., 'Sheet1'!A1  -> A1 (perf: cached regex)
@@ -5289,6 +5300,49 @@ parseDateToSerial: function (input) {
             // _passRangeCachePatch must be called for every formula result stored in
             // execFunctionGlobalData so cached ranges stay identical to a fresh read.
             // =====================================================================
+            // ---------------------------------------------------------------------
+            // calcChain position index (custom)
+            // Maps "r_c" -> position for a calcChain array so the per-formula
+            // "is this cell already in the chain?" checks are O(1) instead of a scan.
+            // It is only ever used as a hint: every hit is validated against the live
+            // entry and every miss falls back to the original linear scan, so results
+            // are the same as scanning even if the chain was changed behind its back.
+            // ---------------------------------------------------------------------
+            p._calcChainIndex = new WeakMap(),
+            p._calcChainPos = function (chain, r, c) {
+                if (!Array.isArray(chain) || typeof r !== "number" || typeof c !== "number") return -1;
+                let ci = this._calcChainIndex.get(chain);
+                if (!ci || ci.len !== chain.length) {
+                    const map = new Map();
+                    for (let i = 0; i < chain.length; i++) {
+                        const en = chain[i];
+                        if (en == null || typeof en !== "object") continue;
+                        const k = en.r + "_" + en.c;
+                        map.has(k) || map.set(k, i);
+                    }
+                    ci = { len: chain.length, map: map };
+                    this._calcChainIndex.set(chain, ci);
+                }
+                const pos = ci.map.get(r + "_" + c);
+                if (pos === undefined) return -1;
+                const en = chain[pos];
+                if (en == null || en.r !== r || en.c !== c) {
+                    this._calcChainIndex.delete(chain);
+                    return -1;
+                }
+                return pos;
+            },
+            // Call right after pushing one entry onto `chain` to keep its index current.
+            p._calcChainAppended = function (chain) {
+                const ci = this._calcChainIndex.get(chain);
+                if (!ci || ci.len !== chain.length - 1) return;
+                const en = chain[chain.length - 1];
+                if (en != null && typeof en === "object") {
+                    const k = en.r + "_" + en.c;
+                    ci.map.has(k) || ci.map.set(k, chain.length - 1);
+                }
+                ci.len = chain.length;
+            },
             p._passRangeCache = null,
             p._PASS_RANGE_CACHE_MAX_PER_SHEET = 256,
             p._passRangeCacheBegin = function () {
