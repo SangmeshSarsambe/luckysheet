@@ -5308,6 +5308,17 @@ parseDateToSerial: function (input) {
                 pc.byData || (pc.byData = new Map());
                 pc.byData.set(data, en);
             },
+            // Derived per-range structures (e.g. value -> row hash for exact lookups).
+            // Returns null when rangeObj is not a pass-cached range, so callers fall back
+            // to their normal scan. Dropped automatically when the range is patched.
+            p._passDerived = function (rangeObj, name, build) {
+                const pc = this._passRangeCache;
+                if (!pc || !pc.byData || rangeObj == null) return null;
+                const en = pc.byData.get(rangeObj.data);
+                if (!en) return null;
+                const d = en.derived || (en.derived = {});
+                return d[name] || (d[name] = build(en));
+            },
             p._passRangeCachePatch = function (r, c, si, val) {
                 const pc = this._passRangeCache;
                 if (!pc) return;

@@ -6246,7 +6246,7 @@
                     if (H(t)) return t;
                     if (t.toString().replace(/\s/g, "") == "") return p.error.na;
 
-                    var l = arguments[1], a = [];
+                    var l = arguments[1], a = [], _fast = null;
 
                     // Build dyadic array (unchanged)
                     if (L(l) == "array") {
@@ -6263,13 +6263,33 @@
                             a.push(row);
                         }
                     } else if (L(l) == "object" && l.startCell != null) {
-                        a = M.getCellDataDyadicArr(l, "text");
+                        // Fast path (custom): for a pass-cached range, keep a first-column
+                        // text -> first-row hash so exact lookups are O(1) and the table is
+                        // not copied per call. Same conversion rules as getCellDataDyadicArr(.., "text").
+                        _fast = p._passDerived(l, "vlookupCol0", function (en) {
+                            var map = new Map(), lastUsed = -1, keys = new Array(en.rowl);
+                            for (var r = 0; r < en.rowl; r++) {
+                                var cell = en.data[r][0], v = cell;
+                                L(cell) === "object" && (v = cell.v);
+                                v == null && (v = "");
+                                keys[r] = v;
+                                if (v !== "") lastUsed = r;
+                            }
+                            for (var r = 0; r <= lastUsed; r++) {
+                                var k = keys[r].toString();
+                                map.has(k) || map.set(k, r);
+                            }
+                            return { map: map, lastUsed: lastUsed, en: en };
+                        });
+                        if (!_fast) a = M.getCellDataDyadicArr(l, "text");
                     } else return p.error.v;
 
                     // ===== SUPER FAST USED-RANGE TRIM (FIRST COLUMN ONLY) =====
 
                     var cacheKey;
-                    if (L(l) === "object" && l.startCell != null) {
+                    if (_fast) {
+                        cacheKey = null;
+                    } else if (L(l) === "object" && l.startCell != null) {
                         var d0 = l.data;
                         var rlen = (L(d0) === "array") ? d0.length : 1;
                         var clen = (L(d0) === "array" && d0[0]) ? d0[0].length : 1;
@@ -6279,7 +6299,9 @@
                         cacheKey = null;
                     }
 
-                    if (cacheKey) {
+                    if (_fast) {
+                        if (_fast.lastUsed === -1) return p.error.na;
+                    } else if (cacheKey) {
                         var cache = window.__VLOOKUP_CACHE[cacheKey];
                         if (!cache) {
                             if (a && a.length) {
@@ -6308,7 +6330,19 @@
                         return d;
 
                     if (u < 1) return p.error.v;
-                    if (u > a[0].length) return p.error.r;
+                    if (u > (_fast ? _fast.en.coll : a[0].length)) return p.error.r;
+
+                    if (_fast) {
+                        if (d) {
+                            a = M.getCellDataDyadicArr(l, "text").slice(0, _fast.lastUsed + 1);
+                        } else {
+                            var _row = _fast.map.get(t.toString());
+                            if (_row === undefined) return p.error.na;
+                            var _cell = _fast.en.data[_row][u - 1], _val = _cell;
+                            L(_cell) === "object" && (_val = _cell.v);
+                            return _val == null ? "" : _val;
+                        }
+                    }
 
                     if (d) {
                         a = Br(a, 0, !0);

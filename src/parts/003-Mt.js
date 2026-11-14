@@ -5,6 +5,12 @@
         return !(e == null || e.toString().replace(/\s/g, "") === "" || typeof e == "boolean" || isNaN(e))
     }
     function H(e) {
+        // Fast reject (custom): every error literal starts with "#"; primitives that are
+        // not such strings can never loosely equal one. Objects/arrays take the full loop.
+        if (e == null) return !1;
+        let _te = typeof e;
+        if (_te === "number" || _te === "boolean") return !1;
+        if (_te === "string" && e.charCodeAt(0) !== 35) return !1;
         let n = !1;
         for (let t in Me)
             if (e == Me[t]) {
