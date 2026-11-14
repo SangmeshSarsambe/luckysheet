@@ -6074,7 +6074,8 @@
                     if (H(t))
                         return t;
                     var l = arguments[1]
-                        , a = [];
+                        , a = []
+                        , _rng = null;
                     if (L(l) == "array") {
                         if (L(l[0]) == "array")
                             return M.isDyadicArr(l) ? p.error.na : p.error.v;
@@ -6085,9 +6086,7 @@
                             return p.error.na;
                         if (l.data != null)
                             if (L(l.data) == "array")
-                                for (var e = 0; e < l.data.length; e++)
-                                    for (var o = 0; o < l.data[e].length; o++)
-                                        l.data[e][o] != null && a.push(l.data[e][o].v || '');
+                                _rng = l;
                             else
                                 a.push(l.data.v)
                     }
@@ -6102,6 +6101,47 @@
                     }
                     if ([-1, 0, 1].indexOf(s) == -1)
                         return p.error.na;
+                    // Exact text match (custom fix): whole-value, case-insensitive, with Excel
+                    // wildcards (* ? ~). Previously the lookup text was used as a raw regex
+                    // and matched any cell merely containing it.
+                    var _wild = typeof t == "string" && /[*?~]/.test(t)
+                        , _tl = typeof t == "string" ? t.toLowerCase() : null
+                        , _re = null;
+                    if (_wild) {
+                        for (var _src = "", _esc = !1, _i = 0; _i < t.length; _i++) {
+                            var _ch = t[_i];
+                            _esc ? (_src += _ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), _esc = !1) : _ch === "~" ? _esc = !0 : _ch === "*" ? _src += "[\\s\\S]*" : _ch === "?" ? _src += "[\\s\\S]" : _src += _ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+                        }
+                        _re = new RegExp("^" + _src + "$", "i")
+                    }
+                    if (_rng) {
+                        if (s === 0 && !_wild && (typeof t == "string" || typeof t == "number")) {
+                            // O(1) exact match on a pass-cached range: value -> first position.
+                            var _dm = p._passDerived(_rng, "matchExact", function (en) {
+                                for (var str = new Map(), num = new Map(), pos = 0, r = 0; r < en.rowl; r++)
+                                    for (var c = 0; c < en.coll; c++) {
+                                        pos++;
+                                        var cell = en.data[r][c]
+                                            , v = cell == null || cell.v == null ? "" : cell.v
+                                            , k = (v + "").toLowerCase();
+                                        str.has(k) || str.set(k, pos);
+                                        typeof v == "number" && !num.has(v) && num.set(v, pos)
+                                    }
+                                return { str: str, num: num }
+                            });
+                            if (_dm) {
+                                var _pos = typeof t == "string" ? _dm.str.get(_tl) : _dm.num.get(t);
+                                return _pos === void 0 ? p.error.na : _pos
+                            }
+                        }
+                        // Keep one entry per cell so positions are not shifted by blank cells,
+                        // and keep 0 as 0 (custom fix: blanks used to be dropped, 0 became "").
+                        for (var e = 0; e < _rng.data.length; e++)
+                            for (var o = 0; o < _rng.data[e].length; o++) {
+                                var _c = _rng.data[e][o];
+                                a.push(_c == null || _c.v == null ? "" : _c.v)
+                            }
+                    }
                     for (var u, d, f = 0; f < a.length; f++)
                         if (s === 1) {
                             if (a[f] === t)
@@ -6111,8 +6151,7 @@
                                     d = a[f]))
                         } else if (s === 0) {
                             if (typeof t == "string") {
-                                if (t = t.replace(/\?/g, "."),
-                                    (a[f] + '').toLowerCase().match(t.toLowerCase()))
+                                if (_wild ? _re.test(a[f] + "") : (a[f] + "").toLowerCase() === _tl)
                                     return f + 1
                             } else if (a[f] === t)
                                 return f + 1

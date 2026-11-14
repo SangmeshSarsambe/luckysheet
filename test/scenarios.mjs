@@ -29,15 +29,19 @@ export function editValue(eng, sheetPos, r, c, v) {
   h.currentSheetIndex = prevIdx;
 }
 
+// Fixed-width keys: no key is a substring of another, so the original's
+// substring-matching MATCH (fixed in the new build) gives the same answers.
+const key = n => 'K' + String(n).padStart(5, '0');
+
 export function lookupWorkbook(eng, ROWS = 400, F = 60) {
   const data = {}, main = {}, wide = {};
   for (let r = 1; r <= ROWS; r++) {
-    data['A' + r] = 'K' + r; data['B' + r] = r * 1.5; data['C' + r] = r % 7; data['D' + r] = r % 2 ? 'odd' : 'even';
+    data['A' + r] = key(r); data['B' + r] = r * 1.5; data['C' + r] = r % 7; data['D' + r] = r % 2 ? 'odd' : 'even';
     data['E' + r] = r; // sorted numeric key
   }
   for (let c = 0; c < 20; c++) { const L = String.fromCharCode(65 + c); wide[L + '1'] = 'H' + c; wide[L + '2'] = c * 10; wide[L + '3'] = `=${L}2+1`; }
   for (let r = 1; r <= F; r++) {
-    main['A' + r] = 'K' + (1 + (r * 37) % ROWS);
+    main['A' + r] = key(1 + (r * 37) % ROWS);
     main['B' + r] = `=VLOOKUP(A${r},Data!A:C,2,0)`;
     main['C' + r] = `=SUMIFS(Data!B:B,Data!C:C,${r % 7},Data!D:D,"odd")`;
     main['D' + r] = r === 1 ? '=B1' : `=D${r - 1}+B${r}`;
@@ -67,12 +71,12 @@ export function runLookupScenario(eng, ROWS, F) {
   const steps = [];
   fullRecalc(eng); steps.push(dump(eng));
   editValue(eng, 1, 4, 1, 9999); steps.push(dump(eng));          // Data!B5
-  editValue(eng, 0, 0, 0, 'K5'); steps.push(dump(eng));          // Main!A1 -> lookup key
+  editValue(eng, 0, 0, 0, key(5)); steps.push(dump(eng));          // Main!A1 -> lookup key
   editValue(eng, 1, 9, 2, 3); steps.push(dump(eng));             // Data!C10 criteria column
   editValue(eng, 1, 2, 0, 'ZZ'); steps.push(dump(eng));          // Data!A3 key column
   editValue(eng, 2, 1, 5, 777); steps.push(dump(eng));           // Wide!F2
   editValue(eng, 1, 2, 3, 'odd'); steps.push(dump(eng));         // Data!D3
-  editValue(eng, 0, 5, 0, 'K1'); steps.push(dump(eng));          // Main!A6
+  editValue(eng, 0, 5, 0, key(1)); steps.push(dump(eng));          // Main!A6
   fullRecalc(eng); steps.push(dump(eng));
   return steps;
 }
