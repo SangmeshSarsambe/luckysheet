@@ -5614,7 +5614,27 @@ parseDateToSerial: function (input) {
                 let coveredUntil = null;
                 let volatileIndirect = false;
                 let m;
+                // (custom fix) positions inside "string literals" / 'quoted sheet names': a
+                // function name there is not a call, and commas / parentheses there do not
+                // separate arguments.
+                let quoted = null;
+                if (formulaStr.indexOf('"') > -1 || formulaStr.indexOf("'") > -1) {
+                    quoted = new Uint8Array(formulaStr.length);
+                    let q = null;
+                    for (let _p = 0; _p < formulaStr.length; _p++) {
+                        const ch = formulaStr[_p];
+                        if (q) {
+                            quoted[_p] = 1;
+                            if (ch === q) {
+                                if (formulaStr[_p + 1] === q) { quoted[++_p] = 1; }
+                                else q = null;
+                            }
+                        } else if (ch === '"' || ch === "'") { q = ch; quoted[_p] = 1; }
+                    }
+                }
                 while ((m = re.exec(formulaStr)) !== null) {
+                    if (quoted && quoted[m.index]) continue;
+                    if (m.index > 0 && /[A-Za-z0-9_.]/.test(formulaStr[m.index - 1])) continue; // e.g. XMATCH( is not MATCH(
                     if (!calls) {
                         calls = {};
                         for (let _i = 0; _i < p._DEP_CALL_NAMES.length; _i++) calls[p._DEP_CALL_NAMES[_i]] = [];
@@ -5625,6 +5645,7 @@ parseDateToSerial: function (input) {
                     const argStart = re.lastIndex;
                     let i = argStart, depth = 1, cur = '', args = [];
                     while (i < formulaStr.length && depth > 0) {
+                        if (quoted && quoted[i]) { cur += formulaStr[i++]; continue; }
                         const ch = formulaStr[i++];
                         if (ch === '(') { depth++; cur += ch; }
                         else if (ch === ')') {
@@ -5657,6 +5678,40 @@ parseDateToSerial: function (input) {
                     }
                 }
                 return { calls: calls, volatileIndirect: volatileIndirect };
+            },
+            // Splits a formula fragment into candidate reference tokens. Same separators as
+            // _fmrSplit, but (custom fix) "string literals" are dropped and 'quoted sheet
+            // names' are kept whole, so a sheet called 'P&L' or 'Jan-24' is not cut apart.
+            p._depTokens = function (text) {
+                if (text == null) return [];
+                text = '' + text;
+                if (text.indexOf('"') < 0 && text.indexOf("'") < 0) return text.split(p._fmrSplit).filter(Boolean);
+                const out = [];
+                let cur = '';
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+                    if (ch === '"') {
+                        // skip the string literal ("" is an escaped quote)
+                        i++;
+                        while (i < text.length) {
+                            if (text[i] === '"') { if (text[i + 1] === '"') i++; else break; }
+                            i++;
+                        }
+                        if (cur) { out.push(cur); cur = ''; }
+                    } else if (ch === "'") {
+                        cur += ch;
+                        i++;
+                        while (i < text.length) {
+                            cur += text[i];
+                            if (text[i] === "'") { if (text[i + 1] === "'") { cur += text[++i]; } else break; }
+                            i++;
+                        }
+                    } else if (',()=+-/*%&^><'.indexOf(ch) > -1 || (ch === '!' && text[i + 1] === '=')) {
+                        if (cur) { out.push(cur); cur = ''; }
+                    } else cur += ch;
+                }
+                if (cur) out.push(cur);
+                return out;
             },
             p._parseIntIfLiteral = function (x) {
                 if (x == null) return null;
@@ -5706,6 +5761,19 @@ parseDateToSerial: function (input) {
                         depRanges.add(rg);
                     }
                 }
+                // (custom fix) add every reference found in an expression argument. Used for
+                // arguments the narrowing logic below does not interpret itself, so that
+                // hiding the whole call from the generic scan cannot lose a dependency.
+                function addExpr(text) {
+                    if (text == null || text === '') return;
+                    const toks = p._depTokens(text);
+                    for (let ti = 0; ti < toks.length; ti++) {
+                        const tk = toks[ti].trim();
+                        if (!tk) continue;
+                        const rg = rgCached(tk, T.index);
+                        if (rg) addRect(rg);
+                    }
+                }
                 let masked = formulaStr;
                 function maskSpan(meta) {
                     if (!meta || meta.start == null || meta.end == null) return;
@@ -5718,7 +5786,9 @@ parseDateToSerial: function (input) {
                 for (const hCall of calls.HLOOKUP) {
                     if (!hCall.args || hCall.args.length < 3) continue;
                     const [lookup, table, rowNum, range_lookup] = hCall.args;
-                    addRect(rgCached(lookup, T.index));
+                    addExpr(lookup);
+                    addExpr(rowNum);
+                    addExpr(range_lookup);
                     const exact = p._isFalseyExact(range_lookup) || range_lookup == null;
                     const rect = rgCached(table, T.index);
                     if (rect) {
@@ -5736,7 +5806,9 @@ parseDateToSerial: function (input) {
                 for (const vCall of calls.VLOOKUP) {
                     if (!vCall.args || vCall.args.length < 3) continue;
                     const [lookup, table, colNum, range_lookup] = vCall.args;
-                    addRect(rgCached(lookup, T.index));
+                    addExpr(lookup);
+                    addExpr(colNum);
+                    addExpr(range_lookup);
                     const exact = p._isFalseyExact(range_lookup) || range_lookup == null;
                     const rect = rgCached(table, T.index);
                     if (rect) {
@@ -5754,9 +5826,12 @@ parseDateToSerial: function (input) {
                 for (const xlk of calls.XLOOKUP) {
                     if (!xlk.args || xlk.args.length < 3) continue;
                     const [lookup_value, lookup, ret] = xlk.args;
-                    addRect(rgCached(lookup_value, T.index));
-                    addRect(rgCached(lookup, T.index));
+                    addExpr(lookup_value);
+                    addRect(rgCached(lookup, T.index)) ;
                     addRect(rgCached(ret, T.index));
+                    if (!rgCached(lookup, T.index)) addExpr(lookup);
+                    if (!rgCached(ret, T.index)) addExpr(ret);
+                    for (let _xi = 3; _xi < xlk.args.length; _xi++) addExpr(xlk.args[_xi]);
                     maskSpan(xlk);
                 }
                 for (const idx of calls.INDEX) {
@@ -5766,7 +5841,11 @@ parseDateToSerial: function (input) {
                     if (!rect) continue;
                     const r = p._parseIntIfLiteral(rn);
                     const c = p._parseIntIfLiteral(cn);
-                    if (Number.isFinite(r) && Number.isFinite(c)) {
+                    addExpr(rn);
+                    addExpr(cn);
+                    for (let _ii = 3; _ii < idx.args.length; _ii++) addExpr(idx.args[_ii]);
+                    // row/column 0 means "the whole column/row", so only narrow for >= 1
+                    if (Number.isFinite(r) && Number.isFinite(c) && r >= 1 && c >= 1) {
                         addRect({
                             row: [rect.row[0] + r - 1, rect.row[0] + r - 1],
                             column: [rect.column[0] + c - 1, rect.column[0] + c - 1],
@@ -5779,8 +5858,10 @@ parseDateToSerial: function (input) {
                 }
                 for (const mt of calls.MATCH) {
                     if (!mt.args || mt.args.length < 2) continue;
-                    addRect(rgCached(mt.args[0], T.index));
+                    addExpr(mt.args[0]);
                     addRect(rgCached(mt.args[1], T.index));
+                    if (!rgCached(mt.args[1], T.index)) addExpr(mt.args[1]);
+                    addExpr(mt.args[2]);
                     maskSpan(mt);
                 }
                 for (const sif of calls.SUMIF) {
@@ -5796,7 +5877,7 @@ parseDateToSerial: function (input) {
                 }
                 for (const sp of calls.SUMPRODUCT) {
                     for (const a of sp.args || [])
-                        addRect(rgCached(a, T.index));
+                        addExpr(a);
                     maskSpan(sp);
                 }
                 for (const off of calls.OFFSET) {
@@ -5808,6 +5889,10 @@ parseDateToSerial: function (input) {
                     const cc = p._parseIntIfLiteral(c);
                     const hh = p._parseIntIfLiteral(h);
                     const ww = p._parseIntIfLiteral(w);
+                    addExpr(r);
+                    addExpr(c);
+                    addExpr(h);
+                    addExpr(w);
                     if (Number.isFinite(rr) && Number.isFinite(cc)) {
                         addRect({
                             row: [base.row[0] + rr, base.row[0] + rr + (hh || base.row[1] - base.row[0])],
@@ -5828,7 +5913,7 @@ parseDateToSerial: function (input) {
                         maskSpan(ind);
                     }
                 }
-                const tokens = masked.split(p._fmrSplit).filter(Boolean);
+                const tokens = p._depTokens(masked);
                 for (const tk of tokens) {
                     const t = tk.trim();
                     if (!t) continue;
@@ -5838,7 +5923,15 @@ parseDateToSerial: function (input) {
                 return depRanges;
             },
             p._isVolatileIndirect = function (R) {
-                if (p._depParseCalls(R).volatileIndirect) return true;
+                const _pc = p._depParseCalls(R);
+                if (_pc.volatileIndirect) return true;
+                if (_pc.calls && _pc.calls.OFFSET) {
+                    for (const off of _pc.calls.OFFSET) {
+                        for (let _oi = 1; _oi < off.args.length && _oi < 5; _oi++) {
+                            if (off.args[_oi] !== '' && p._parseIntIfLiteral(off.args[_oi]) == null) return true;
+                        }
+                    }
+                }
                 if (/\b(?:NOW|TODAY|RAND|RANDBETWEEN|RANDARRAY|UNIQUE|SORT|SORTBY|FILTER|SEQUENCE|CELL|INFO)\s*\(/i.test(R)) return true;
                 return false;
             },
