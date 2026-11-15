@@ -5,7 +5,7 @@
         if (e == "column" && !It(a, "insertColumns"))
             return;
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-insert");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
         let o = K(a)
             , s = h.luckysheetfile[o]
             , u = lsDeepCopyArray(s.data);
@@ -521,7 +521,7 @@
         if (e == "column" && !It(l, "deleteColumns"))
             return;
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-delete");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
         let a = K(l)
             , o = h.luckysheetfile[a]
             , s = lsDeepCopyArray(o.data);

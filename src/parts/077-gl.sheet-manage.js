@@ -331,7 +331,7 @@
             copySheet: function (e, n) {
                 if (de() || h.allowEdit === false) return;
                 p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("copy-sheet");
-                window.luckysheet_dependentsheets_cache = null;
+                lsState.dependentSheets = null;
 
                 let t = this,
                     l = h.luckysheetfile.length,
@@ -420,7 +420,7 @@
             },
             createSheetbydata: function (e, n, t = !0) {
                 p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("create-sheet");
-                window.luckysheet_dependentsheets_cache = null;
+                lsState.dependentSheets = null;
                 let l = this
                     , a = "";
                 if (e.color != null && (a = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + e.color + ';"></div>'),
@@ -456,7 +456,7 @@
             deleteSheet: function (e) {
                 let n = this;
                 p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("delete-sheet");
-                window.luckysheet_dependentsheets_cache = null;
+                lsState.dependentSheets = null;
                 if (h.allowEdit === !1)
                     return;
                 let t = n.getSheetIndex(e)
@@ -703,10 +703,10 @@
                 h.flowdata = t.data,
                     we.webWorkerFlowDataCache(h.flowdata),
                     p.execFunctionGlobalData = null,
-                    window.__compiledFormulaCache && window.__compiledFormulaCache.clear(),
-                    window.luckysheet_getcelldata_cache = null,
-                    window.__VLOOKUP_CACHE = {},
-                    window.__XLOOKUP_CACHE = {},
+                    lsState.compiledFormulas && lsState.compiledFormulas.clear(),
+                    lsState.cellDataCache = null,
+                    lsState.vlookupCache = {},
+                    lsState.xlookupCache = {},
                     this.sheetParamRestore(t, h.flowdata),
                     t.freezen == null ? (W.freezenhorizontaldata = null,
                         W.freezenverticaldata = null) : (W.freezenhorizontaldata = t.freezen.horizontal == null ? null : t.freezen.horizontal.freezenhorizontaldata,
@@ -1023,7 +1023,7 @@
             },
             changeSheetExec: function (e, n, t, l) {
                 let a = $("#luckysheet-sheets-item" + e);
-                window.luckysheet_getcelldata_cache = null,
+                lsState.cellDataCache = null,
                     $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
                     a.addClass("luckysheet-sheets-item-active").show(),
                     tl(),

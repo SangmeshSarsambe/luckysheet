@@ -6248,7 +6248,7 @@
                     }
 
                     if (cacheKey) {
-                        var cache = window.__VLOOKUP_CACHE[cacheKey];
+                        var cache = lsState.vlookupCache[cacheKey];
                         if (!cache) {
                             if (a && a.length) {
                                 var lastUsed = -1;
@@ -6257,12 +6257,12 @@
                                     if (v != null && v !== "") { lastUsed = r; break; }
                                 }
                                 if (lastUsed === -1) return p.error.na;
-                                window.__VLOOKUP_CACHE[cacheKey] = lastUsed + 1;
+                                lsState.vlookupCache[cacheKey] = lastUsed + 1;
                             } else {
                                 return p.error.na;
                             }
                         }
-                        a = a.slice(0, window.__VLOOKUP_CACHE[cacheKey]);
+                        a = a.slice(0, lsState.vlookupCache[cacheKey]);
                     } else if (!a || !a.length) {
                         return p.error.na;
                     }
@@ -6373,7 +6373,7 @@
                     if (_fast) {
                         if (_fast.lastUsed === -1) return p.error.na;
                     } else if (cacheKey) {
-                        var cache = window.__VLOOKUP_CACHE[cacheKey];
+                        var cache = lsState.vlookupCache[cacheKey];
                         if (!cache) {
                             if (a && a.length) {
                                 var lastUsed = -1;
@@ -6382,12 +6382,12 @@
                                     if (v != null && v !== "") { lastUsed = r; break; }
                                 }
                                 if (lastUsed === -1) return p.error.na;
-                                window.__VLOOKUP_CACHE[cacheKey] = lastUsed + 1;
+                                lsState.vlookupCache[cacheKey] = lastUsed + 1;
                             } else {
                                 return p.error.na;
                             }
                         }
-                        a = a.slice(0, window.__VLOOKUP_CACHE[cacheKey]);
+                        a = a.slice(0, lsState.vlookupCache[cacheKey]);
                     } else if (!a || !a.length) {
                         return p.error.na;
                     }
@@ -6592,7 +6592,7 @@
                         if (shape.kind === "empty") return { error: p.error.na };
 
                         // ===== Super-fast used-range trim along the vector's primary dimension =====
-                        window.__XLOOKUP_CACHE = window.__XLOOKUP_CACHE || {};
+                        lsState.xlookupCache = lsState.xlookupCache || {};
                         var cacheKey;
 
                         if (L(arg) === "object" && arg.startCell != null) {
@@ -6608,7 +6608,7 @@
                             return { error: p.error.v };
                         }
 
-                        var cachedLen = window.__XLOOKUP_CACHE[cacheKey];
+                        var cachedLen = lsState.xlookupCache[cacheKey];
                         if (!cachedLen) {
                             var lastUsed = -1;
                             if (shape.kind === "row") {
@@ -6627,7 +6627,7 @@
                                 if (lastUsed === -1) return { error: p.error.na };
                                 cachedLen = lastUsed + 1;
                             }
-                            window.__XLOOKUP_CACHE[cacheKey] = cachedLen;
+                            lsState.xlookupCache[cacheKey] = cachedLen;
                         }
 
                         // Trim

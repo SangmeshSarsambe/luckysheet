@@ -243,7 +243,7 @@
         a && (Rr = setTimeout(() => He(), 1));
 
         tt();
-        window.luckysheet_getcelldata_cache = null;
+        lsState.cellDataCache = null;
         ne.allowUpdate = prevAllowUpdate;
         window.markConditionalFormatDirty();
     }
@@ -254,7 +254,7 @@
             , m = !1;
         p._rangeTextCacheClear && p._rangeTextCacheClear();
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-resize-shift");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
         if (clearTimeout(Rr),
             o == "cellRowChange") {
             f.type = "cellRowChange",
@@ -351,7 +351,7 @@
                 He()
             }, 1)),
             ve.storeSheetParamALL(),
-            window.luckysheet_getcelldata_cache = null
+            lsState.cellDataCache = null
     }
     function Aa(e, n, t) {
         clearTimeout(Rr),
@@ -380,7 +380,7 @@
         p._rangeTextCacheClear && p._rangeTextCacheClear();
         let g = h.luckysheetfile[K(h.currentSheetIndex)];
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-insert-delete");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
         Vn();
         let y = [];
         for (let x in n.merge) {
@@ -520,9 +520,9 @@
                 // crash undo here: execfunction(undefined)
                 if (typeof A != "string" || e[S] == null || e[S][_] == null)
                     continue;
-                window.luckysheet_getcelldata_cache = null;
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.cellDataCache = null;
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 let R = p.execfunction(A, S, _, T, null, !0);
                 C.func = R,
                     e[S][_].f == A && At(S, _, e, R[1])
@@ -575,7 +575,7 @@
     function $i(e, n, t, l, a, o, s, u) {
         let d = h.luckysheetfile[K(h.currentSheetIndex)];
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("delete-cell");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
         window.markConditionalFormatDirty && window.markConditionalFormatDirty();
         clearTimeout(Rr),
             Vn();
@@ -797,7 +797,7 @@
             p.execFunctionExist.reverse(),
             p.execFunctionGroup(null, null, null, null, n.curData),
             p.execFunctionGlobalData = null;
-            window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+            lsState.compiledFormulas && lsState.compiledFormulas.clear();
         let o = K(h.currentSheetIndex)
             , s = h.luckysheetfile[o];
         s.scrollTop = $("#luckysheet-cell-main").scrollTop(),

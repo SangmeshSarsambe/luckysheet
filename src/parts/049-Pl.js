@@ -384,11 +384,11 @@
                     let o = lsDeepCopyObject(La.defaultDataVerification);
                     for (let s in o)
                         s in Xe && (Xe[s] = o[s]);
-                    window.luckysheet_dependentsheets_cache = null;
-                    window.__lsSheetRefRegexCache = null;
-                    window.luckysheet_getcelldata_cache = null;
-                    window.__VLOOKUP_CACHE = {};
-                    window.__XLOOKUP_CACHE = {};
+                    lsState.dependentSheets = null;
+                    lsState.sheetRefRegex = null;
+                    lsState.cellDataCache = null;
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
                     if (typeof we !== "undefined" && we.deepCopyFlowDataWorker) {
                         we.deepCopyFlowDataWorker.terminate();
                         we.deepCopyFlowDataWorker = null;
@@ -396,7 +396,7 @@
                     }
                     if (typeof p !== "undefined") {
                         p.execFunctionGlobalData = null;
-                        window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+                        lsState.compiledFormulas && lsState.compiledFormulas.clear();
                     }
                     window.__cfComputeCache = {};
                     window.__cfComputeDirty = {};

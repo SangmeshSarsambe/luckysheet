@@ -479,7 +479,7 @@
                                             : null;
                                     if (looksLikeFormulaFromText(textCandidate)) {
                                         const F = normalizeFormulaFromText(textCandidate);
-                                        window.luckysheet_getcelldata_cache = null;
+                                        lsState.cellDataCache = null;
                                         const ae = p.execfunction(F, r, c, void 0);
                                         pastedCell.f = ae[2];
                                         pastedCell.v = ae[1];
@@ -499,7 +499,7 @@
                                 } else {
                                     // It already has a formula: recompute to bind it to current r,c
                                     const F = pastedCell.f.startsWith("=") ? pastedCell.f : "=" + pastedCell.f;
-                                    window.luckysheet_getcelldata_cache = null;
+                                    lsState.cellDataCache = null;
                                     const ae = p.execfunction(F, r, c, void 0);
                                     pastedCell.f = ae[2];
                                     pastedCell.v = ae[1];
@@ -515,7 +515,7 @@
                                 // Raw string that is actually a formula
                                 const F = normalizeFormulaFromText(src);
                                 let cellObj = {};
-                                window.luckysheet_getcelldata_cache = null;
+                                lsState.cellDataCache = null;
                                 const ae = p.execfunction(F, r, c, void 0);
                                 cellObj.f = ae[2];
                                 cellObj.v = ae[1];
@@ -628,7 +628,7 @@
 
                             if (!oldCell || typeof oldCell !== "object") oldCell = {};
 
-                            window.luckysheet_getcelldata_cache = null;
+                            lsState.cellDataCache = null;
                             const ae = p.execfunction(F, sr + r, sc + c, void 0);
 
                             // ae[2] = normalized formula, ae[1] = calculated value
@@ -884,7 +884,7 @@
                             if (he > 0) Fe = "=" + p.functionCopy(Fe, "right", he);
                             if (he < 0) Fe = "=" + p.functionCopy(Fe, "left", Math.abs(he));
 
-                            window.luckysheet_getcelldata_cache = null;
+                            lsState.cellDataCache = null;
                             let ae = p.execfunction(Fe, G, pe, void 0);
 
                             if (oe.spl != null) {
@@ -1286,7 +1286,7 @@
                                     if (ue < 0) Fe = "=" + p.functionCopy(Fe, "up", Math.abs(ue));
                                     if (he > 0) Fe = "=" + p.functionCopy(Fe, "right", he);
                                     if (he < 0) Fe = "=" + p.functionCopy(Fe, "left", Math.abs(he));
-                                    window.luckysheet_getcelldata_cache = null;
+                                    lsState.cellDataCache = null;
                                     let ae = p.execfunction(Fe, G, pe, void 0);
 
                                     if (oe.spl != null) {

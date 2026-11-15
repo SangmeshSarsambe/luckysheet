@@ -41,3 +41,21 @@ test('running totals (shared range prefixes, incremental SUM) match original', (
   assert.equal(typeof a[0]['S!R120C4'], 'number');
   assert.equal(a[4]['S!R120C4'], '#N/A');
 });
+
+test('fallback recalculation path (dependency index disabled) matches original', () => {
+  const run = (eng) => {
+    const me = eng.I.me, prev = me.enableDependencyIndexOptimization;
+    me.enableDependencyIndexOptimization = false;
+    try { return [runLookupScenario(eng, 150, 25), runStructureScenario(eng)]; } finally { me.enableDependencyIndexOptimization = prev; }
+  };
+  const a = run(original), b = run(current);
+  a.forEach((steps, s) => steps.forEach((step, i) => assert.deepEqual(b[s][i], step, `scenario ${s} step ${i} differs`)));
+});
+test('engine caches: window aliases and lsState are the same storage', () => {
+  const w = current.window;
+  w.__VLOOKUP_CACHE = { probe: 1 };
+  assert.deepEqual(w.__VLOOKUP_CACHE, { probe: 1 });
+  w.luckysheet_getcelldata_cache = null;
+  runStructureScenario(current);
+  assert.ok(w.__compiledFormulaCache instanceof w.Map && w.__compiledFormulaCache.size > 0);
+});

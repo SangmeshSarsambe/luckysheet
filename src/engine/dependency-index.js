@@ -1149,16 +1149,16 @@
                         if (h.cycleErrorElement) $(`#${h.cycleErrorElement}`).css('display', 'block');
                     }
 
-                    window.__VLOOKUP_CACHE = {};
-                    window.__XLOOKUP_CACHE = {};
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
                     var _evalT0 = performance.now();
                     this._passRangeCacheBegin();
                     try {
                     for (let i = 0; i < ordered.length; i++) {
                         const T = ordered[i];
-                        window.luckysheet_getcelldata_cache = null;
-                        window.__VLOOKUP_CACHE = {};
-                        window.__XLOOKUP_CACHE = {};
+                        lsState.cellDataCache = null;
+                        lsState.vlookupCache = {};
+                        lsState.xlookupCache = {};
                         const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
                         const _egd = this._egdSet(T.r, T.c, T.index, { v: Rres[1], f: Rres[2] });
                         this._passRangeCachePatch(T.r, T.c, T.index, _egd);
@@ -1166,8 +1166,8 @@
                     }
                     } finally { this._passRangeCacheEnd(); }
                     var _evalMs = performance.now() - _evalT0;
-                    window.__VLOOKUP_CACHE = {};
-                    window.__XLOOKUP_CACHE = {};
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
                     this.execFunctionExist = null;
                     if (this._formulaDependencyIndex) this._formulaDependencyIndex.stats.hits++;
                     if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "done", graphMs: _graphMs, dfsMs: _dfsMs, evalMs: _evalMs, totalMs: performance.now() - _depT0, impacted: impacted.size, ordered: ordered.length });

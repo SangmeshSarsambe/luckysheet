@@ -649,7 +649,7 @@
 
         if (p) p.execFunctionExist = null;
         p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("cross-sheet-reference-shift");
-        window.luckysheet_dependentsheets_cache = null;
+        lsState.dependentSheets = null;
 
         // Recalculate cross-sheet dependents of the changed sheet. Structural
         // ops can change source values (e.g. a SUM range shrinking) without
@@ -814,8 +814,8 @@
             }
         }
         p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("sheet-rename");
-        window.luckysheet_dependentsheets_cache = null;
-        window.__lsSheetRefRegexCache && window.__lsSheetRefRegexCache.clear && window.__lsSheetRefRegexCache.clear();
+        lsState.dependentSheets = null;
+        lsState.sheetRefRegex && lsState.sheetRefRegex.clear && lsState.sheetRefRegex.clear();
     }
 
     function fixCrossSheetReferencesAfterRename_(oldName, newName) {

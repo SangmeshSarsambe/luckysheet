@@ -438,7 +438,7 @@
         if (triggerUpdate) {
             Ye(flowdata, [{ row: [row, row], column: [col, col] }], param, needsRecalc, !0, bulkUpdate);
             a.execFunctionGlobalData = null;
-            window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+            lsState.compiledFormulas && lsState.compiledFormulas.clear();
         } else {
             return { data: flowdata, allParam: param };
         }

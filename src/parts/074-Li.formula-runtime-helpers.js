@@ -797,9 +797,9 @@
                 }
     }
     function nr(e) {
-        if (window.luckysheet_getcelldata_cache == null && (window.luckysheet_getcelldata_cache = {}),
-            e in window.luckysheet_getcelldata_cache)
-            return window.luckysheet_getcelldata_cache[e];
+        if (lsState.cellDataCache == null && (lsState.cellDataCache = {}),
+            e in lsState.cellDataCache)
+            return lsState.cellDataCache[e];
         let n = Ft()
             , t = e.split("!")
             , l = ""
@@ -843,7 +843,7 @@
                     coll: 1,
                     data: f
                 };
-                return window.luckysheet_getcelldata_cache[e] = y,
+                return lsState.cellDataCache[e] = y,
                     y
             } else
                 return []
@@ -885,7 +885,7 @@
                         coll: _hit.coll,
                         data: _hit.data
                     };
-                    return window.luckysheet_getcelldata_cache[e] = _yh,
+                    return lsState.cellDataCache[e] = _yh,
                         _yh
                 }
             }
@@ -929,7 +929,7 @@
                     data: f
                 };
             _pc && _fresh && f.length === m && p._passRangeCacheAdd(_pk, o, u, d, f, _fk);
-            return window.luckysheet_getcelldata_cache[e] = y,
+            return lsState.cellDataCache[e] = y,
                 y
         }
     }

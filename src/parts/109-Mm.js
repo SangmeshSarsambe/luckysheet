@@ -834,7 +834,7 @@
                 }
             }),
             $("#luckysheet-del-selected, #luckysheet-del-selected_t").click(function (e) {
-                window.luckysheet_getcelldata_cache = null;
+                lsState.cellDataCache = null;
                 $("#luckysheet-rightclick-menu").hide(),
                     rt();
                 let n = Q().drag;
@@ -882,7 +882,7 @@
 
             }),
             $("#luckysheet-delRows").click(function (e) {
-                window.luckysheet_getcelldata_cache = null;
+                lsState.cellDataCache = null;
                 $("#luckysheet-rightclick-menu").hide(),
                     rt();
                 let n = Q().drag;
@@ -920,7 +920,7 @@
 
             }),
             $("#luckysheet-delCols").click(function (e) {
-                window.luckysheet_getcelldata_cache = null;
+                lsState.cellDataCache = null;
                 $("#luckysheet-rightclick-menu").hide(),
                     rt();
                 let n = Q().drag;
@@ -1190,7 +1190,7 @@
                         p.execFunctionGroup(null, null, null, null);
                     }
                     p.execFunctionGlobalData = null;
-                    window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+                    lsState.compiledFormulas && lsState.compiledFormulas.clear();
                     $("#luckysheet-rich-text-editor").html("")
                 }
             }),

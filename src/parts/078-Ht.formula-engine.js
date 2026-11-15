@@ -1214,7 +1214,7 @@ parseDateToSerial: function (input) {
                         d.f != null && (delete d.f,
                             delete d.spl))
                 }
-                window.luckysheet_getcelldata_cache = null;
+                lsState.cellDataCache = null;
                 let v = !0
                     , k = we.deepCopyFlowData(h.flowdata)
                     , b = null;
@@ -2815,8 +2815,8 @@ parseDateToSerial: function (input) {
                 return t.calcChain == null ? [] : t.calcChain
             },
             getAllDependentSheetsFromSheet: function (sheetIndex, formulaOrValue) {
-                if (!window.luckysheet_dependentsheets_cache) {
-                    window.luckysheet_dependentsheets_cache = {};
+                if (!lsState.dependentSheets) {
+                    lsState.dependentSheets = {};
                 }
 
                 const allSheets = Ft() || [];
@@ -2829,7 +2829,7 @@ parseDateToSerial: function (input) {
 
                     while (queue.length > 0) {
                         const current = queue.shift();
-                        const deps = window.luckysheet_dependentsheets_cache[current] || [];
+                        const deps = lsState.dependentSheets[current] || [];
                         for (const dep of deps) {
                             if (!resultSet.has(dep) && validSheetIndexes.has(dep)) {
                                 resultSet.add(dep);
@@ -2850,7 +2850,7 @@ parseDateToSerial: function (input) {
                 }
 
                 // Step 1: If cache exists, expand recursively
-                let cachedRefs = window.luckysheet_dependentsheets_cache[sheetIndex];
+                let cachedRefs = lsState.dependentSheets[sheetIndex];
                 if (cachedRefs && cachedRefs.length > 0) {
                     // Filter invalid indexes
                     cachedRefs = cachedRefs.filter(idx => validSheetIndexes.has(idx));
@@ -2859,7 +2859,7 @@ parseDateToSerial: function (input) {
                     const allDependents = getRecursiveDependents(cachedRefs.concat(sheetIndex));
 
                     // Update cache for current sheet
-                    window.luckysheet_dependentsheets_cache[sheetIndex] = allDependents;
+                    lsState.dependentSheets[sheetIndex] = allDependents;
 
                     // Update cache for sheets referenced in formulaOrValue
                     if (formulaOrValue && typeof formulaOrValue === "string" && formulaOrValue.includes("!")) {
@@ -2868,12 +2868,12 @@ parseDateToSerial: function (input) {
                             const refSheetName = match[1] || match[2];
                             const refSheet = allSheets.find(s => s.name === refSheetName);
                             if (refSheet && refSheet.index !== sheetIndex) {
-                                if (!window.luckysheet_dependentsheets_cache[refSheet.index]) {
-                                    window.luckysheet_dependentsheets_cache[refSheet.index] = [];
+                                if (!lsState.dependentSheets[refSheet.index]) {
+                                    lsState.dependentSheets[refSheet.index] = [];
                                 }
-                                const depSet = new Set(window.luckysheet_dependentsheets_cache[refSheet.index]);
+                                const depSet = new Set(lsState.dependentSheets[refSheet.index]);
                                 depSet.add(sheetIndex);
-                                window.luckysheet_dependentsheets_cache[refSheet.index] = Array.from(depSet)
+                                lsState.dependentSheets[refSheet.index] = Array.from(depSet)
                                     .filter(idx => validSheetIndexes.has(idx));
                             }
                         }
@@ -2925,12 +2925,12 @@ parseDateToSerial: function (input) {
                         const refSheetName = match[1] || match[2];
                         const refSheet = allSheets.find(s => s.name === refSheetName);
                         if (refSheet && refSheet.index !== sheetIndex) {
-                            if (!window.luckysheet_dependentsheets_cache[refSheet.index]) {
-                                window.luckysheet_dependentsheets_cache[refSheet.index] = [];
+                            if (!lsState.dependentSheets[refSheet.index]) {
+                                lsState.dependentSheets[refSheet.index] = [];
                             }
-                            const depSet = new Set(window.luckysheet_dependentsheets_cache[refSheet.index]);
+                            const depSet = new Set(lsState.dependentSheets[refSheet.index]);
                             depSet.add(sheetIndex);
-                            window.luckysheet_dependentsheets_cache[refSheet.index] = Array.from(depSet)
+                            lsState.dependentSheets[refSheet.index] = Array.from(depSet)
                                 .filter(idx => validSheetIndexes.has(idx));
                         }
                     }
@@ -2938,7 +2938,7 @@ parseDateToSerial: function (input) {
 
                 // Step 5: Update cache for current sheet and return
                 const finalResult = Array.from(result).filter(idx => validSheetIndexes.has(idx));
-                window.luckysheet_dependentsheets_cache[sheetIndex] = finalResult;
+                lsState.dependentSheets[sheetIndex] = finalResult;
 
                 return finalResult;
             },
@@ -3646,7 +3646,7 @@ parseDateToSerial: function (input) {
                 }
 
                 if (!s.execFunctionGlobalData) s.execFunctionGlobalData = {};
-                if (forceRefresh) window.__compiledFormulaCache && window.__compiledFormulaCache.clear();
+                if (forceRefresh) lsState.compiledFormulas && lsState.compiledFormulas.clear();
                 if (l == null) l = h.currentSheetIndex;
 
                 // ---------- Store explicit value if provided ----------
@@ -3659,8 +3659,8 @@ parseDateToSerial: function (input) {
                 // ---------- Early exit: no cell changed, no targets, not forced ----------
                 if (e == null && n == null && !forceRefresh && s.execFunctionExist == null) {
                     if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "early-exit-no-trigger", ms: 0, row: e, col: n, sheet: l });
-                    window.__XLOOKUP_CACHE = {};
-                    window.__VLOOKUP_CACHE = {};
+                    lsState.xlookupCache = {};
+                    lsState.vlookupCache = {};
                     return;
                 }
 
@@ -3702,7 +3702,7 @@ parseDateToSerial: function (input) {
                 let allFuncCells = [];
                 let sheetIndices = null;
                 if (e != null && n != null) {
-                    const formulaOrValue = (window.luckysheet_getcelldata_cache && Object.keys(window.luckysheet_getcelldata_cache).join("+")) || null;
+                    const formulaOrValue = (lsState.cellDataCache && Object.keys(lsState.cellDataCache).join("+")) || null;
                     sheetIndices = s.getAllDependentSheetsFromSheet(l, formulaOrValue);
                     allFuncCells = s.getAllDependentFunctionGroup(sheetIndices) || [];
                 } else if (s.execFunctionExist && s.execFunctionExist.length > 0) {
@@ -4186,8 +4186,8 @@ parseDateToSerial: function (input) {
                     } else if (e == null && n == null && !s.execFunctionExist) {
                         var _efgMs2 = performance.now() - _efgT0;
                         if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "fallback-skip-no-trigger", ms: _efgMs2, row: e, col: n, sheet: l });
-                        window.__XLOOKUP_CACHE = {};
-                        window.__VLOOKUP_CACHE = {};
+                        lsState.xlookupCache = {};
+                        lsState.vlookupCache = {};
                         allFuncCells = null;
                         s.execFunctionExist = null;
                         return;
@@ -4238,15 +4238,15 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---------- Evaluate ----------
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 s._passRangeCacheBegin();
                 try {
                 for (let i = 0; i < ordered.length; i++) {
                     const T = ordered[i];
-                    window.luckysheet_getcelldata_cache = null;
-                    window.__VLOOKUP_CACHE = {};
-                    window.__XLOOKUP_CACHE = {};
+                    lsState.cellDataCache = null;
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
                     const _egd = s._egdSet(T.r, T.c, T.index, {
                         v: Rres[1],
@@ -4264,8 +4264,8 @@ parseDateToSerial: function (input) {
                 }
                 } finally { s._passRangeCacheEnd(); }
                 allFuncCells = null;
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 s.execFunctionExist = null;
                 var _efgMs2 = performance.now() - _efgT0;
                 if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "fallback", ms: _efgMs2, row: e, col: n, sheet: l });
@@ -4302,8 +4302,8 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---------- Build sheetMap & execSet (volatile scan) ----------
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 let sheetsInfo = Ft() || [];
                 let sheetMap = {};
                 const execSet = {};
@@ -4347,7 +4347,7 @@ parseDateToSerial: function (input) {
                 let allFuncCells = [];
                 let sheetIndices = null;
                 if (e != null && n != null) {
-                    const formulaOrValue = (window.luckysheet_getcelldata_cache && Object.keys(window.luckysheet_getcelldata_cache).join("+")) || null;
+                    const formulaOrValue = (lsState.cellDataCache && Object.keys(lsState.cellDataCache).join("+")) || null;
                     sheetIndices = s.getAllDependentSheetsFromSheet(l, formulaOrValue);
                     allFuncCells = s.getAllDependentFunctionGroup(sheetIndices) || [];
                 } else if (s.execFunctionExist && s.execFunctionExist.length > 0) {
@@ -4869,15 +4869,15 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---------- Evaluate ----------
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 s._passRangeCacheBegin();
                 try {
                 for (let i = 0; i < ordered.length; i++) {
                     const T = ordered[i];
-                    window.luckysheet_getcelldata_cache = null;
-                    window.__VLOOKUP_CACHE = {};
-                    window.__XLOOKUP_CACHE = {};
+                    lsState.cellDataCache = null;
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
                     const _egd = s._egdSet(T.r, T.c, T.index, {
                         v: Rres[1],
@@ -4895,8 +4895,8 @@ parseDateToSerial: function (input) {
                 }
                 } finally { s._passRangeCacheEnd(); }
                 allFuncCells = null;
-                window.__VLOOKUP_CACHE = {};
-                window.__XLOOKUP_CACHE = {};
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
                 s.execFunctionExist = null;
             },
 
@@ -4917,7 +4917,7 @@ parseDateToSerial: function (input) {
                         n.functionDFS(o))
                 }
                 e.color = "b",
-                    window.luckysheet_getcelldata_cache = null;
+                    lsState.cellDataCache = null;
                 let t = zl(e.r, e.c, e.index)
                     , l = n.execfunction(t, e.r, e.c, e.index);
                 n.groupValuesRefreshData.push({
@@ -5028,8 +5028,8 @@ parseDateToSerial: function (input) {
                 const sheetIndex = currentSheet.index;
 
                 // ---- Caches (safe, per-session) ----
-                const sheetRefRegexCache = window.__lsSheetRefRegexCache || (window.__lsSheetRefRegexCache = new Map());
-                const compiledFormulaCache = window.__compiledFormulaCache || (window.__compiledFormulaCache = new Map());
+                const sheetRefRegexCache = lsState.sheetRefRegex || (lsState.sheetRefRegex = new Map());
+                const compiledFormulaCache = lsState.compiledFormulas || (lsState.compiledFormulas = new Map());
 
                 // ---- Helpers ----
                 function getSheetRefPattern(name) {

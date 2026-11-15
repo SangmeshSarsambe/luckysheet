@@ -11,7 +11,7 @@
                 return parts.join('');
             },
             p._compiledCacheTrim = function () {
-                const c = window.__compiledFormulaCache;
+                const c = lsState.compiledFormulas;
                 c && c.size > this._COMPILED_CACHE_MAX && c.clear();
             }
             ;
