@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .prof/
+data/
+generated-sheets.json
+.prof2/
