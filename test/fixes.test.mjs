@@ -196,3 +196,13 @@ test('TEXT() results stay text even when they look like a date or number', () =>
   assert.equal(v('C4'), 2027);            // a formula that is more than one TEXT() call is typed as before
   assert.equal(v('C5'), '2026-11-15x');
 });
+
+test('concatenation results stay text; comparisons and arithmetic are typed as before', () => {
+  const v = calc({ A1: '12', A2: 34, A3: '1,234.50', B1: '=A1&A2', B2: '=A3&""', B3: '=A1&A2=1234', B4: '=(A1&A2)*2', B5: '=B1*2', B6: '=A1&"-"&A2' });
+  assert.equal(v('B1'), '1234');
+  assert.equal(v('B2'), '1,234.50');
+  assert.equal(typeof v('B3'), 'boolean');
+  assert.equal(v('B4'), 2468);
+  assert.equal(v('B5'), 2468);
+  assert.equal(v('B6'), '12-34');
+});

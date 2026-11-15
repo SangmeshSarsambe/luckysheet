@@ -6,7 +6,7 @@ import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Jt, server } from "./065-Jt.server-sync.js";
 import { typeOf, ht } from "./099-ht.js";
 
-    // (custom) true when the whole formula is a single TEXT(...) call
+    // (custom) true when the formula produces text: a single TEXT(...) call or a concatenation
     var lsTextFormulaCache = new Map();
     function lsIsTextFormula(f) {
         if (typeof f != "string")
@@ -23,6 +23,22 @@ import { typeOf, ht } from "./099-ht.js";
                 ch == '"' ? q = !q : q || (ch == "(" ? depth++ : ch == ")" && depth--)
             }
             hit = depth == 0 && f.slice(i).trim() == ""
+        }
+        if (!hit && f.charAt(0) == "=" && f.indexOf("&") > -1) {
+            // a concatenation (A1&"-"&B1) is text as well, unless the whole thing is a
+            // comparison (A1&B1=C1), which gives TRUE/FALSE
+            let depth = 0, q = !1, amp = !1, cmp = !1;
+            for (let i = 1; i < f.length; i++) {
+                let ch = f[i];
+                if (ch == '"') q = !q;
+                else if (!q)
+                    if (ch == "(") depth++;
+                    else if (ch == ")") depth--;
+                    else if (depth == 0)
+                        if (ch == "&") amp = !0;
+                        else if (ch == "=" || ch == "<" || ch == ">") cmp = !0
+            }
+            hit = amp && !cmp
         }
         lsTextFormulaCache.size > 100000 && lsTextFormulaCache.clear();
         lsTextFormulaCache.set(f, hit);
