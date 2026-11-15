@@ -87,3 +87,11 @@ test('load-time volatile pass matches original (fallback path and index path)', 
   assert.equal(b['S!R1C2'], 120);                       // INDIRECT formula was recalculated
   assert.deepEqual(runLoadPass(current, true), runLoadPass(original, true));
 });
+
+import { runIfsScenario } from './scenarios.mjs';
+test('AVERAGEIFS / AVERAGEIF / MAXIFS / MINIFS / HLOOKUP match original', () => {
+  const a = runIfsScenario(original), b = runIfsScenario(current);
+  a.forEach((step, i) => assert.deepEqual(b[i], step, `step ${i} differs`));
+  const vals = Object.values(a[0]);
+  assert.ok(vals.filter(v => typeof v === 'number').length > 150, 'scenario produces mostly numbers');
+});

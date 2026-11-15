@@ -149,3 +149,39 @@ export function runRunningTotalScenario(eng, N = 120) {
   fullRecalc(eng); steps.push(dump(eng));
   return steps;
 }
+
+// AVERAGEIFS / AVERAGEIF / MAXIFS / MINIFS / HLOOKUP over shared ranges, with text,
+// blanks, zeros and numeric-looking text in the criteria columns.
+export function runIfsScenario(eng, N = 200, F = 40) {
+  const data = {}, main = {};
+  const cats = ['north', 'south', 'east', 'west', '10', 20, 0];
+  for (let r = 1; r <= N; r++) {
+    if (r % 13 !== 0) data['A' + r] = cats[r % cats.length];
+    data['B' + r] = r % 11 === 0 ? 'n/a' : (r % 9) * 2.5;
+    data['C' + r] = r % 4;
+    data['D' + r] = r % 3 === 0 ? 0 : r;
+  }
+  for (let c = 0; c < 15; c++) { const L = String.fromCharCode(65 + c); data[L + (N + 2)] = c % 3 === 0 ? 'M' + c : c * 7; data[L + (N + 3)] = c * 100 + 1; }
+  for (let r = 1; r <= F; r++) {
+    const cat = cats[r % cats.length], q = typeof cat === 'string' ? `"${cat}"` : cat;
+    main['A' + r] = cat;
+    main['B' + r] = `=AVERAGEIFS(Data!D1:D${N},Data!A1:A${N},A${r},Data!C1:C${N},${r % 4})`;
+    main['C' + r] = `=IFERROR(AVERAGEIFS(Data!B:B,Data!A:A,${q}),"none")`;
+    main['D' + r] = `=MAXIFS(Data!D1:D${N},Data!A1:A${N},A${r})`;
+    main['E' + r] = `=MINIFS(Data!D1:D${N},Data!C1:C${N},${r % 4},Data!A1:A${N},A${r})`;
+    main['F' + r] = `=IFERROR(AVERAGEIF(Data!A1:A${N},A${r},Data!D1:D${N}),0)`;
+    main['G' + r] = `=IFERROR(AVERAGEIF(Data!D1:D${N},">${r * 3}"),0)`;
+    main['H' + r] = `=IFERROR(HLOOKUP(${r % 3 === 0 ? `"M${(r % 5) * 3}"` : (r % 15) * 7},Data!A${N + 2}:O${N + 3},2,0),"miss")`;
+    main['I' + r] = `=SUMIFS(Data!D1:D${N},Data!A1:A${N},A${r})+COUNTIFS(Data!C1:C${N},${r % 4},Data!A1:A${N},A${r})`;
+  }
+  setWorkbook(eng, [{ name: 'Main', rows: F + 5, cols: 12, cells: main }, { name: 'Data', rows: N + 8, cols: 16, cells: data }]);
+  const steps = [];
+  fullRecalc(eng); steps.push(dump(eng));
+  editValue(eng, 1, 4, 0, 'west'); steps.push(dump(eng));      // Data!A5 category
+  editValue(eng, 1, 9, 3, 5000); steps.push(dump(eng));        // Data!D10 value
+  editValue(eng, 1, 20, 2, 3); steps.push(dump(eng));          // Data!C21 second criterion
+  editValue(eng, 0, 2, 0, 'south'); steps.push(dump(eng));     // Main!A3 criterion cell
+  editValue(eng, 1, N + 1, 3, 'M9'); steps.push(dump(eng));    // HLOOKUP header cell
+  fullRecalc(eng); steps.push(dump(eng));
+  return steps;
+}

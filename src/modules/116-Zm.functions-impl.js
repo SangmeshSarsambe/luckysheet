@@ -231,13 +231,20 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                     getValues(l);
 
                     // max range
-                    var maxArr = formula.getRangeArray(l[0])[0];
+                    var maxArr = formula._passFlat(l[0]) || formula.getRangeArray(l[0])[0];
 
                     // flags for rows that match all criteria
                     var flags = new Array(maxArr.length);
                     for (var i = 0; i < flags.length; i++) flags[i] = true;
 
                     // evaluate criteria
+                    // (custom) rows matching every criterion, from the pass-level hash; when it does
+                    // not apply the full scan below runs instead
+                    var _cand = formula._ifsCandidates(l, 1, flags.length);
+                    if (_cand) {
+                        for (var _j = 0; _j < flags.length; _j++) flags[_j] = !1;
+                        for (var _j = 0; _j < _cand.length; _j++) flags[_cand[_j]] = !0
+                    } else
                     for (var i = 1; i < l.length; i += 2) {
                         var critArr = formula.getRangeArray(l[i])[0];
                         var critVal = l[i + 1];
@@ -321,13 +328,20 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                     getValues(l);
 
                     // min range
-                    var minArr = formula.getRangeArray(l[0])[0];
+                    var minArr = formula._passFlat(l[0]) || formula.getRangeArray(l[0])[0];
 
                     // flags for rows that match all criteria
                     var flags = new Array(minArr.length);
                     for (var i = 0; i < flags.length; i++) flags[i] = true;
 
                     // evaluate criteria
+                    // (custom) rows matching every criterion, from the pass-level hash; when it does
+                    // not apply the full scan below runs instead
+                    var _cand = formula._ifsCandidates(l, 1, flags.length);
+                    if (_cand) {
+                        for (var _j = 0; _j < flags.length; _j++) flags[_j] = !1;
+                        for (var _j = 0; _j < _cand.length; _j++) flags[_cand[_j]] = !0
+                    } else
                     for (var i = 1; i < l.length; i += 2) {
                         var critArr = formula.getRangeArray(l[i])[0];
                         var critVal = l[i + 1];
@@ -4027,12 +4041,15 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                                 w = y + "!" + f + ":" + b,
                                 d = getCellData(w).data
                         }
-                        d = formula.getRangeArray(d)[0]
+                        d = formula._passFlat(d) || formula.getRangeArray(d)[0]
                     }
-                    a = formula.getRangeArray(a)[0];
-                    for (var e = 0; e < a.length; e++) {
-                        var S = a[e];
-                        if (!!S && formula.acompareb(S, u)) {
+                    // (custom) rows matching the criterion via the pass-level hash (null: full scan)
+                    var _ix = formula._ifsCandidates([a, u], 0, -1);
+                    a = formula._passFlat(a) || formula.getRangeArray(a)[0];
+                    for (var _j = 0, _n = _ix ? _ix.length : a.length; _j < _n; _j++) {
+                        var e = _ix ? _ix[_j] : _j
+                            , S = a[e];
+                        if (_ix || !!S && formula.acompareb(S, u)) {
                             var _ = d[e] || d[e] == 0 ? d[e] : S;
                             if (!isRealNumber(_))
                                 continue;
@@ -4065,8 +4082,15 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                         , l = 0
                         , a = arguments;
                     getValues(a);
-                    for (var o = formula.getRangeArray(a[0])[0], s = new Array(o.length), e = 0; e < s.length; e++)
+                    for (var o = formula._passFlat(a[0]) || formula.getRangeArray(a[0])[0], s = new Array(o.length), e = 0; e < s.length; e++)
                         s[e] = !0;
+                    // (custom) rows matching every criterion, from the pass-level hash; when it does
+                    // not apply the full scan below runs instead
+                    var _cand = formula._ifsCandidates(a, 1, s.length);
+                    if (_cand) {
+                        for (var _j = 0; _j < s.length; _j++) s[_j] = !1;
+                        for (var _j = 0; _j < _cand.length; _j++) s[_cand[_j]] = !0
+                    } else
                     for (var e = 1; e < a.length; e += 2)
                         for (var u = formula.getRangeArray(a[e])[0], d = a[e + 1], f = 0; f < u.length; f++) {
                             var m = u[f];
@@ -6491,6 +6515,19 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                         return [formula.error.v, "\u7D22\u5F15\u8D85\u8FC7\u4E86\u8303\u56F4\u7684\u957F\u5EA6\uFF0C" + o[0].length];
                     if (s < 1)
                         return [formula.error.v, "\u7D22\u5F15\u5FC5\u987B\u5927\u4E8E1"];
+                    // (custom) exact match: the normalised header row is prepared once per pass
+                    // instead of once per call
+                    var _hd = u ? null : formula._passDerived(arguments[1], "hlookupRow0", function (en) {
+                        for (var out = [], c = 0; c < en.data[0].length; c++)
+                            out.push(formula.normalizeExcelDate(Oe(0, c, en.data)));
+                        return out
+                    });
+                    if (_hd) {
+                        for (var _na = formula.normalizeExcelDate(a), f = 0; f < _hd.length; f++)
+                            if (formula.acompareb(_hd[f], _na))
+                                return Oe(s - 1, f, o);
+                        return formula.error.na
+                    }
                     for (var d = formula.error.na, f = 0; f < o[0].length; f++) {
                         var m = Oe(0, f, o)
                             , g = Oe(s - 1, f, o);
