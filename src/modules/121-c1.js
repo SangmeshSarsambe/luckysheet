@@ -36,7 +36,7 @@ import { Ko, ht } from "./099-ht.js";
                 }
                 ),
                 Ko(store, "asyncLoad", (e, n, t, l) => {
-                    n === "length" && t === 0 && methods.createHookFunction("workbookCreateAfter", Go())
+                    n === "length" && t === 0 && methods.hasHook("workbookCreateAfter") && methods.createHookFunction("workbookCreateAfter", Go())
                 }
                 )
         }

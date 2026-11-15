@@ -44,16 +44,25 @@
         window.__t.fetchMs = Math.round(performance.now() - t0);
         const t1 = performance.now();
         window.__perfDiag = [];
+        const done = () => {
+          if (window.__t.ready) return;
+          window.__t.createMs = Math.round(performance.now() - t1);
+          window.__t.ready = true;
+          bar.textContent = `[${engine}] fetch ${window.__t.fetchMs} ms · create ${window.__t.createMs} ms · sheets ${sheets.length}`;
+        };
+        // ?hook=1 registers workbookCreateAfter (the engine then hands the hook a deep copy
+        // of the whole workbook). Default: no hook, readiness is detected by polling.
         luckysheet.create({
           container: 'luckysheet', lang: 'en', showinfobar: false, data: sheets,
-          hook: {
-            workbookCreateAfter: () => {
-              window.__t.createMs = Math.round(performance.now() - t1);
-              window.__t.ready = true;
-              bar.textContent = `[${engine}] fetch ${window.__t.fetchMs} ms · create ${window.__t.createMs} ms · sheets ${sheets.length}`;
-            },
-          },
+          hook: q.get('hook') ? { workbookCreateAfter: done } : {},
         });
+        if (!q.get('hook')) {
+          const poll = setInterval(() => {
+            let ok = false;
+            try { const d = luckysheet.flowdata(); ok = Array.isArray(d) && d.length > 0 && document.querySelectorAll('.luckysheet-sheets-item').length >= sheets.length; } catch (e) { }
+            if (ok) { clearInterval(poll); done(); }
+          }, 20);
+        }
       };
       document.body.appendChild(s);
     </script>

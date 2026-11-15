@@ -656,7 +656,7 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                                         t.CacheNotLoadControll = [],
                                         t.restoreCache(),
                                         formula.execFunctionGroupForceChanged(settings.forceCalculation),
-                                        (settings.enableDependencyIndexOptimization !== false) && formula._dependencyGet && formula._dependencyGet(),
+                                        (settings.enableDependencyIndexOptimization !== false) && formula._dependencyWarmUp && formula._dependencyWarmUp(),
                                         t.restoreSheetAll(store.currentSheetIndex),
                                         $("#luckysheet_info_detail_save").html(m.detailSave),
                                         l.isPivotTable ? store.luckysheetcurrentisPivotTable = !0 : (store.luckysheetcurrentisPivotTable = !1,

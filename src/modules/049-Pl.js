@@ -430,6 +430,11 @@ import { Ht, formula } from "./078-Ht.formula-engine.js";
                         luckysheet.insertChartTosheet(e.sheetIndex, e.dataSheetIndex, e.option, e.chartType, e.selfOption, e.defaultOption, e.row, e.column, n, t, l, e.chartStyle, e.rangeConfigCheck, e.rangeRowCheck, e.rangeColCheck, e.chartMarkConfig, e.chartTitleConfig, e.winWidth, e.winHeight, e.scrollLeft, e.scrollTop, a, e.myWidth, e.myHeight, e.myLeft != null ? parseFloat(e.myLeft) : null, e.myTop != null ? parseFloat(e.myTop) : null, e.myindexrank, !0),
                         $("#" + t).find(".luckysheet-modal-controll-update").click()
                 },
+                // (custom) true when the host registered this hook; lets callers skip
+                // preparing expensive hook arguments nobody will receive
+                hasHook: function (e) {
+                    return !!(settings.hook && settings.hook[e] != null && typeof settings.hook[e] == "function")
+                },
                 createHookFunction: function () {
                     let e = arguments[0];
                     if (settings.hook && settings.hook[e] != null && typeof settings.hook[e] == "function") {

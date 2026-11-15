@@ -861,6 +861,17 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     this._dependencyReconcileCell(parseInt(m[1], 10), parseInt(m[2], 10), m[3], caches);
                 }
             },
+            // (custom) Called at the end of workbook load. Building the index is not needed to
+            // show the sheet, so it is done when the browser is idle shortly afterwards. If
+            // the user edits first, the index is simply built by that edit.
+            p._dependencyWarmUp = function () {
+                const self = this;
+                const run = function () {
+                    try { self._dependencyIndexEnabled() && self._dependencyGet(); } catch (err) { }
+                };
+                if (typeof requestIdleCallback == "function") requestIdleCallback(run, { timeout: 2000 });
+                else setTimeout(run, 300);
+            },
             p._dependencyGet = function () {
                 if (!this._dependencyIndexEnabled()) return null;
                 const idx = this._dependencyEnsureState();
