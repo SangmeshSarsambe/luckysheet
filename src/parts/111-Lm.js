@@ -121,7 +121,7 @@
                                 x[E][P] = N[E - I][P - T];
                         let D = {};
                         if (h.config.rowlen != null) {
-                            let E = $.extend(!0, {}, h.config);
+                            let E = lsDeepCopyObject(h.config);
                             E = yl(x, I, _, E),
                                 D = {
                                     cfg: E,

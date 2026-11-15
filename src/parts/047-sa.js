@@ -8,9 +8,9 @@
         window.luckysheet_dependentsheets_cache = null;
         let o = K(a)
             , s = h.luckysheetfile[o]
-            , u = $.extend(!0, [], s.data);
+            , u = lsDeepCopyArray(s.data);
         t = Math.floor(t);
-        let d = $.extend(!0, {}, s.config);
+        let d = lsDeepCopyObject(s.config);
         d.merge == null && (d.merge = {});
         let f = {};
         for (let E in d.merge) {
@@ -106,7 +106,7 @@
             , g = [];
         if (m != null && m.length > 0)
             for (let E = 0; E < m.length; E++) {
-                let P = $.extend(!0, {}, m[E])
+                let P = lsDeepCopyObject(m[E])
                     , z = P.r
                     , O = P.c
                     , V = P.index
@@ -149,7 +149,7 @@
                         for (let X in q)
                             X = parseFloat(X),
                                 X < n ? Y[X] = 0 : X == n ? l == "lefttop" ? Y[X + t] = 0 : l == "rightbottom" && (Y[X] = 0) : Y[X + t] = 0;
-                        k.filter[V] = $.extend(!0, {}, v[V]),
+                        k.filter[V] = lsDeepCopyObject(v[V]),
                             k.filter[V].rowhidden = Y,
                             k.filter[V].str = E,
                             k.filter[V].edr = P
@@ -163,7 +163,7 @@
                 for (let V in v) {
                     let q = v[V].cindex;
                     (q == n && l == "lefttop" || q > n) && (q += t),
-                        k.filter[q - z] = $.extend(!0, {}, v[V]),
+                        k.filter[q - z] = lsDeepCopyObject(v[V]),
                         k.filter[q - z].cindex = q,
                         k.filter[q - z].stc = z,
                         k.filter[q - z].edc = O
@@ -203,7 +203,7 @@
                             column: [X, ee]
                         })
                 }
-                let O = $.extend(!0, {}, b[E]);
+                let O = lsDeepCopyObject(b[E]);
                 O.cellrange = z,
                     w.push(O)
             }
@@ -215,7 +215,7 @@
                     , z = x[E].cellrange.row[1]
                     , O = x[E].cellrange.column[0]
                     , V = x[E].cellrange.column[1]
-                    , q = $.extend(!0, {}, x[E]);
+                    , q = lsDeepCopyObject(x[E]);
                 e == "row" ? P < n ? (z == n && l == "lefttop" || z > n) && (z += t) : P == n ? l == "lefttop" ? (P += t,
                     z += t) : l == "rightbottom" && z > n && (z += t) : (P += t,
                         z += t) : e == "column" && (O < n ? (V == n && l == "lefttop" || V > n) && (V += t) : O == n ? l == "lefttop" ? (O += t,
@@ -495,7 +495,7 @@
     }
     function wo(e, n) {
         let t = we.deepCopyFlowData(h.flowdata)
-            , l = $.extend(!0, {}, h.config);
+            , l = lsDeepCopyObject(h.config);
         l.merge == null && (l.merge = {});
         let a = t[0].length
             , o = il([], e, a);
@@ -505,7 +505,7 @@
                 , d = n[s].c
                 , f = n[s].v;
             At(u, d, t, f),
-                f != null && f.mc != null && f.mc.rs != null && (l.merge[f.mc.r + "_" + f.mc.c] = $.extend(!0, {}, f.mc))
+                f != null && f.mc != null && f.mc.rs != null && (l.merge[f.mc.r + "_" + f.mc.c] = lsDeepCopyObject(f.mc))
         }
         h.flowdata = t,
             we.webWorkerFlowDataCache(h.flowdata),
@@ -524,7 +524,7 @@
         window.luckysheet_dependentsheets_cache = null;
         let a = K(l)
             , o = h.luckysheetfile[a]
-            , s = $.extend(!0, [], o.data);
+            , s = lsDeepCopyArray(o.data);
         if (n < 0 && (n = 0),
             t < 0 && (t = 0),
             e == "row" ? (n > s.length - 1 && (n = s.length - 1),
@@ -533,7 +533,7 @@
             n > t)
             return;
         let u = t - n + 1
-            , d = $.extend(!0, {}, o.config);
+            , d = lsDeepCopyObject(o.config);
         d.merge == null && (d.merge = {});
         let f = {};
         for (let F in d.merge) {
@@ -599,7 +599,7 @@
             , g = [];
         if (m != null && m.length > 0)
             for (let F = 0; F < m.length; F++) {
-                let N = $.extend(!0, {}, m[F])
+                let N = lsDeepCopyObject(m[F])
                     , D = N.r
                     , E = N.c
                     , P = N.index
@@ -650,7 +650,7 @@
                         for (let V in z)
                             V < n ? O[V] = 0 : V > t && (O[V - u] = 0);
                         JSON.stringify(O) != "{}" && (k.filter == null && (k.filter = {}),
-                            k.filter[P] = $.extend(!0, {}, v[P]),
+                            k.filter[P] = lsDeepCopyObject(v[P]),
                             k.filter[P].rowhidden = O,
                             k.filter[P].str = F,
                             k.filter[P].edr = N)
@@ -674,10 +674,10 @@
                 for (let P in v) {
                     let z = v[P].cindex;
                     z < n ? (k.filter == null && (k.filter = {}),
-                        k.filter[z - D] = $.extend(!0, {}, v[P]),
+                        k.filter[z - D] = lsDeepCopyObject(v[P]),
                         k.filter[z - D].edc = E) : z > t && (z -= u,
                             k.filter == null && (k.filter = {}),
-                            k.filter[z - D] = $.extend(!0, {}, v[P]),
+                            k.filter[z - D] = lsDeepCopyObject(v[P]),
                             k.filter[z - D].cindex = z,
                             k.filter[z - D].stc = D,
                             k.filter[z - D].edc = E)
@@ -717,7 +717,7 @@
                             })))
                 }
                 if (D.length > 0) {
-                    let E = $.extend(!0, {}, b[F]);
+                    let E = lsDeepCopyObject(b[F]);
                     E.cellrange = D,
                         w.push(E)
                 }
@@ -732,7 +732,7 @@
                     , P = x[F].cellrange.column[1];
                 if (e == "row") {
                     if (!(N >= n && D <= t)) {
-                        let z = $.extend(!0, {}, x[F]);
+                        let z = lsDeepCopyObject(x[F]);
                         N > t ? (N -= u,
                             D -= u) : N < n ? D < n || (D <= t ? D = n - 1 : D -= u) : D > t && (N = n,
                                 D -= u),
@@ -743,7 +743,7 @@
                             C.push(z)
                     }
                 } else if (e == "column" && !(E >= n && P <= t)) {
-                    let z = $.extend(!0, {}, x[F]);
+                    let z = lsDeepCopyObject(x[F]);
                     E > t ? (E -= u,
                         P -= u) : E < n ? P < n || (P <= t ? P = n - 1 : P -= u) : P > t && (E = n,
                             P -= u),
@@ -931,10 +931,10 @@
             return;
         let s = K(o)
             , u = h.luckysheetfile[s]
-            , d = $.extend(!0, [], u.data)
+            , d = lsDeepCopyArray(u.data)
             , f = t - n + 1
             , m = a - l + 1
-            , g = $.extend(!0, {}, h.config);
+            , g = lsDeepCopyObject(h.config);
         g.merge == null && (g.merge = {});
         let y = {};
         for (let F in g.merge) {
@@ -987,7 +987,7 @@
             , k = [];
         if (v != null && v.length > 0)
             for (let F = 0; F < v.length; F++) {
-                let N = $.extend(!0, {}, v[F])
+                let N = lsDeepCopyObject(v[F])
                     , D = N.r
                     , E = N.c
                     , P = N.index
@@ -1035,7 +1035,7 @@
                             for (let V in z)
                                 V < n ? O[V] = 0 : V > t && (O[V - slen] = 0);
                             x.filter == null && (x.filter = {}),
-                                x.filter[P] = $.extend(!0, {}, w[P]),
+                                x.filter[P] = lsDeepCopyObject(w[P]),
                                 JSON.stringify(O) != "{}" && (x.filter[P].rowhidden = O),
                                 x.filter[P].str = x.filter_select.row[0],
                                 x.filter[P].edr = x.filter_select.row[1]
@@ -1066,7 +1066,7 @@
                                 x.filter == null && (x.filter = {}),
                                     V > a && (V -= m);
                                 let q = V - z;
-                                x.filter[q] = $.extend(!0, {}, w[P]),
+                                x.filter[q] = lsDeepCopyObject(w[P]),
                                     x.filter[q].cindex = V,
                                     x.filter[q].stc = z,
                                     x.filter[q].edc = O
@@ -1102,7 +1102,7 @@
                                 x.filter == null && (x.filter = {}),
                                     V > a && (V -= m);
                                 let q = V - z;
-                                x.filter[q] = $.extend(!0, {}, w[P]),
+                                x.filter[q] = lsDeepCopyObject(w[P]),
                                     x.filter[q].cindex = V,
                                     x.filter[q].stc = z,
                                     x.filter[q].edc = O
@@ -1141,7 +1141,7 @@
                     n <= P && t >= z && l <= O && a >= V || (D = ef(e, n, t, l, a, P, z, O, V, f, m))
                 }
                 if (D.length > 0) {
-                    let E = $.extend(!0, {}, C[F]);
+                    let E = lsDeepCopyObject(C[F]);
                     E.cellrange = D,
                         S.push(E)
                 }

@@ -111,7 +111,7 @@
                     h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? a = [{
                         row: [0, h.flowdata.length - 1],
                         column: [0, h.flowdata[0].length - 1]
-                    }] : a = $.extend(!0, [], h.luckysheet_select_save);
+                    }] : a = lsDeepCopyArray(h.luckysheet_select_save);
                     let o = e.getSearchIndexArr(n, a);
                     if (o.length == 0) {
                         de() ? alert(l.noFindTip) : U.info(l.noFindTip, "");
@@ -258,7 +258,7 @@
                     h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? a = [{
                         row: [0, h.flowdata.length - 1],
                         column: [0, h.flowdata[0].length - 1]
-                    }] : a = $.extend(!0, [], h.luckysheet_select_save);
+                    }] : a = lsDeepCopyArray(h.luckysheet_select_save);
                     let o = e.getSearchIndexArr(l, a);
                     if (o.length == 0) {
                         de() ? alert(t.noReplceTip) : U.info(t.noReplceTip, "");
@@ -337,7 +337,7 @@
                     h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? a = [{
                         row: [0, h.flowdata.length - 1],
                         column: [0, h.flowdata[0].length - 1]
-                    }] : a = $.extend(!0, [], h.luckysheet_select_save);
+                    }] : a = lsDeepCopyArray(h.luckysheet_select_save);
                     let o = e.getSearchIndexArr(l, a);
                     if (o.length == 0) {
                         de() ? alert(t.noReplceTip) : U.info(t.noReplceTip, "");
@@ -384,7 +384,7 @@
                     }
                     $("#luckysheet-search-replace #searchAllbox").is(":visible") && $("#luckysheet-search-replace #searchAllbox").hide(),
                         Ye(m, a),
-                        h.luckysheet_select_save = $.extend(!0, [], a),
+                        h.luckysheet_select_save = lsDeepCopyArray(a),
                         tt();
                     let y = xe(t.successTip, {
                         xlength: g

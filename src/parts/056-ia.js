@@ -142,7 +142,7 @@
                 l[v][k] = g[v - d][k - s];
         let y = {};
         if (h.config.rowlen != null) {
-            let v = $.extend(!0, {}, h.config);
+            let v = lsDeepCopyObject(h.config);
             v = yl(l, d, f, v),
                 y = {
                     cfg: v,
@@ -194,7 +194,7 @@
                 a[k][b] = y[k - f][b - u];
         let v = {};
         if (h.config.rowlen != null) {
-            let k = $.extend(!0, {}, h.config);
+            let k = lsDeepCopyObject(h.config);
             k = yl(a, f, m, k),
                 v = {
                     cfg: k,

@@ -465,7 +465,7 @@
                         h.flowdata[n][t].ps.isshow || $("#" + e).remove();
                         return
                     }
-                    let a = $.extend(!0, {}, h.flowdata[n][t]);
+                    let a = lsDeepCopyObject(h.flowdata[n][t]);
                     $("#" + e).removeClass("luckysheet-postil-show-active"),
                         $("#" + e).find(".luckysheet-postil-dialog-resize").hide(),
                         $("#" + e).find(".arrowCanvas").css("z-index", 100),

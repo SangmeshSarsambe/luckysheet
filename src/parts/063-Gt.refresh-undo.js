@@ -257,9 +257,9 @@
         if (clearTimeout(Rr),
             o == "cellRowChange") {
             f.type = "cellRowChange",
-                f.config = $.extend(!0, {}, h.config),
-                f.curconfig = $.extend(!0, {}, l),
-                f.range = $.extend(!0, [], h.luckysheet_select_save),
+                f.config = lsDeepCopyObject(h.config),
+                f.curconfig = lsDeepCopyObject(l),
+                f.range = lsDeepCopyArray(h.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s;
@@ -270,9 +270,9 @@
                 })
         } else if (o == "resizeC") {
             f.type = "resize",
-                f.config = $.extend(!0, {}, h.config),
-                f.curconfig = $.extend(!0, {}, l),
-                f.range = $.extend(!0, [], h.luckysheet_select_save),
+                f.config = lsDeepCopyObject(h.config),
+                f.curconfig = lsDeepCopyObject(l),
+                f.range = lsDeepCopyArray(h.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s;
@@ -283,9 +283,9 @@
                 })
         } else if (o.indexOf("extend") > -1)
             f.type = "extend",
-                f.config = $.extend(!0, {}, h.config),
-                f.curconfig = $.extend(!0, {}, l),
-                f.range = $.extend(!0, [], h.luckysheet_select_save),
+                f.config = lsDeepCopyObject(h.config),
+                f.curconfig = lsDeepCopyObject(l),
+                f.range = lsDeepCopyArray(h.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
@@ -299,9 +299,9 @@
                 });
         else if (o.indexOf("dele") > -1)
             f.type = "dele",
-                f.config = $.extend(!0, {}, h.config),
-                f.curconfig = $.extend(!0, {}, l),
-                f.range = $.extend(!0, [], h.luckysheet_select_save),
+                f.config = lsDeepCopyObject(h.config),
+                f.curconfig = lsDeepCopyObject(l),
+                f.range = lsDeepCopyArray(h.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
@@ -315,7 +315,7 @@
                 });
         else {
             f.type = "datachangeAll",
-                f.range = $.extend(!0, [], h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(h.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
@@ -327,7 +327,7 @@
             f.data = h.flowdata,
             f.curdata = t,
             f.sheetIndex = h.currentSheetIndex,
-            f.cdformat = $.extend(!0, [], h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
+            f.cdformat = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
             f.curCdformat = u,
             h.jfredo.push(f)),
             h.flowdata = t,
@@ -342,7 +342,7 @@
                 ne.saveParam("all", h.currentSheetIndex, u, {
                     k: "luckysheet_conditionformat_save"
                 })),
-            h.luckysheet_select_save = $.extend(!0, [], a),
+            h.luckysheet_select_save = lsDeepCopyArray(a),
             h.luckysheet_select_save.length > 0 && tt(),
             m && gc(a, h.currentSheetIndex, t),
             Ct(n, e),
@@ -361,7 +361,7 @@
                     curdata: e,
                     range: n,
                     sheetIndex: h.currentSheetIndex,
-                    cdformat: $.extend(!0, [], h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
+                    cdformat: lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
                     curCdformat: t
                 })),
             h.flowdata = e,
@@ -402,30 +402,30 @@
                 sheetIndex: h.currentSheetIndex,
                 data: h.flowdata,
                 curData: e,
-                config: $.extend(!0, {}, h.config),
+                config: lsDeepCopyObject(h.config),
                 curConfig: n,
                 ctrlValue: l,
                 mcData: y,
-                calc: $.extend(!0, [], g.calcChain),
+                calc: lsDeepCopyArray(g.calcChain),
                 curCalc: a,
                 funcData: v,
                 filterObj: {
-                    filter_select: $.extend(!0, {}, g.filter_select),
-                    filter: $.extend(!0, {}, g.filter)
+                    filter_select: lsDeepCopyObject(g.filter_select),
+                    filter: lsDeepCopyObject(g.filter)
                 },
                 curFilterObj: o,
-                cf: $.extend(!0, [], g.luckysheet_conditionformat_save),
+                cf: lsDeepCopyArray(g.luckysheet_conditionformat_save),
                 curCf: s,
-                af: $.extend(!0, [], g.luckysheet_alternateformat_save),
+                af: lsDeepCopyArray(g.luckysheet_alternateformat_save),
                 curAf: u,
                 freezen: {
                     freezenhorizontaldata: W.freezenhorizontaldata,
                     freezenverticaldata: W.freezenverticaldata
                 },
                 curFreezen: d,
-                dataVerification: $.extend(!0, {}, g.dataVerification),
+                dataVerification: lsDeepCopyObject(g.dataVerification),
                 curDataVerification: f,
-                hyperlink: $.extend(!0, {}, g.hyperlink),
+                hyperlink: lsDeepCopyObject(g.hyperlink),
                 curHyperlink: m,
                 range: g.luckysheet_select_save,
                 dataRange: [...g.luckysheet_select_save]
@@ -616,22 +616,22 @@
                 ctrl: t,
                 data: h.flowdata,
                 curData: e,
-                config: $.extend(!0, {}, h.config),
+                config: lsDeepCopyObject(h.config),
                 curConfig: n,
                 mcData: f,
-                calc: $.extend(!0, [], d.calcChain),
+                calc: lsDeepCopyArray(d.calcChain),
                 curCalc: l,
                 funcData: m,
                 filterObj: {
-                    filter_select: $.extend(!0, {}, d.filter_select),
-                    filter: $.extend(!0, {}, d.filter)
+                    filter_select: lsDeepCopyObject(d.filter_select),
+                    filter: lsDeepCopyObject(d.filter)
                 },
                 curFilterObj: a,
-                cf: $.extend(!0, [], d.luckysheet_conditionformat_save),
+                cf: lsDeepCopyArray(d.luckysheet_conditionformat_save),
                 curCf: o,
-                dataVerification: $.extend(!0, {}, d.dataVerification),
+                dataVerification: lsDeepCopyObject(d.dataVerification),
                 curDataVerification: s,
-                hyperlink: $.extend(!0, {}, d.hyperlink),
+                hyperlink: lsDeepCopyObject(d.hyperlink),
                 curHyperlink: u,
                 range: d.luckysheet_select_save,
                 dataRange: [...d.luckysheet_select_save]

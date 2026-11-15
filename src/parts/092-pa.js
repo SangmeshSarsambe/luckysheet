@@ -150,7 +150,7 @@
         if (s && !Je.createHookFunction("cellUpdateBefore", e, n, t, o))
             return;
         let m = f.data;
-        o && (m = $.extend(!0, [], f.data)),
+        o && (m = lsDeepCopyArray(f.data)),
             m.length == 0 && (m = ve.buildGridData(f));
         let g;
         h.flowdata[e] && h.flowdata[e][n] && (g = JSON.stringify(h.flowdata[e][n]));
@@ -697,7 +697,7 @@
             return U.info("Arguments row and column cannot be null or undefined.", "");
         let l = K(h.currentSheetIndex)
             , { order: a = l, success: o } = je({}, t)
-            , s = $.extend(!0, [], h.luckysheetfile[a].data)
+            , s = lsDeepCopyArray(h.luckysheetfile[a].data)
             , u = s[e][n];
         L(u) == "object" ? (delete u.m,
             delete u.v,
@@ -730,10 +730,10 @@
             , d = h.luckysheetfile[s];
         if (d == null)
             return U.info("The order parameter is invalid.", "");
-        let f = $.extend(!0, [], d.data);
+        let f = lsDeepCopyArray(d.data);
         f.length == 0 && (f = ve.buildGridData(d));
         let m = f[e][n] || {}
-            , g = $.extend(!0, {}, d.config);
+            , g = lsDeepCopyObject(d.config);
         if (t == "ct" && (!l || !l.hasOwnProperty("fa") || !l.hasOwnProperty("t")))
             return new TypeError("While set attribute 'ct' to cell, the value must have property 'fa' and 't'");
         if (t == "bd") {
@@ -794,7 +794,7 @@
             , s = h.luckysheetfile[o];
         if (s == null)
             return U.info("The order parameter is invalid.", "");
-        let u = $.extend(!0, [], s.data);
+        let u = lsDeepCopyArray(s.data);
         l.forEach(f => {
             f.m = n,
                 Ka(f.row, f.column, n, {
@@ -803,7 +803,7 @@
                 })
         }
         );
-        let d = $.extend(!0, [], s.data);
+        let d = lsDeepCopyArray(s.data);
         return s.data.length = 0,
             s.data.push(...u),
             s.index == h.currentSheetIndex && Ye(d, void 0, void 0, !0, !1),
@@ -1119,7 +1119,7 @@
             , { order: o = a, saveParam: s = !0, success: u } = je({}, l)
             , d = h.luckysheetfile[o]
             , f = e === "row" ? "rowhidden" : "colhidden"
-            , m = $.extend(!0, {}, d.config);
+            , m = lsDeepCopyObject(d.config);
         m[f] == null && (m[f] = {});
         for (let g = n; g <= t; g++)
             m[f][g] = 0;
@@ -1127,7 +1127,7 @@
             let g = {};
             g.type = e === "row" ? "showHidRows" : "showHidCols",
                 g.sheetIndex = d.index,
-                g.config = $.extend(!0, {}, d.config),
+                g.config = lsDeepCopyObject(d.config),
                 g.curconfig = m,
                 h.jfundo.length = 0,
                 h.jfredo.push(g)
@@ -1147,7 +1147,7 @@
             , { order: o = a, saveParam: s = !0, success: u } = je({}, l)
             , d = h.luckysheetfile[o]
             , f = e === "row" ? "rowhidden" : "colhidden"
-            , m = $.extend(!0, {}, d.config);
+            , m = lsDeepCopyObject(d.config);
         if (m[f] != null) {
             for (let g = n; g <= t; g++)
                 delete m[f][g];
@@ -1155,7 +1155,7 @@
                 let g = {};
                 g.type = e === "row" ? "showHidRows" : "showHidCols",
                     g.sheetIndex = d.index,
-                    g.config = $.extend(!0, {}, d.config),
+                    g.config = lsDeepCopyObject(d.config),
                     g.curconfig = m,
                     h.jfundo.length = 0,
                     h.jfredo.push(g)
@@ -1188,7 +1188,7 @@
             , a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, {}, a.config);
+        let o = lsDeepCopyObject(a.config);
         o.rowlen == null && (o.rowlen = {});
         for (let s in e)
             if (parseInt(s) >= 0) {
@@ -1210,7 +1210,7 @@
             , a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, {}, a.config);
+        let o = lsDeepCopyObject(a.config);
         o.columnlen == null && (o.columnlen = {});
         for (let s in e)
             if (parseInt(s) >= 0) {
@@ -1232,7 +1232,7 @@
             , a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let s = $.extend(!0, {}, a.config).rowlen || {}
+        let s = lsDeepCopyObject(a.config).rowlen || {}
             , u = {};
         return e.forEach(d => {
             if (parseInt(d) >= 0) {
@@ -1254,7 +1254,7 @@
             , a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let s = $.extend(!0, {}, a.config).columnlen || {}
+        let s = lsDeepCopyObject(a.config).columnlen || {}
             , u = {};
         return e.forEach(d => {
             if (parseInt(d) >= 0) {
@@ -1373,7 +1373,7 @@
         let a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, {}, a.config);
+        let o = lsDeepCopyObject(a.config);
         if (o.merge != null) {
             let v = !1;
             for (let k = 0; k < n.length; k++) {
@@ -1388,7 +1388,7 @@
             if (v)
                 return U.info("Cannot perform this operation on partially merged cells", "")
         }
-        let s = $.extend(!0, [], a.luckysheet_conditionformat_save);
+        let s = lsDeepCopyArray(a.luckysheet_conditionformat_save);
         if (n.length > 1 && s.length > 0) {
             let v = !1
                 , k = $e.getComputeMap(a.index);
@@ -1641,7 +1641,7 @@
             , u = l.row[1]
             , d = l.column[0]
             , f = l.column[1]
-            , m = $.extend(!0, {}, o.config);
+            , m = lsDeepCopyObject(o.config);
         if (m.merge != null && Dt(m, s, u, d, f))
             return U.info("Cannot perform this operation on partially merged cells", "");
         let g = o.data;
@@ -1883,7 +1883,7 @@
         let m = h.luckysheetfile[s];
         if (m == null)
             return U.info("The order parameter is invalid.", "");
-        let g = $.extend(!0, [], m.data);
+        let g = lsDeepCopyArray(m.data);
         for (let v = 0; v < d; v++)
             for (let k = 0; k < f; k++) {
                 let b = a.row[0] + v
@@ -1893,7 +1893,7 @@
                     isRefresh: !1
                 })
             }
-        let y = $.extend(!0, [], m.data);
+        let y = lsDeepCopyArray(m.data);
         m.data.length = 0,
             m.data.push(...g),
             m.index == h.currentSheetIndex && Ye(y, [{
@@ -1962,7 +1962,7 @@
                 range: o[g],
                 order: s
             }));
-        let m = $.extend(!0, [], d.data);
+        let m = lsDeepCopyArray(d.data);
         if (f.some(g => g === "error"))
             return d.data.length = 0,
                 d.data.push(...m),
@@ -1999,7 +1999,7 @@
                 column: l.column
             };
         if (e == "close") {
-            let u = $.extend(!0, {}, s.filter_select);
+            let u = lsDeepCopyObject(s.filter_select);
             return s.filter_select = null,
                 $("#luckysheet-filter-selected-sheet" + s.index).remove(),
                 $("#luckysheet-filter-options-sheet" + s.index).remove(),
@@ -2016,9 +2016,9 @@
             , a = JSON.parse(JSON.stringify(h.luckysheet_select_save))
             , { range: o = a, order: s = l, success: u } = je({}, n)
             , d = h.luckysheetfile[s]
-            , f = $.extend(!0, {}, d.config)
-            , m = $.extend(!0, [], d.data);
-        if (m.length == 0 && (m = $.extend(!0, [], ve.buildGridData(d))),
+            , f = lsDeepCopyObject(d.config)
+            , m = lsDeepCopyArray(d.data);
+        if (m.length == 0 && (m = lsDeepCopyArray(ve.buildGridData(d))),
             L(o) == "string") {
             if (!p.iscelldata(o))
                 return U.info("Incorrect selection format", "");
@@ -2088,7 +2088,7 @@
                         for (let S = v; S <= k; S++)
                             for (let _ = b; _ <= w; _++) {
                                 let T = m[S][_];
-                                T != null && (!fe(T.v) || T.f != null) && !C && (x = $.extend(!0, {}, T),
+                                T != null && (!fe(T.v) || T.f != null) && !C && (x = lsDeepCopyObject(T),
                                     C = !0),
                                     m[S][_] = {
                                         mc: {
@@ -2116,7 +2116,7 @@
                                 , S = !1;
                             for (let _ = v; _ <= k; _++) {
                                 let T = m[_][x];
-                                T != null && (!fe(T.v) || T.f != null) && !S && (C = $.extend(!0, {}, T),
+                                T != null && (!fe(T.v) || T.f != null) && !S && (C = lsDeepCopyObject(T),
                                     S = !0),
                                     m[_][x] = {
                                         mc: {
@@ -2145,7 +2145,7 @@
                                 , S = !1;
                             for (let _ = b; _ <= w; _++) {
                                 let T = m[x][_];
-                                T != null && (!fe(T.v) || T.f != null) && !S && (C = $.extend(!0, {}, T),
+                                T != null && (!fe(T.v) || T.f != null) && !S && (C = lsDeepCopyObject(T),
                                     S = !0),
                                     m[x][_] = {
                                         mc: {
@@ -2174,10 +2174,10 @@
                 h.jfredo.push({
                     type: "mergeChange",
                     sheetIndex: d.index,
-                    data: $.extend(!0, [], d.data),
+                    data: lsDeepCopyArray(d.data),
                     curData: m,
                     range: o,
-                    config: $.extend(!0, {}, d.config),
+                    config: lsDeepCopyObject(d.config),
                     curConfig: f
                 })),
                 h.clearjfundo = !1,
@@ -2194,9 +2194,9 @@
             , t = K(h.currentSheetIndex)
             , { range: l = n, order: a = t, success: o } = je({}, e)
             , s = h.luckysheetfile[a]
-            , u = $.extend(!0, {}, s.config)
-            , d = $.extend(!0, [], s.data);
-        if (d.length == 0 && (d = $.extend(!0, [], ve.buildGridData(s))),
+            , u = lsDeepCopyObject(s.config)
+            , d = lsDeepCopyArray(s.data);
+        if (d.length == 0 && (d = lsDeepCopyArray(ve.buildGridData(s))),
             L(l) == "string") {
             if (!p.iscelldata(l))
                 return U.info("Incorrect selection format", "");
@@ -2246,7 +2246,7 @@
                         if ("rs" in x.mc)
                             delete x.mc,
                                 delete u.merge[C + "_" + S],
-                                k[C + "_" + S] = $.extend(!0, {}, x);
+                                k[C + "_" + S] = lsDeepCopyObject(x);
                         else {
                             let _ = JSON.parse(JSON.stringify(k[C + "_" + S]));
                             delete _.v,
@@ -2263,10 +2263,10 @@
             h.jfredo.push({
                 type: "mergeChange",
                 sheetIndex: s.index,
-                data: $.extend(!0, [], s.data),
+                data: lsDeepCopyArray(s.data),
                 curData: d,
                 range: l,
-                config: $.extend(!0, {}, s.config),
+                config: lsDeepCopyObject(s.config),
                 curConfig: u
             })),
             h.clearjfundo = !1,
@@ -2283,9 +2283,9 @@
             , a = h.luckysheet_select_save[0]
             , { range: o = a, order: s = l, success: u } = je({}, n)
             , d = h.luckysheetfile[s]
-            , f = $.extend(!0, {}, d.config)
-            , m = $.extend(!0, [], d.data);
-        if (m.length == 0 && (m = $.extend(!0, [], ve.buildGridData(d))),
+            , f = lsDeepCopyObject(d.config)
+            , m = lsDeepCopyArray(d.data);
+        if (m.length == 0 && (m = lsDeepCopyArray(ve.buildGridData(d))),
             o instanceof Array && o.length > 1) {
             U.info(Q().sort.noRangeError, "");
             return
@@ -2336,9 +2336,9 @@
             , a = h.luckysheet_select_save[0]
             , { range: o = a, order: s = l, success: u } = je({}, t)
             , d = h.luckysheetfile[s]
-            , f = $.extend(!0, {}, d.config)
-            , m = $.extend(!0, [], d.data);
-        if (m.length == 0 && (m = $.extend(!0, [], ve.buildGridData(d))),
+            , f = lsDeepCopyObject(d.config)
+            , m = lsDeepCopyArray(d.data);
+        if (m.length == 0 && (m = lsDeepCopyArray(ve.buildGridData(d))),
             o instanceof Array && o.length > 1) {
             U.info(Q().sort.noRangeError, "");
             return
@@ -2553,12 +2553,12 @@
             conditionRange: g,
             conditionValue: y
         }
-            , k = $.extend(!0, [], h.luckysheetfile)
+            , k = lsDeepCopyArray(h.luckysheetfile)
             , b = $e.getHistoryRules(k)
             , w = d.luckysheet_conditionformat_save || [];
         w.push(v),
             d.luckysheet_conditionformat_save = w;
-        let x = $.extend(!0, [], h.luckysheetfile)
+        let x = lsDeepCopyArray(h.luckysheetfile)
             , C = $e.getCurrentRules(x);
         $e.ref(b, C),
             ne.allowUpdate && ne.saveParam("all", d.index, w, {
@@ -2739,12 +2739,12 @@
             cellrange: a,
             format: l
         }
-            , f = $.extend(!0, [], h.luckysheetfile)
+            , f = lsDeepCopyArray(h.luckysheetfile)
             , m = $e.getHistoryRules(f)
             , g = u.luckysheet_conditionformat_save || [];
         g.push(d),
             u.luckysheet_conditionformat_save = g;
-        let y = $.extend(!0, [], h.luckysheetfile)
+        let y = lsDeepCopyArray(h.luckysheetfile)
             , v = $e.getCurrentRules(y);
         $e.ref(m, v),
             ne.allowUpdate && ne.saveParam("all", u.index, g, {
@@ -2761,16 +2761,16 @@
             , a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, [], a.luckysheet_conditionformat_save);
+        let o = lsDeepCopyArray(a.luckysheet_conditionformat_save);
         if (o.length == 0)
             return U.info("This worksheet has no conditional format to delete", "");
         if (o[e] == null)
             return U.info("The conditional format of the index cannot be found", "");
         let s = o.splice(e, 1)
-            , u = $.extend(!0, [], h.luckysheetfile)
+            , u = lsDeepCopyArray(h.luckysheetfile)
             , d = $e.getHistoryRules(u);
         a.luckysheet_conditionformat_save = o;
-        let f = $.extend(!0, [], h.luckysheetfile)
+        let f = lsDeepCopyArray(h.luckysheetfile)
             , m = $e.getCurrentRules(f);
         return $e.ref(d, m),
             ne.allowUpdate && ne.saveParam("all", a.index, ruleArr, {
@@ -2807,7 +2807,7 @@
         let a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, {}, a.config)
+        let o = lsDeepCopyObject(a.config)
             , s = !1;
         for (let d = 0; d < n.length; d++) {
             let f = n[d].row[0]
@@ -2820,8 +2820,8 @@
         }
         if (s)
             return U.info("Cannot perform this operation on partially merged cells", "");
-        let u = $.extend(!0, [], a.data);
-        u.length == 0 && (u = $.extend(!0, [], ve.buildGridData(a)));
+        let u = lsDeepCopyArray(a.data);
+        u.length == 0 && (u = lsDeepCopyArray(ve.buildGridData(a)));
         for (let d = 0; d < n.length; d++) {
             let f = n[d].row[0]
                 , m = n[d].row[1]
@@ -3193,13 +3193,13 @@
             $("#luckysheet-sheets-item" + o).addClass("luckysheet-sheets-item-active"),
             $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + o + '" class="luckysheet-datavisual-selection-set"></div>'),
             tl(!0),
-            ne.saveParam("sha", null, $.extend(!0, {}, u)),
+            ne.saveParam("sha", null, lsDeepCopyObject(u)),
             ne.saveParam("shr", null, d),
             h.clearjfundo) {
             h.jfundo.length = 0;
             let f = {};
             f.type = "addSheet",
-                f.sheetconfig = $.extend(!0, {}, u),
+                f.sheetconfig = lsDeepCopyObject(u),
                 f.index = o,
                 f.currentSheetIndex = h.currentSheetIndex,
                 h.jfredo.push(f)
@@ -3228,7 +3228,7 @@
             return U.info("The targetOrder parameter is invalid.", "");
         let o = a.index
             , s = ve.generateRandomSheetIndex()
-            , u = $.extend(!0, {}, a);
+            , u = lsDeepCopyObject(a);
         u.order = h.luckysheetfile.length,
             u.index = s,
             u.name = ve.generateCopySheetName(h.luckysheetfile, u.name);
@@ -3595,7 +3595,7 @@
             n
     }
     function Qg(e = {}) {
-        let n = $.extend(!0, {}, h.jfredo[h.jfredo.length - 1]);
+        let n = lsDeepCopyObject(h.jfredo[h.jfredo.length - 1]);
         _n.redo(new Event("custom")),
             Dr();
         let { success: t } = je({}, e);
@@ -3606,7 +3606,7 @@
             n
     }
     function ey(e = {}) {
-        let n = $.extend(!0, {}, h.jfundo[h.jfundo.length - 1]);
+        let n = lsDeepCopyObject(h.jfundo[h.jfundo.length - 1]);
         _n.undo(new Event("custom")),
             Dr();
         let { success: t } = je({}, e);
@@ -3617,7 +3617,7 @@
             n
     }
     function im() {
-        let e = $.extend(!0, [], h.luckysheetfile);
+        let e = lsDeepCopyArray(h.luckysheetfile);
         return e.forEach((n, t, l) => {
             n.data != null && n.data.length > 0 && (n.celldata = ve.getGridData(n.data)),
                 delete n.load,
@@ -3635,14 +3635,14 @@
             , t = h.luckysheetfile[n];
         if (t == null)
             return U.info("The order parameter is invalid.", "");
-        let l = $.extend(!0, [], t.data);
-        return (l == null || l.length == 0) && (l = $.extend(!0, [], ve.buildGridData(t))),
+        let l = lsDeepCopyArray(t.data);
+        return (l == null || l.length == 0) && (l = lsDeepCopyArray(ve.buildGridData(t))),
             l
     }
     function ry(e = {}) {
         let { order: n = K(h.currentSheetIndex) } = je({}, e)
             , t = h.luckysheetfile[n];
-        return t == null ? U.info("The order parameter is invalid.", "") : $.extend(!0, {}, t.config)
+        return t == null ? U.info("The order parameter is invalid.", "") : lsDeepCopyObject(t.config)
     }
     function ny(e, n = {}) {
         if (L(e) != "object")
@@ -3776,8 +3776,8 @@
             hintShow: d,
             hintText: f
         }
-            , A = $.extend(!0, {}, _.dataVerification)
-            , R = $.extend(!0, [], _.data);
+            , A = lsDeepCopyObject(_.dataVerification)
+            , R = lsDeepCopyArray(_.data);
         R.length == 0 && (R = ve.buildGridData(_));
         let I = x.row[0]
             , F = x.row[1]
@@ -3788,7 +3788,7 @@
                 A[E + "_" + P] = T,
                     t == "checkbox" && (T.checked ? At(E, P, R, T.value1) : At(E, P, R, T.value2));
         if (_.index == h.currentSheetIndex) {
-            let E = $.extend(!0, {}, _.dataVerification);
+            let E = lsDeepCopyObject(_.dataVerification);
             t == "checkbox" ? Xe.refOfCheckbox(E, A, h.currentSheetIndex, R, x) : Xe.ref(E, A, h.currentSheetIndex)
         } else
             _.dataVerification = A,
@@ -3811,7 +3811,7 @@
         let a = h.luckysheetfile[t];
         if (a == null)
             return U.info("The order parameter is invalid.", "");
-        let o = $.extend(!0, {}, a.dataVerification)
+        let o = lsDeepCopyObject(a.dataVerification)
             , s = n.row[0]
             , u = n.row[1]
             , d = n.column[0]
@@ -3820,7 +3820,7 @@
             for (let g = d; g <= f; g++)
                 delete o[m + "_" + g];
         if (a.index == h.currentSheetIndex) {
-            let m = $.extend(!0, {}, a.dataVerification);
+            let m = lsDeepCopyObject(a.dataVerification);
             Xe.ref(m, o, h.currentSheetIndex)
         } else
             a.dataVerification = o;
@@ -3911,7 +3911,7 @@
                 x.originHeight < x.originWidth ? (S = Math.round(x.originHeight * (_ / x.originWidth)),
                     C = _) : (C = Math.round(x.originWidth * (_ / x.originHeight)),
                         S = _);
-                let T = $.extend(!0, {}, Re.imgItem);
+                let T = lsDeepCopyObject(Re.imgItem);
                 T.src = x.src,
                     T.originWidth = x.originWidth,
                     T.originHeight = x.originHeight,

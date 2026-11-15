@@ -220,7 +220,7 @@
                 }
             } else if (l || t.metaKey) {
                 if (o) {
-                    if (Fm || (h.luckysheet_shiftpositon = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1]),
+                    if (Fm || (h.luckysheet_shiftpositon = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1]),
                         h.luckysheet_shiftkeydown = !0),
                         s == at.UP) {
                         if (parseInt(u.css("top")) > 0 || $("#luckysheet-singleRange-dialog").is(":visible") || $("#luckysheet-multiRange-dialog").is(":visible"))
@@ -420,7 +420,7 @@
             } else if (o && (s == at.UP || s == at.DOWN || s == at.LEFT || s == at.RIGHT || a && (s == 53 || s == 101))) {
                 if (parseInt(u.css("top")) > 0 || $(t.target).hasClass("formulaInputFocus"))
                     return;
-                if (Fm || (h.luckysheet_shiftpositon = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1]),
+                if (Fm || (h.luckysheet_shiftpositon = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1]),
                     h.luckysheet_shiftkeydown = !0),
                     s == at.UP) {
                     if ($("#luckysheet-singleRange-dialog").is(":visible") || $("#luckysheet-multiRange-dialog").is(":visible"))

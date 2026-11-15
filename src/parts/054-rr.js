@@ -198,7 +198,7 @@
             return d
         }
         for (let d in a)
-            Object.prototype.hasOwnProperty.call(a, d) && l.push($.extend(!0, {}, a[d]));
+            Object.prototype.hasOwnProperty.call(a, d) && l.push(lsDeepCopyObject(a[d]));
         l.sort(s);
         function s(d, f) {
             return d.index > f.index ? 1 : -1

@@ -67,28 +67,28 @@
                             h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? s = [{
                                 row: [0, h.flowdata.length - 1],
                                 column: [0, h.flowdata[0].length - 1]
-                            }] : s = $.extend(!0, [], h.luckysheet_select_save),
+                            }] : s = lsDeepCopyArray(h.luckysheet_select_save),
                                 e.apply(s, l, o)
                         } else if (l == "locationStepRow") {
                             if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1]) {
                                 de() ? alert(n.locationTiplessTwoRow) : U.info("", n.locationTiplessTwoRow);
                                 return
                             }
-                            let a = $.extend(!0, [], h.luckysheet_select_save);
+                            let a = lsDeepCopyArray(h.luckysheet_select_save);
                             e.apply(a, "locationStepRow")
                         } else if (l == "locationStepColumn") {
                             if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1]) {
                                 de() ? alert(n.locationTiplessTwoColumn) : U.info("", n.locationTiplessTwoColumn);
                                 return
                             }
-                            let a = $.extend(!0, [], h.luckysheet_select_save);
+                            let a = lsDeepCopyArray(h.luckysheet_select_save);
                             e.apply(a, "locationStepColumn")
                         } else {
                             let a;
                             h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? a = [{
                                 row: [0, h.flowdata.length - 1],
                                 column: [0, h.flowdata[0].length - 1]
-                            }] : a = $.extend(!0, [], h.luckysheet_select_save),
+                            }] : a = lsDeepCopyArray(h.luckysheet_select_save),
                                 e.apply(a, l)
                         }
                     })

@@ -1,3 +1,40 @@
+    // (custom) Drop-in replacements for $.extend(true, [], x) and $.extend(true, {}, x).
+    // Same result as jQuery's deep extend into a fresh target (plain objects and arrays
+    // copied recursively, undefined skipped, other objects kept by reference), without
+    // jQuery's per-property overhead. Anything else is handed to jQuery unchanged.
+    function lsCloneDeep(v) {
+        if (Array.isArray(v)) {
+            let out = [];
+            for (let i = 0, len = v.length; i < len; i++) {
+                let x = v[i];
+                x !== void 0 && (out[i] = x !== null && typeof x == "object" ? lsCloneDeep(x) : x)
+            }
+            return out
+        }
+        let pr = v !== null && typeof v == "object" ? Object.getPrototypeOf(v) : void 0;
+        if (pr !== void 0 && (pr === Object.prototype || pr === null || $.isPlainObject(v))) {
+            let out = {};
+            for (let k in v) {
+                if (k === "__proto__")
+                    continue;
+                let x = v[k];
+                x !== void 0 && (out[k] = x !== null && typeof x == "object" ? lsCloneDeep(x) : x)
+            }
+            return out
+        }
+        return v
+    }
+    function lsDeepCopyArray(src) {
+        return arguments.length === 1 && Array.isArray(src) && Object.keys(src).length <= src.length ? lsCloneDeep(src) : $.extend.apply($, [!0, []].concat(Array.prototype.slice.call(arguments)))
+    }
+    function lsDeepCopyObject(src) {
+        if (arguments.length === 1 && src !== null && typeof src == "object" && !Array.isArray(src)) {
+            let pr = Object.getPrototypeOf(src);
+            if (pr === Object.prototype || pr === null)
+                return lsCloneDeep(src)
+        }
+        return $.extend.apply($, [!0, {}].concat(Array.prototype.slice.call(arguments)))
+    }
     var E2, we, Kt = Ie(() => {
         va();
         Ht();
@@ -38,7 +75,7 @@
                 // (custom) Always copies the live grid. The old Worker-prepared copy could be
                 // older than in-place changes made since it was posted.
                 return e == null && (e = h.flowdata),
-                    Array.isArray(e) ? this._cloneGridValue(e) : $.extend(!0, [], e)
+                    Array.isArray(e) ? this._cloneGridValue(e) : lsDeepCopyArray(e)
             },
             webWorkerFlowDataCache: function (e) {
                 // (custom) No longer posts the whole grid to a new Worker after every refresh
@@ -69,7 +106,7 @@
                                 n.deepCopyFlowDataState = !0
                         }
                 } catch (t) {
-                    n.deepCopyFlowDataCache = $.extend(!0, [], e)
+                    n.deepCopyFlowDataCache = lsDeepCopyArray(e)
                 }
             },
             controlHandler: function (e, n) {
@@ -95,7 +132,7 @@
             },
             clearRangeByindex: function (e, n, t, l, a) {
                 let o = K(a)
-                    , s = $.extend(!0, [], h.luckysheetfile[o].data);
+                    , s = lsDeepCopyArray(h.luckysheetfile[o].data);
                 for (let u = e; u <= n; u++) {
                     let d = [].concat(s[u]);
                     for (let f = t; f <= l; f++)

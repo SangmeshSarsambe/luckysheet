@@ -1,6 +1,6 @@
     function yl(e, n, t, l) {
         var s;
-        let a = $.extend(!0, {}, l);
+        let a = lsDeepCopyObject(l);
         a.rowlen == null && (a.rowlen = {}),
             a.customHeight == null && (a.customHeight = {});
         let o = $("#luckysheetTableContent").get(0).getContext("2d");

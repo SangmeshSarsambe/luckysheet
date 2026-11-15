@@ -127,20 +127,20 @@
                         $(document).off("click.CFadministerRuleConfirm").on("click.CFadministerRuleConfirm", "#luckysheet-administerRule-dialog-confirm", function () {
                             if (!$r(h.currentSheetIndex))
                                 return;
-                            let t = $.extend(!0, [], h.luckysheetfile)
+                            let t = lsDeepCopyArray(h.luckysheetfile)
                                 , l = e.getHistoryRules(t)
-                                , a = $.extend(!0, [], e.fileClone);
+                                , a = lsDeepCopyArray(e.fileClone);
                             for (let u = 0; u < a.length; u++) {
                                 let d = a[u].index;
                                 h.luckysheetfile[K(d)].luckysheet_conditionformat_save = a[K(d)].luckysheet_conditionformat_save
                             }
-                            let o = $.extend(!0, [], h.luckysheetfile)
+                            let o = lsDeepCopyArray(h.luckysheetfile)
                                 , s = e.getCurrentRules(o);
                             if (e.ref(l, s),
                                 $("#luckysheet-modal-dialog-mask").hide(),
                                 $("#luckysheet-administerRule-dialog").hide(),
                                 ne.allowUpdate) {
-                                let u = $.extend(!0, [], h.luckysheetfile);
+                                let u = lsDeepCopyArray(h.luckysheetfile);
                                 for (let d = 0; d < u.length; d++)
                                     ne.saveParam("all", u[d].index, u[d].luckysheet_conditionformat_save, {
                                         k: "luckysheet_conditionformat_save"
@@ -228,7 +228,7 @@
                                     a == "gradient" ? o = [d, "#ffffff"] : a == "solid" && (o = [d]),
                                         s = {
                                             type: "dataBar",
-                                            cellrange: $.extend(!0, [], h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
                                             format: o
                                         }
                                 } else if (l == "colorGradation") {
@@ -238,7 +238,7 @@
                                     a == "threeColor" ? o = [d, f, m] : a == "twoColor" && (o = [d, m]),
                                         s = {
                                             type: "colorGradation",
-                                            cellrange: $.extend(!0, [], h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
                                             format: o
                                         }
                                 } else if (l == "icons") {
@@ -252,7 +252,7 @@
                                     },
                                         s = {
                                             type: "icons",
-                                            cellrange: $.extend(!0, [], h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
                                             format: o
                                         }
                                 }
@@ -419,7 +419,7 @@
                                     },
                                     s = {
                                         type: "default",
-                                        cellrange: $.extend(!0, [], h.luckysheet_select_save),
+                                        cellrange: lsDeepCopyArray(h.luckysheet_select_save),
                                         format: o,
                                         conditionName: d,
                                         conditionRange: f,
@@ -430,12 +430,12 @@
                             let u = $(this).attr("data-source");
                             if (u == 0) {
                                 $("#luckysheet-modal-dialog-mask").hide();
-                                let d = $.extend(!0, [], h.luckysheetfile)
+                                let d = lsDeepCopyArray(h.luckysheetfile)
                                     , f = e.getHistoryRules(d)
                                     , m = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save;
                                 m.push(s),
                                     h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = m;
-                                let g = $.extend(!0, [], h.luckysheetfile)
+                                let g = lsDeepCopyArray(h.luckysheetfile)
                                     , y = e.getCurrentRules(g);
                                 e.ref(f, y),
                                     ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, m, {
@@ -845,11 +845,11 @@
                             $("#checkTextColor").is(":checked") ? o = $("#textcolorshow").spectrum("get").toHexString() : o = null;
                             let s;
                             $("#checkCellColor").is(":checked") ? s = $("#cellcolorshow").spectrum("get").toHexString() : s = null;
-                            let u = $.extend(!0, [], h.luckysheetfile)
+                            let u = lsDeepCopyArray(h.luckysheetfile)
                                 , d = e.getHistoryRules(u)
                                 , f = {
                                     type: "default",
-                                    cellrange: $.extend(!0, [], h.luckysheet_select_save),
+                                    cellrange: lsDeepCopyArray(h.luckysheet_select_save),
                                     format: {
                                         textColor: o,
                                         cellColor: s
@@ -861,7 +861,7 @@
                                 , m = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save;
                             m.push(f),
                                 h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = m;
-                            let g = $.extend(!0, [], h.luckysheetfile)
+                            let g = lsDeepCopyArray(h.luckysheetfile)
                                 , y = e.getCurrentRules(g);
                             e.ref(d, y),
                                 $("#luckysheet-modal-dialog-mask").hide(),
@@ -875,7 +875,7 @@
                             if ($("#luckysheet-modal-dialog-mask").hide(),
                                 $("#luckysheet-CFicons-dialog").hide(),
                                 h.luckysheet_select_save.length > 0) {
-                                let t = $.extend(!0, [], h.luckysheet_select_save)
+                                let t = lsDeepCopyArray(h.luckysheet_select_save)
                                     , l = {
                                         len: $(this).attr("data-len"),
                                         leftMin: $(this).attr("data-leftMin"),
@@ -2596,7 +2596,7 @@
                 updateItem: function (e, n, t) {
                     if (!$r(h.currentSheetIndex))
                         return;
-                    let l = this, a = K(h.currentSheetIndex), o = $.extend(!0, [], h.luckysheetfile), s = l.getHistoryRules(o), u;
+                    let l = this, a = K(h.currentSheetIndex), o = lsDeepCopyArray(h.luckysheetfile), s = l.getHistoryRules(o), u;
                     if (e == "delSheet")
                         u = [];
                     else {
@@ -2609,7 +2609,7 @@
                             u.push(m)
                     }
                     h.luckysheetfile[a].luckysheet_conditionformat_save = u;
-                    let d = $.extend(!0, [], h.luckysheetfile)
+                    let d = lsDeepCopyArray(h.luckysheetfile)
                         , f = l.getCurrentRules(d);
                     l.ref(s, f),
                         ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, u, {

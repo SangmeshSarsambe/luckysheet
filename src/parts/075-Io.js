@@ -564,7 +564,7 @@
             a[0].row = [o, o],
             a[0].row_focus = o,
             luckysheet.setluckysheet_select_save(a),
-            h.luckysheet_shiftpositon = $.extend(!0, {}, a[0]),
+            h.luckysheet_shiftpositon = lsDeepCopyObject(a[0]),
             Fa("down", "range", !1, s),
             a = luckysheet.getluckysheet_select_save();
         for (var m = -1, g = a[0].column[1] - a[0].column[0], d = a[0].column[0]; d <= a[0].column[1]; d++) {
@@ -582,10 +582,10 @@
             a[0].column = [m, m],
             a[0].column_focus = m,
             luckysheet.setluckysheet_select_save(a),
-            h.luckysheet_shiftpositon = $.extend(!0, {}, a[0]),
+            h.luckysheet_shiftpositon = lsDeepCopyObject(a[0]),
             Fa("right", "range", !1, g),
             a = luckysheet.getluckysheet_select_save();
-        var y = $.extend(!0, [], a)
+        var y = lsDeepCopyArray(a)
             , v = bt(h.currentSheetIndex, y[0], h.currentSheetIndex);
         let k = Nt();
         console.dir(k);

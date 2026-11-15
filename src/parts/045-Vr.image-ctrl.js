@@ -512,7 +512,7 @@
                     t = a) : (t = Math.round(e.originWidth * (a / e.originHeight)),
                         l = a),
                     n.images == null && (n.images = {});
-                let o = $.extend(!0, {}, n.imgItem);
+                let o = lsDeepCopyObject(n.imgItem);
                 o.src = e.src,
                     o.originWidth = e.originWidth,
                     o.originHeight = e.originHeight,
@@ -690,7 +690,7 @@
             },
             copyImgItem: function (e) {
                 let n = this;
-                n.copyImgItemObj = $.extend(!0, {}, n.images[n.currentImgId]);
+                n.copyImgItemObj = lsDeepCopyObject(n.images[n.currentImgId]);
                 let t = window.clipboardData;
                 t || (t = e.originalEvent.clipboardData);
                 let l = '<table data-type="luckysheet_copy_action_image"><tr><td><td></tr></table>';
@@ -716,7 +716,7 @@
                     , t = h.luckysheet_select_save[0].column_focus || 0
                     , l = t == 0 ? 0 : h.visibledatacolumn[t - 1]
                     , a = n == 0 ? 0 : h.visibledatarow[n - 1]
-                    , o = $.extend(!0, {}, e.copyImgItemObj);
+                    , o = lsDeepCopyObject(e.copyImgItemObj);
                 o.default.left = l - o.crop.offsetLeft,
                     o.default.top = a - o.crop.offsetTop;
                 let s = $("#luckysheet-cell-main").scrollTop()
@@ -745,7 +745,7 @@
             },
             moveChangeSize: function (e, n, t) {
                 let l = this
-                    , a = $.extend(!0, {}, l.images);
+                    , a = lsDeepCopyObject(l.images);
                 if (e == "row") {
                     let o = h.visibledatarow[n]
                         , s = n - 1 == -1 ? 0 : h.visibledatarow[n - 1]
@@ -835,10 +835,10 @@
                     h.jfredo.push({
                         type: "imageCtrl",
                         sheetIndex: h.currentSheetIndex,
-                        images: n.images == null ? null : $.extend(!0, {}, n.images),
+                        images: n.images == null ? null : lsDeepCopyObject(n.images),
                         curImages: t
                     })),
-                    n.images = $.extend(!0, {}, t),
+                    n.images = lsDeepCopyObject(t),
                     ne.saveParam("all", h.currentSheetIndex, n.images, {
                         k: "images"
                     })

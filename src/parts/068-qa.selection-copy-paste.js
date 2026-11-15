@@ -413,7 +413,7 @@
                 if (typeof e === "object") {
                     if (e.length === 0) return;
 
-                    let cfg = $.extend(!0, {}, h.config);
+                    let cfg = lsDeepCopyObject(h.config);
                     cfg.merge == null && (cfg.merge = {});
                     JSON.stringify(n).length > 2 && cfg.borderInfo == null && (cfg.borderInfo = []);
 
@@ -469,7 +469,7 @@
                                 pastedCell = null; // blank overwrites destination
                             } else if (typeof src === "object") {
                                 // deep copy
-                                pastedCell = $.extend(!0, {}, src);
+                                pastedCell = lsDeepCopyObject(src);
 
                                 // If incoming doesn't carry .f, but value/m looks like a formula -> treat as formula
                                 // This can happen when other sources serialize only the display string.
@@ -700,7 +700,7 @@
                 if (!gr(h.luckysheet_select_save, h.currentSheetIndex)) return;
 
                 let t = Q().paste,
-                    l = $.extend(!0, {}, h.config);
+                    l = lsDeepCopyObject(h.config);
                 l.merge == null && (l.merge = {});
 
                 // ---- Source (cut) meta ----
@@ -743,7 +743,7 @@
                     });
                 }
 
-                let v = $.extend(!0, [], g);
+                let v = lsDeepCopyArray(g);
 
                 // For multi-range move, keep consistent with copy handler:
                 // remove formulas to avoid inconsistent relative behavior across disjoint blocks.
@@ -792,7 +792,7 @@
 
                 // ---- Source border + dataVerification snapshots ----
                 let O = Ur(s),
-                    V = $.extend(!0, {}, h.luckysheetfile[K(s)].dataVerification),
+                    V = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification),
                     q = null;
 
                 // ---- Overlap handling (same sheet cut/paste) ----
@@ -855,7 +855,7 @@
                         let srcKey = (u + (G - x)) + "_" + (f + (pe - S));
                         if (V[srcKey]) {
                             if (q == null) {
-                                q = $.extend(!0, {}, h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
                             }
                             q[G + "_" + pe] = V[srcKey];
                         }
@@ -872,7 +872,7 @@
                         let oe = null;
                         let rr = G - x, cc = pe - S;
                         if (v[rr] != null && v[rr][cc] != null) {
-                            oe = $.extend(!0, {}, v[rr][cc]);
+                            oe = lsDeepCopyObject(v[rr][cc]);
                         }
 
                         // Formula shifting for CUT (same as copy – move maintains relative references)
@@ -904,7 +904,7 @@
                             p.delFunctionGroup(G, pe);
                         }
 
-                        le[pe] = $.extend(!0, {}, oe);
+                        le[pe] = lsDeepCopyObject(oe);
 
                         // Handle merged cells mapping when HasMC (same as copy)
                         if (oe != null && a && "mc" in le[pe]) {
@@ -930,11 +930,11 @@
                 // ---- CUT-specific: Clear source cells, borders, merges, validations ----
                 // If cutting from another sheet, operate on that sheet's stored data/config.
                 let srcFile = h.luckysheetfile[K(s)];
-                let srcCfg = $.extend(!0, {}, srcFile.config || {});
+                let srcCfg = lsDeepCopyObject(srcFile.config || {});
                 srcCfg.merge == null && (srcCfg.merge = {});
 
                 let srcFlow = sameSheet ? N : we.deepCopyFlowData(srcFile.data);
-                let srcDV = $.extend(!0, {}, srcFile.dataVerification);
+                let srcDV = lsDeepCopyObject(srcFile.dataVerification);
 
                 // We will push border clearing into the *correct* config object.
                 // If same sheet, push into l.borderInfo (current sheet update path).
@@ -991,12 +991,12 @@
                 // If your build stores CF differently, you may need to adapt this block.
                 let ce = null;
                 try {
-                    let srcCF = $.extend(!0, [], srcFile.luckysheet_conditionformat_save);
+                    let srcCF = lsDeepCopyArray(srcFile.luckysheet_conditionformat_save);
                     if (srcCF != null && srcCF.length > 0) {
 
                         // target CF list
                         let tgtFile = h.luckysheetfile[K(h.currentSheetIndex)];
-                        let tgtCF = $.extend(!0, [], tgtFile.luckysheet_conditionformat_save);
+                        let tgtCF = lsDeepCopyArray(tgtFile.luckysheet_conditionformat_save);
 
                         let movedRules = [];
                         let remainRules = [];
@@ -1027,13 +1027,13 @@
                             }
 
                             if (keptRanges.length > 0) {
-                                let keptRule = $.extend(!0, {}, rule);
+                                let keptRule = lsDeepCopyObject(rule);
                                 keptRule.cellrange = keptRanges;
                                 remainRules.push(keptRule);
                             }
 
                             if (movedRanges.length > 0) {
-                                let movedRule = $.extend(!0, {}, rule);
+                                let movedRule = lsDeepCopyObject(rule);
                                 movedRule.cellrange = movedRanges;
                                 movedRules.push(movedRule);
                             }
@@ -1062,7 +1062,7 @@
                     // if CF updated above, it's already written into srcFile
                 } else {
                     // same sheet: srcFlow is N already; update DV object q must reflect deletions too
-                    if (q == null) q = $.extend(!0, {}, h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                    if (q == null) q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
                     // apply deletions from srcDV into q
                     // easiest: replace q fully with srcDV (since same sheet)
                     q = srcDV;
@@ -1116,7 +1116,7 @@
             pasteHandlerOfCopyPaste: async function (e) {
                 if (!gr(h.luckysheet_select_save, h.currentSheetIndex)) return;
                 let t = Q().paste,
-                    l = $.extend(!0, {}, h.config);
+                    l = lsDeepCopyObject(h.config);
                 l.merge == null && (l.merge = {});
 
                 let a = e.HasMC,
@@ -1156,7 +1156,7 @@
                     });
                 }
 
-                let v = $.extend(!0, [], g);
+                let v = lsDeepCopyArray(g);
 
                 if (e.copyRange.length > 1) {
                     for (let se = 0; se < v.length; se++) {
@@ -1204,7 +1204,7 @@
                 }
 
                 let O = Ur(s),
-                    V = $.extend(!0, {}, h.luckysheetfile[K(s)].dataVerification),
+                    V = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification),
                     q = null,
                     Y = 0,
                     X = 0,
@@ -1260,7 +1260,7 @@
                                 // Data verification
                                 if (V[u + G - Y + "_" + (f + pe - X)]) {
                                     if (q == null) {
-                                        q = $.extend(!0, {}, h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                        q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
                                     }
                                     q[G + "_" + pe] = V[u + G - Y + "_" + (f + pe - X)];
                                 }
@@ -1276,7 +1276,7 @@
                                 // Cell value and formula handling
                                 let oe = null;
                                 if (v[G - Y] != null && v[G - Y][pe - X] != null) {
-                                    oe = $.extend(!0, {}, v[G - Y][pe - X]);
+                                    oe = lsDeepCopyObject(v[G - Y][pe - X]);
                                 }
 
                                 if (oe != null && oe.f != null) {
@@ -1304,7 +1304,7 @@
                                 if (oe && !oe.f) {
                                     p.delFunctionGroup(G, pe);
                                 }
-                                le[pe] = $.extend(!0, {}, oe);
+                                le[pe] = lsDeepCopyObject(oe);
 
                                 // Handle merged cells mapping when HasMC
                                 if (oe != null && a && "mc" in le[pe]) {
@@ -1336,10 +1336,10 @@
                 if (e.copyRange.length == 1) {
                     let seFile = h.luckysheetfile[K(s)],
                         ieFile = h.luckysheetfile[K(h.currentSheetIndex)],
-                        ue = $.extend(!0, [], seFile.luckysheet_conditionformat_save);
+                        ue = lsDeepCopyArray(seFile.luckysheet_conditionformat_save);
 
                     if (ue != null && ue.length > 0) {
-                        ce = $.extend(!0, [], ieFile.luckysheet_conditionformat_save);
+                        ce = lsDeepCopyArray(ieFile.luckysheet_conditionformat_save);
 
                         for (let he = 0; he < ue.length; he++) {
                             let J = ue[he].cellrange,
@@ -1654,7 +1654,7 @@
                 if (!gr(h.luckysheet_select_save, h.currentSheetIndex))
                     return;
                 let t = Q().paste
-                    , l = $.extend(!0, {}, h.config);
+                    , l = lsDeepCopyObject(h.config);
                 l.merge == null && (l.merge = {});
                 let a = e.HasMC
                     , o = e.RowlChange
@@ -1663,7 +1663,7 @@
                     , d = e.copyRange[0].row[1]
                     , f = e.copyRange[0].column[0]
                     , m = e.copyRange[0].column[1]
-                    , g = $.extend(!0, [], Nt({
+                    , g = lsDeepCopyArray(Nt({
                         row: [u, d],
                         column: [f, m]
                     }, s))
@@ -1690,7 +1690,7 @@
                     , A = T[0].length
                     , R = T.length
                     , I = Ur(s)
-                    , F = $.extend(!0, {}, h.luckysheetfile[K(s)].dataVerification)
+                    , F = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification)
                     , N = null
                     , D = 0
                     , E = 0
@@ -1737,7 +1737,7 @@
                                     l.borderInfo == null && (l.borderInfo = []),
                                         l.borderInfo.push(ie)
                                 }
-                                F[u + ee - D + "_" + (f + ce - E)] && (N == null && (N = $.extend(!0, {}, h.luckysheetfile[K(h.currentSheetIndex)].dataVerification)),
+                                F[u + ee - D + "_" + (f + ce - E)] && (N == null && (N = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification)),
                                     N[ee + "_" + ce] = F[u + ee - D + "_" + (f + ce - E)]),
                                     L(te[ce]) == "object" && "mc" in te[ce] && ("rs" in te[ce].mc && delete l.merge[te[ce].mc.r + "_" + te[ce].mc.c],
                                         delete te[ce].mc);
@@ -1779,9 +1779,9 @@
                         }
                     }
                 let O = null
-                    , V = $.extend(!0, [], h.luckysheetfile[K(s)].luckysheet_conditionformat_save);
+                    , V = lsDeepCopyArray(h.luckysheetfile[K(s)].luckysheet_conditionformat_save);
                 if (V != null && V.length > 0) {
-                    O = $.extend(!0, [], h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save);
+                    O = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save);
                     for (let q = 0; q < V.length; q++) {
                         let Y = V[q].cellrange
                             , X = [];

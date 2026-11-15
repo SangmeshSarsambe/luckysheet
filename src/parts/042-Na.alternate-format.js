@@ -586,11 +586,11 @@
                         $("#luckysheet-alternateformat-rowFooter").is(":checked") ? d = !0 : d = !1;
                         let f = e.modelfocusIndex, m = e.FixedModelColor.length, g, y;
                         if (f < m)
-                            g = $.extend(!0, {}, e.getFormatByIndex());
+                            g = lsDeepCopyObject(e.getFormatByIndex());
                         else {
                             y = h.luckysheetfile[K(h.currentSheetIndex)];
                             let v = y.luckysheet_alternateformat_save_modelCustom;
-                            g = $.extend(!0, {}, v[f - m])
+                            g = lsDeepCopyObject(v[f - m])
                         }
                         s == "0" ? o == "fc" ? g.head.fc = a : o == "bc" && (g.head.bc = a) : s == "1" ? o == "fc" ? g.one.fc = a : o == "bc" && (g.one.bc = a) : s == "2" ? o == "fc" ? g.two.fc = a : o == "bc" && (g.two.bc = a) : s == "3" && (o == "fc" && (g.foot.fc = a),
                             o == "bc" && (g.foot.bc = a)),
@@ -606,9 +606,9 @@
                     $(document).off("click.AFremove").on("click.AFremove", "#luckysheet-alternateformat-remove", function () {
                         let n = $(this).data("index")
                             , l = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save
-                            , a = $.extend(!0, [], l);
+                            , a = lsDeepCopyArray(l);
                         l.length > 1 ? l.splice(n, 1) : l = [];
-                        let o = $.extend(!0, [], l);
+                        let o = lsDeepCopyArray(l);
                         e.ref(a, o),
                             ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, l, {
                                 k: "luckysheet_alternateformat_save"
@@ -620,9 +620,9 @@
             },
             perfect: function () {
                 let e = this
-                    , n = $.extend(!0, {}, h.luckysheet_select_save[0])
+                    , n = lsDeepCopyObject(h.luckysheet_select_save[0])
                     , t = e.rangeIsExists(n)[1]
-                    , l = $.extend(!0, {}, h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save[t])
+                    , l = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save[t])
                     , a = l.cellrange;
                 $("#luckysheet-alternateformat-range input").val(bt(h.currentSheetIndex, {
                     row: a.row,
@@ -782,7 +782,7 @@
                 let t = this
                     , l = !1
                     , a = null
-                    , o = $.extend(!0, [], h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save);
+                    , o = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save);
                 if (n != null && n != null && (o.length > 1 ? o.splice(n, 1) : o = []),
                     o.length > 0) {
                     let s = [];
@@ -853,7 +853,7 @@
                     , t = n.getFormatByIndex()
                     , a = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save;
                 a == null && (a = []);
-                let o = $.extend(!0, [], a)
+                let o = lsDeepCopyArray(a)
                     , s = {
                         cellrange: {
                             row: e.row,
@@ -864,7 +864,7 @@
                         hasRowFooter: !1
                     };
                 a.push(s);
-                let u = $.extend(!0, [], a);
+                let u = lsDeepCopyArray(a);
                 n.ref(o, u),
                     ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, a, {
                         k: "luckysheet_alternateformat_save"
@@ -891,7 +891,7 @@
                 let f = e.getFormatByIndex()
                     , g = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save;
                 g == null && (g = []);
-                let y = $.extend(!0, [], g)
+                let y = lsDeepCopyArray(g)
                     , v = {
                         cellrange: {
                             row: o.row,
@@ -902,7 +902,7 @@
                         hasRowFooter: d
                     };
                 g[l] = v;
-                let k = $.extend(!0, [], g);
+                let k = lsDeepCopyArray(g);
                 e.ref(y, k),
                     ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, g, {
                         k: "luckysheet_alternateformat_save"

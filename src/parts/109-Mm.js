@@ -153,7 +153,7 @@
                 h.luckysheet_rows_selected_status = !0;
             if (h.luckysheet_rows_selected_status) {
                 if (e.shiftKey) {
-                    let k = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                    let k = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                         , b = 0
                         , w = 0
                         , x = [];
@@ -262,7 +262,7 @@
                     !n.clear && !n.matrix && !n.sort && !n.filter && !n.chart && !n.image && !n.link && !n.data && !n.cellFormat && (We("#luckysheet-cols-rows-data .luckysheet-menuseparator").style.display = "none"),
                     sn($("#luckysheet-rightclick-menu"), $(this).offset().left + 46, e.pageY),
                     h.luckysheet_cols_menu_status = !0;
-                let t = $.extend(!0, {}, h.config);
+                let t = lsDeepCopyObject(h.config);
                 t.rowlen == null && (t.rowlen = {});
                 let l = t.rowlen[h.luckysheet_select_save[0].row[0]] == null ? h.defaultrowlen : t.rowlen[h.luckysheet_select_save[0].row[0]]
                     , a = !0;
@@ -428,7 +428,7 @@
                     h.luckysheet_cols_selected_status = !0;
                 if (h.luckysheet_cols_selected_status) {
                     if (e.shiftKey) {
-                        let k = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                        let k = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                             , b = 0
                             , w = 0
                             , x = [];
@@ -553,7 +553,7 @@
                         !n.clear && !n.matrix && !n.sort && !n.filter && !n.chart && !n.image && !n.link && !n.data && !n.cellFormat && (We("#luckysheet-cols-rows-data .luckysheet-menuseparator").style.display = "none"),
                         sn($("#luckysheet-rightclick-menu"), e.pageX, $(this).offset().top + 18),
                         h.luckysheet_cols_menu_status = !0;
-                    let t = $.extend(!0, {}, h.config);
+                    let t = lsDeepCopyObject(h.config);
                     t.columnlen == null && (t.columnlen = {});
                     let l = t.columnlen[h.luckysheet_select_save[0].column[0]] == null ? h.defaultcollen : t.columnlen[h.luckysheet_select_save[0].column[0]]
                         , a = !0;
@@ -969,7 +969,7 @@
                 if (h.luckysheetRightHeadClickIs == "row") {
                     if (!It(h.currentSheetIndex, "formatRows"))
                         return;
-                    let t = $.extend(!0, {}, h.config);
+                    let t = lsDeepCopyObject(h.config);
                     t.rowhidden == null && (t.rowhidden = {});
                     for (let l = 0; l < h.luckysheet_select_save.length; l++) {
                         let a = h.luckysheet_select_save[l].row[0]
@@ -981,7 +981,7 @@
                         let l = {};
                         l.type = "showHidRows",
                             l.sheetIndex = h.currentSheetIndex,
-                            l.config = $.extend(!0, {}, h.config),
+                            l.config = lsDeepCopyObject(h.config),
                             l.curconfig = t,
                             h.jfundo.length = 0,
                             h.jfredo.push(l)
@@ -995,7 +995,7 @@
                 } else if (h.luckysheetRightHeadClickIs == "column") {
                     if (!It(h.currentSheetIndex, "formatColumns"))
                         return;
-                    let t = $.extend(!0, {}, h.config);
+                    let t = lsDeepCopyObject(h.config);
                     t.colhidden == null && (t.colhidden = {});
                     for (let l = 0; l < h.luckysheet_select_save.length; l++) {
                         let a = h.luckysheet_select_save[l].column[0]
@@ -1007,7 +1007,7 @@
                         let l = {};
                         l.type = "showHidCols",
                             l.sheetIndex = h.currentSheetIndex,
-                            l.config = $.extend(!0, {}, h.config),
+                            l.config = lsDeepCopyObject(h.config),
                             l.curconfig = t,
                             h.jfundo.length = 0,
                             h.jfredo.push(l)
@@ -1031,7 +1031,7 @@
                 if (h.luckysheetRightHeadClickIs == "row") {
                     if (!It(h.currentSheetIndex, "formatRows"))
                         return;
-                    let t = $.extend(!0, {}, h.config);
+                    let t = lsDeepCopyObject(h.config);
                     if (t.rowhidden == null)
                         return;
                     for (let l = 0; l < h.luckysheet_select_save.length; l++) {
@@ -1044,7 +1044,7 @@
                         let l = {};
                         l.type = "showHidRows",
                             l.sheetIndex = h.currentSheetIndex,
-                            l.config = $.extend(!0, {}, h.config),
+                            l.config = lsDeepCopyObject(h.config),
                             l.curconfig = t,
                             h.jfundo.length = 0,
                             h.jfredo.push(l)
@@ -1058,7 +1058,7 @@
                 } else if (h.luckysheetRightHeadClickIs == "column") {
                     if (!It(h.currentSheetIndex, "formatColumns"))
                         return;
-                    let t = $.extend(!0, {}, h.config);
+                    let t = lsDeepCopyObject(h.config);
                     if (t.colhidden == null)
                         return;
                     for (let l = 0; l < h.luckysheet_select_save.length; l++) {
@@ -1071,7 +1071,7 @@
                         let l = {};
                         l.type = "showHidCols",
                             l.sheetIndex = h.currentSheetIndex,
-                            l.config = $.extend(!0, {}, h.config),
+                            l.config = lsDeepCopyObject(h.config),
                             l.curconfig = t,
                             h.jfundo.length = 0,
                             h.jfredo.push(l)
@@ -1155,7 +1155,7 @@
                         de() ? alert(o.noPartMerge) : U.info(o.noPartMerge, "");
                         return
                     }
-                    let t = h.luckysheetfile[K(h.currentSheetIndex)], l = t.hyperlink && $.extend(!0, {}, t.hyperlink), a;
+                    let t = h.luckysheetfile[K(h.currentSheetIndex)], l = t.hyperlink && lsDeepCopyObject(t.hyperlink), a;
                     for (let o = 0; o < h.luckysheet_select_save.length; o++) {
                         let s = h.luckysheet_select_save[o].row[0]
                             , u = h.luckysheet_select_save[o].row[1]
@@ -1205,7 +1205,7 @@
                     U.info(t.tipInputNumber, "");
                     return
                 }
-                let l = $.extend(!0, {}, h.config), a, o = null;
+                let l = lsDeepCopyObject(h.config), a, o = null;
                 if (h.luckysheetRightHeadClickIs == "row") {
                     if (!It(h.currentSheetIndex, "formatRows"))
                         return;
@@ -1244,10 +1244,10 @@
                         type: "resize",
                         ctrlType: a,
                         sheetIndex: h.currentSheetIndex,
-                        config: $.extend(!0, {}, h.config),
-                        curconfig: $.extend(!0, {}, l),
-                        images: $.extend(!0, {}, Re.images),
-                        curImages: $.extend(!0, {}, o)
+                        config: lsDeepCopyObject(h.config),
+                        curconfig: lsDeepCopyObject(l),
+                        images: lsDeepCopyObject(Re.images),
+                        curImages: lsDeepCopyObject(o)
                     })),
                     h.config = l,
                     h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
@@ -1277,7 +1277,7 @@
             , l = kt(t)[2]
             , a = we.deepCopyFlowData(h.flowdata)
             , o = $("#luckysheetTableContent").get(0).getContext("2d")
-            , s = $.extend(!0, {}, h.config);
+            , s = lsDeepCopyObject(h.config);
         s.columnlen == null && (s.columnlen = {});
         let u = {}
             , d = $("#luckysheet-cell-main").scrollTop()

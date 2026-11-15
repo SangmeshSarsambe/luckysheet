@@ -403,7 +403,7 @@
                             , f = l.direction
                             , m = l.mc
                             , g = l.borderInfo
-                            , y = $.extend(!0, [], a.data);
+                            , y = lsDeepCopyArray(a.data);
                         if (o == "r") {
                             a.row += u;
                             let v = [];
@@ -467,7 +467,7 @@
                         let o = l.copyindex
                             , s = l.name
                             , u = K(o)
-                            , d = $.extend(!0, {}, h.luckysheetfile[u]);
+                            , d = lsDeepCopyObject(h.luckysheetfile[u]);
                         d.index = t,
                             d.name = s,
                             h.luckysheetfile.splice(u + 1, 0, d);

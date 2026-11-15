@@ -519,7 +519,7 @@
                 }
                 if (h.luckysheet_select_status) {
                     if (g.shiftKey) {
-                        let P = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                        let P = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                             , z = 0
                             , O = 0
                             , V = [];
@@ -646,7 +646,7 @@
                             !w.copy && !w.copyAs && !w.paste && (We("#luckysheet-cols-rows-add .luckysheet-menuseparator").style.display = "none",
                                 !w.insertColumn && !w.deleteColumn && !w.hideColumn && !w.columnWidth && (We("#luckysheet-cols-rows-data .luckysheet-menuseparator").style.display = "none")),
                             !w.insertColumn && !w.deleteColumn && !w.hideColumn && !w.columnWidth && (We("#luckysheet-cols-rows-add .luckysheet-menuseparator").style.display = "none");
-                        let x = $.extend(!0, {}, h.config);
+                        let x = lsDeepCopyObject(h.config);
                         x.columnlen == null && (x.columnlen = {});
                         let C = x.columnlen[h.luckysheet_select_save[0].column[0]] == null ? h.defaultcollen : x.columnlen[h.luckysheet_select_save[0].column[0]]
                             , S = !0;
@@ -683,7 +683,7 @@
                             !w.copy && !w.copyAs && !w.paste && (We("#luckysheet-cols-rows-add .luckysheet-menuseparator").style.display = "none",
                                 !w.insertRow && !w.deleteRow && !w.hideRow && !w.rowHeight && (We("#luckysheet-cols-rows-data .luckysheet-menuseparator").style.display = "none")),
                             !w.insertRow && !w.deleteRow && !w.hideRow && !w.rowHeight && (We("#luckysheet-cols-rows-add .luckysheet-menuseparator").style.display = "none");
-                        let x = $.extend(!0, {}, h.config);
+                        let x = lsDeepCopyObject(h.config);
                         x.rowlen == null && (x.rowlen = {});
                         let C = x.rowlen[h.luckysheet_select_save[0].row[0]] == null ? h.defaultrowlen : x.rowlen[h.luckysheet_select_save[0].row[0]]
                             , S = !0;
@@ -1205,7 +1205,7 @@
                             , S = h.visibledatacolumn.length - 1
                             , _ = h.visibledatacolumn[S]
                             , T = 0
-                            , A = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                            , A = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                             , R = 0
                             , I = 0
                             , F = [];
@@ -1238,7 +1238,7 @@
                             , S = C[1]
                             , _ = C[0]
                             , T = C[2]
-                            , A = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                            , A = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                             , R = 0
                             , I = 0
                             , F = [];
@@ -1984,7 +1984,7 @@
                         , q = D + 3 - h.luckysheet_rows_change_size_start[0];
                     D + 3 - h.luckysheet_rows_change_size_start[0] < 19 && (q = 19),
                         D >= E - 200 + N && (q = E - 200 - h.luckysheet_rows_change_size_start[0] + N);
-                    let Y = $.extend(!0, {}, h.config);
+                    let Y = lsDeepCopyObject(h.config);
                     Y.rowlen == null && (Y.rowlen = {}),
                         Y.customHeight == null && (Y.customHeight = {}),
                         Y.customHeight[h.luckysheet_rows_change_size_start[1]] = 1;
@@ -2003,10 +2003,10 @@
                             type: "resize",
                             ctrlType: "resizeR",
                             sheetIndex: h.currentSheetIndex,
-                            config: $.extend(!0, {}, h.config),
-                            curconfig: $.extend(!0, {}, Y),
-                            images: $.extend(!0, {}, Re.images),
-                            curImages: $.extend(!0, {}, te)
+                            config: lsDeepCopyObject(h.config),
+                            curconfig: lsDeepCopyObject(Y),
+                            images: lsDeepCopyObject(Re.images),
+                            curImages: lsDeepCopyObject(te)
                         })),
                         h.config = Y,
                         h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
@@ -2044,7 +2044,7 @@
                         return;
                     D + 3 - h.luckysheet_cols_change_size_start[0] < 30 && (ee = 30),
                         D >= E - 100 + N && (ee = E - 100 - h.luckysheet_cols_change_size_start[0] + N);
-                    let ce = $.extend(!0, {}, h.config);
+                    let ce = lsDeepCopyObject(h.config);
                     ce.columnlen == null && (ce.columnlen = {}),
                         ce.customWidth == null && (ce.customWidth = {}),
                         ce.customWidth[h.luckysheet_cols_change_size_start[1]] = 1;
@@ -2063,10 +2063,10 @@
                             type: "resize",
                             ctrlType: "resizeC",
                             sheetIndex: h.currentSheetIndex,
-                            config: $.extend(!0, {}, h.config),
-                            curconfig: $.extend(!0, {}, ce),
-                            images: $.extend(!0, {}, Re.images),
-                            curImages: $.extend(!0, {}, ue)
+                            config: lsDeepCopyObject(h.config),
+                            curconfig: lsDeepCopyObject(ce),
+                            images: lsDeepCopyObject(Re.images),
+                            curImages: lsDeepCopyObject(ue)
                         })),
                         h.config = ce,
                         h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
@@ -2106,7 +2106,7 @@
                     let ee = we.deepCopyFlowData(h.flowdata)
                         , te = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
                         , ce = Nt(te)
-                        , se = $.extend(!0, {}, h.config);
+                        , se = lsDeepCopyObject(h.config);
                     if (se.merge == null && (se.merge = {}),
                         se.rowlen == null && (se.rowlen = {}),
                         Dt(se, te.row[0], te.row[1], te.column[0], te.column[1])) {
@@ -2190,7 +2190,7 @@
                             let Ue = "";
                             if (ce[_e] != null && ce[_e][Pe] != null && (Ue = ce[_e][Pe]),
                                 L(Ue) == "object" && "mc" in Ue) {
-                                let ze = $.extend(!0, {}, Ue.mc);
+                                let ze = lsDeepCopyObject(Ue.mc);
                                 "rs" in Ue.mc ? (pe[ze.r + "_" + ze.c] = [_e + ie, Pe + he],
                                     Ue.mc.r = _e + ie,
                                     Ue.mc.c = Pe + he,
@@ -2201,7 +2201,7 @@
                         }
                     le && (se = yl(ee, te.row[0], te.row[1], se),
                         se = yl(ee, ie, ue, se));
-                    let oe = $.extend(!0, [], h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save);
+                    let oe = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save);
                     if (oe != null && oe.length > 0)
                         for (let _e = 0; _e < oe.length; _e++) {
                             let Pe = oe[_e].cellrange
@@ -2285,8 +2285,8 @@
                         (pe >= h.visibledatacolumn[h.visibledatacolumn.length - 1] || E > O) && (le = h.visibledatacolumn.length - 1 - he.column[1] + he.column[0],
                             pe = h.visibledatacolumn.length - 1),
                         ll.copyRange = {
-                            row: $.extend(!0, [], he.row),
-                            column: $.extend(!0, [], he.column)
+                            row: lsDeepCopyArray(he.row),
+                            column: lsDeepCopyArray(he.column)
                         };
                     let oe = ll.typeItemHide();
                     if (!oe[0] && !oe[1] && !oe[2] && !oe[3] && !oe[4] && !oe[5] && !oe[6] ? ll.applyType = "0" : ll.applyType = "1",

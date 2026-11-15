@@ -53,7 +53,7 @@
                 s[m][g] = d[m - e][g - n];
         let f = {};
         if (h.config.rowlen != null) {
-            let m = $.extend(!0, {}, h.config);
+            let m = lsDeepCopyObject(h.config);
             m = yl(s, e, t, m),
                 f = {
                     cfg: m,
@@ -97,12 +97,12 @@
                     column: [n, t]
                 }],
                 tt(),
-                h.luckysheet_shiftpositon = $.extend(!0, {}, e),
+                h.luckysheet_shiftpositon = lsDeepCopyObject(e),
                 Fa("down", "range")
         } else
-            e.row[1] - e.row[0] < 2 && (h.luckysheet_shiftpositon = $.extend(!0, {}, e),
+            e.row[1] - e.row[0] < 2 && (h.luckysheet_shiftpositon = lsDeepCopyObject(e),
                 Fa("down", "range"));
-        h.luckysheet_filter_save = $.extend(!0, {}, h.luckysheet_select_save[0]),
+        h.luckysheet_filter_save = lsDeepCopyObject(h.luckysheet_select_save[0]),
             Dl(h.luckysheet_filter_save),
             ne.saveParam("all", h.currentSheetIndex, h.luckysheet_filter_save, {
                 k: "filter_select"
@@ -524,18 +524,18 @@
                     , I = $.extend(!0, w, C)
                     , F = Ln.parseJsonParm(A.data("rowhidden"));
                 zn(A, R, C, S, !0, g, y, v, k, b);
-                let N = $.extend(!0, {}, h.config);
+                let N = lsDeepCopyObject(h.config);
                 if (N.rowhidden = I,
                     h.clearjfundo) {
                     let D = {};
                     D.type = "datachangeAll_filter",
                         D.sheetIndex = h.currentSheetIndex,
-                        D.config = $.extend(!0, {}, h.config),
+                        D.config = lsDeepCopyObject(h.config),
                         D.curconfig = N,
                         D.optionstate = R,
                         D.optionsindex = v - k,
-                        D.rowhidden = $.extend(!0, {}, C),
-                        D.rowhidenPre = $.extend(!0, {}, F),
+                        D.rowhidden = lsDeepCopyObject(C),
+                        D.rowhidenPre = lsDeepCopyObject(F),
                         S != null && (D.caljs = S),
                         h.jfundo.length = 0,
                         h.jfredo.push(D)
@@ -643,10 +643,10 @@
                 let s = {};
                 s.type = "datachangeAll_filter_clear",
                     s.sheetIndex = h.currentSheetIndex,
-                    s.config = $.extend(!0, {}, h.config),
+                    s.config = lsDeepCopyObject(h.config),
                     h.config.rowhidden = {},
-                    s.curconfig = $.extend(!0, {}, h.config),
-                    s.filter_save = $.extend(!0, {}, h.luckysheet_filter_save);
+                    s.curconfig = lsDeepCopyObject(h.config),
+                    s.filter_save = lsDeepCopyObject(h.luckysheet_filter_save);
                 let u = [];
                 $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function () {
                     let d = $(this)
@@ -838,18 +838,18 @@
                     , C = $.extend(!0, y, k)
                     , S = Ln.parseJsonParm(w.data("rowhidden"));
                 zn(w, x, k, b, !0, u, d, f, m, g);
-                let _ = $.extend(!0, {}, h.config);
+                let _ = lsDeepCopyObject(h.config);
                 if (_.rowhidden = C,
                     h.clearjfundo) {
                     let T = {};
                     T.type = "datachangeAll_filter",
                         T.sheetIndex = h.currentSheetIndex,
-                        T.config = $.extend(!0, {}, h.config),
+                        T.config = lsDeepCopyObject(h.config),
                         T.curconfig = _,
                         T.optionstate = x,
                         T.optionsindex = f - m,
-                        T.rowhidden = $.extend(!0, {}, k),
-                        T.rowhidenPre = $.extend(!0, {}, S),
+                        T.rowhidden = lsDeepCopyObject(k),
+                        T.rowhidenPre = lsDeepCopyObject(S),
                         b != null && (T.caljs = b),
                         h.jfundo.length = 0,
                         h.jfredo.push(T)

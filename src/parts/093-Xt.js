@@ -87,7 +87,7 @@
             h.luckysheet_select_save_previous = n
     }
     function by(e, n = !1) {
-        let t = $.extend(!0, [], e)
+        let t = lsDeepCopyArray(e)
             , l = {}
             , a = {};
         for (let u = 0; u < t.length; u++) {
@@ -118,7 +118,7 @@
         }
     }
     function om(e, n, t) {
-        let l = $.extend(!0, {}, e);
+        let l = lsDeepCopyObject(e);
         for (let a = n; a <= t; a++)
             a in l || (l[a] = 0);
         return l

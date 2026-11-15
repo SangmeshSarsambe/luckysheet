@@ -129,8 +129,8 @@
                             linkAddress: f,
                             linkTooltip: y
                         }
-                            , k = $.extend(!0, {}, e.hyperlink)
-                            , b = $.extend(!0, {}, e.hyperlink);
+                            , k = lsDeepCopyObject(e.hyperlink)
+                            , b = lsDeepCopyObject(e.hyperlink);
                         b[o + "_" + s] = v;
                         let w = we.deepCopyFlowData(h.flowdata)
                             , x = w[o][s];

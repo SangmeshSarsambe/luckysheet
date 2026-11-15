@@ -88,7 +88,7 @@
                         }) : n.ctrlType == "resizeC" && ne.saveParam("cg", n.sheetIndex, n.config.columnlen, {
                             k: "columnlen"
                         });
-                    let l = $.extend(!0, {}, n.images);
+                    let l = lsDeepCopyObject(n.images);
                     h.luckysheetfile[K(n.sheetIndex)].images = l,
                         ne.saveParam("all", n.sheetIndex, l, {
                             k: "images"
@@ -101,11 +101,11 @@
                 else if (n.type == "extend")
                     Yl(n.data[0].length, n.data.length, n.data, n.config, n.range, "dele", n.ctrlValue);
                 else if (n.type == "dele") {
-                    let l = $.extend(!0, {}, n.ctrlValue);
+                    let l = lsDeepCopyObject(n.ctrlValue);
                     l.restore = !0,
                         Yl(n.data[0].length, n.data.length, n.data, n.config, n.range, "extend", l)
                 } else if (n.type == "addRC") {
-                    let l = $.extend(!0, {}, n.ctrlValue);
+                    let l = lsDeepCopyObject(n.ctrlValue);
                     l.direction == "rightbottom" && (l.index = l.index + 1),
                         Bn(n.data, n.config, "delRC", l, n.calc, n.filterObj, n.cf, n.af, n.freezen, n.dataVerification, n.hyperlink)
                     if (typeof _shiftCrossSheetReference === "function") {
@@ -128,7 +128,7 @@
 
                     }
                 } else if (n.type == "delRC") {
-                    let l = $.extend(!0, {}, n.ctrlValue);
+                    let l = lsDeepCopyObject(n.ctrlValue);
                     l.restore = !0,
                         l.direction = "lefttop",
                         Bn(n.data, n.config, "addRC", l, n.calc, n.filterObj, n.cf, n.af, n.freezen, n.dataVerification, n.hyperlink)
@@ -271,7 +271,7 @@
                 } else if (n.type == "updateAF") {
                     let l = n.data.historyRules
                         , a = K(n.sheetIndex);
-                    h.luckysheetfile[a].luckysheet_alternateformat_save = $.extend(!0, [], l),
+                    h.luckysheetfile[a].luckysheet_alternateformat_save = lsDeepCopyArray(l),
                         setTimeout(function () {
                             He()
                         }, 1)
@@ -294,7 +294,7 @@
                         n.data[a][o] != null && n.data[a][o].ps != null ? Ve.buildPs(a, o, n.data[a][o].ps) : Ve.buildPs(a, o, null)
                     }
                 } else
-                    n.type == "imageCtrl" ? (Re.images = $.extend(!0, {}, n.images),
+                    n.type == "imageCtrl" ? (Re.images = lsDeepCopyObject(n.images),
                         Re.allImagesShow(),
                         Re.ref()) : n.type == "zoomChange" && (h.zoomRatio = n.zoomRatio,
                             ne.saveParam("all", n.currentSheetIndex, n.zoomRatio, {
@@ -343,7 +343,7 @@
                         }) : e.ctrlType == "resizeC" && ne.saveParam("cg", e.sheetIndex, e.curconfig.columnlen, {
                             k: "columnlen"
                         });
-                    let n = $.extend(!0, {}, e.curImages);
+                    let n = lsDeepCopyObject(e.curImages);
                     h.luckysheetfile[K(e.sheetIndex)].images = n,
                         ne.saveParam("all", e.sheetIndex, n, {
                             k: "images"
@@ -356,7 +356,7 @@
                 else if (e.type == "extend")
                     Yl(e.curdata[0].length, e.curdata.length, e.curdata, e.curconfig, e.currange, e.ctrlType, e.ctrlValue);
                 else if (e.type == "dele") {
-                    let n = $.extend(!0, {}, e.ctrlValue);
+                    let n = lsDeepCopyObject(e.ctrlValue);
                     n.restore = !0,
                         Yl(e.curdata[0].length, e.curdata.length, e.curdata, e.curconfig, e.currange, e.ctrlType, e.ctrlValue)
                 } else if (e.type == "addRC") {
@@ -512,7 +512,7 @@
                 } else if (e.type == "updateAF") {
                     let n = e.data.currentRules
                         , t = K(e.sheetIndex);
-                    h.luckysheetfile[t].luckysheet_alternateformat_save = $.extend(!0, [], n),
+                    h.luckysheetfile[t].luckysheet_alternateformat_save = lsDeepCopyArray(n),
                         setTimeout(function () {
                             He()
                         }, 1)
@@ -533,7 +533,7 @@
                         e.curdata[t][l] != null && e.curdata[t][l].ps != null ? Ve.buildPs(t, l, e.curdata[t][l].ps) : Ve.buildPs(t, l, null)
                     }
                 } else
-                    e.type == "imageCtrl" ? (Re.images = $.extend(!0, {}, e.curImages),
+                    e.type == "imageCtrl" ? (Re.images = lsDeepCopyObject(e.curImages),
                         Re.allImagesShow(),
                         Re.ref()) : e.type == "zoomChange" && (h.zoomRatio = e.curZoomRatio,
                             ne.saveParam("all", e.currentSheetIndex, e.curZoomRatio, {

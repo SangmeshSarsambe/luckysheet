@@ -593,8 +593,8 @@
                             hintShow: w,
                             hintText: x
                         }
-                            , S = $.extend(!0, {}, e.dataVerification)
-                            , _ = $.extend(!0, {}, e.dataVerification);
+                            , S = lsDeepCopyObject(e.dataVerification)
+                            , _ = lsDeepCopyObject(e.dataVerification);
                         for (let T = o; T <= s; T++)
                             for (let A = u; A <= d; A++)
                                 _[T + "_" + A] = C,
@@ -610,8 +610,8 @@
                             U.info('<i class="fa fa-exclamation-triangle"></i>', n.selectCellRange2);
                             return
                         }
-                        let o = $.extend(!0, {}, e.dataVerification)
-                            , s = $.extend(!0, {}, e.dataVerification)
+                        let o = lsDeepCopyObject(e.dataVerification)
+                            , s = lsDeepCopyObject(e.dataVerification)
                             , u = a[a.length - 1].row[0]
                             , d = a[a.length - 1].row[1]
                             , f = a[a.length - 1].column[0]
@@ -636,8 +636,8 @@
                 $("#luckysheet-dataVerification-dialog #data-verification-range input").val(t);
                 let l = n.row_focus || n.row[0]
                     , a = n.column_focus || n.column[0]
-                    , s = $.extend(!0, {}, e.dataVerification)[l + "_" + a];
-                s == null && (s = $.extend(!0, {}, e.defaultItem)),
+                    , s = lsDeepCopyObject(e.dataVerification)[l + "_" + a];
+                s == null && (s = lsDeepCopyObject(e.defaultItem)),
                     e.curItem = s,
                     $("#luckysheet-dataVerification-dialog #data-verification-type-select").val(s.type),
                     $("#luckysheet-dataVerification-dialog .show-box .show-box-item").hide(),
@@ -923,8 +923,8 @@
             },
             checkboxChange: function (e, n) {
                 let t = this
-                    , l = $.extend(!0, {}, t.dataVerification)
-                    , a = $.extend(!0, {}, t.dataVerification)
+                    , l = lsDeepCopyObject(t.dataVerification)
+                    , a = lsDeepCopyObject(t.dataVerification)
                     , o = a[e + "_" + n];
                 o.checked = !o.checked;
                 let s = o.value2;

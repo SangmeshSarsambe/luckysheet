@@ -172,12 +172,12 @@
                     $("#luckysheet-sheets-item" + a).addClass("luckysheet-sheets-item-active"),
                     $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + a + '" class="luckysheet-datavisual-selection-set"></div>'),
                     tl(e),
-                    ne.saveParam("sha", null, $.extend(!0, {}, s)),
+                    ne.saveParam("sha", null, lsDeepCopyObject(s)),
                     h.clearjfundo) {
                     h.jfundo.length = 0;
                     let d = {};
                     d.type = "addSheet",
-                        d.sheetconfig = $.extend(!0, {}, s),
+                        d.sheetconfig = lsDeepCopyObject(s),
                         d.index = a,
                         d.currentSheetIndex = h.currentSheetIndex,
                         h.jfredo.push(d)
@@ -691,8 +691,8 @@
                     n.visibledatacolumn = h.visibledatacolumn,
                     n.ch_width = h.ch_width,
                     n.rh_height = h.rh_height,
-                    n.luckysheet_select_save = $.extend(!0, [], h.luckysheet_select_save),
-                    n.luckysheet_selection_range = $.extend(!0, [], h.luckysheet_selection_range),
+                    n.luckysheet_select_save = lsDeepCopyArray(h.luckysheet_select_save),
+                    n.luckysheet_selection_range = lsDeepCopyArray(h.luckysheet_selection_range),
                     $("#luckysheet-scrollbar-x")[0].scrollWidth > $("#luckysheet-scrollbar-x")[0].offsetWidth && (n.scrollLeft = $("#luckysheet-scrollbar-x").scrollLeft()),
                     $("#luckysheet-scrollbar-y")[0].scrollHeight > $("#luckysheet-scrollbar-y")[0].offsetHeight && (n.scrollTop = $("#luckysheet-scrollbar-y").scrollTop()),
                     n.zoomRatio = h.zoomRatio
@@ -736,7 +736,7 @@
                 e.storeSheetParam();
                 let n = e.getSheetIndex(h.currentSheetIndex);
                 h.luckysheetfile[n].data = h.flowdata,
-                    h.luckysheetfile[n].config = $.extend(!0, {}, h.config)
+                    h.luckysheetfile[n].config = lsDeepCopyObject(h.config)
             },
             mergeCalculationSheet: {},
             mergeCalculation: function (e) {
@@ -902,7 +902,7 @@
                     g != null && g[_] != null || y.push([].concat(m[_]));
                 let v = Be.dataHandler(t, l, a, o, y);
                 n.pivotDatas = v;
-                let k = $.extend(!0, [], this.nulldata)
+                let k = lsDeepCopyArray(this.nulldata)
                     , b = k
                     , w = 0
                     , x = 0
@@ -1078,8 +1078,8 @@
                 else {
                     for (let l = 0; l < t.chart.length; l++)
                         if (t.chart[l].chart_id == e.chart_id) {
-                            let a = $.extend(!0, {}, t.chart[l]);
-                            t.chart[l] = $.extend(!0, {}, a, e);
+                            let a = lsDeepCopyObject(t.chart[l]);
+                            t.chart[l] = lsDeepCopyObject(a, e);
                             return
                         }
                     t.chart.push(e)
@@ -1183,7 +1183,7 @@
                 if (t == "sha")
                     h.luckysheetfile.push(a);
                 else if (t == "shc") {
-                    let s = $.extend(!0, {}, h.luckysheetfile[n.getSheetIndex(a.copyindex)]);
+                    let s = lsDeepCopyObject(h.luckysheetfile[n.getSheetIndex(a.copyindex)]);
                     s.index = l,
                         h.luckysheetfile.push(s)
                 } else if (t == "shd")

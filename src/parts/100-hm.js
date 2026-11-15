@@ -48,7 +48,7 @@
                         , k = v[1]
                         , b = v[0]
                         , w = v[2]
-                        , x = $.extend(!0, {}, h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                        , x = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
                         , C = 0
                         , S = 0
                         , _ = [];

@@ -366,22 +366,22 @@
                         $(document).off(".luckysheetProtection"),
                         W.initialHorizontal = !0,
                         W.initialVertical = !0;
-                    let e = $.extend(!0, {}, La.defaultStore);
+                    let e = lsDeepCopyObject(La.defaultStore);
                     for (let s in e)
                         s in h && (h[s] = e[s]);
-                    let n = $.extend(!0, {}, La.defaultFormula);
+                    let n = lsDeepCopyObject(La.defaultFormula);
                     for (let s in n)
                         s in p && (p[s] = n[s]);
-                    let t = $.extend(!0, {}, La.defaultSheet);
+                    let t = lsDeepCopyObject(La.defaultSheet);
                     for (let s in t)
                         s in ve && (ve[s] = t[s]);
-                    let l = $.extend(!0, {}, La.defaultPivotTable);
+                    let l = lsDeepCopyObject(La.defaultPivotTable);
                     for (let s in l)
                         s in Be && (Be[s] = l[s]);
-                    let a = $.extend(!0, {}, La.defaultImage);
+                    let a = lsDeepCopyObject(La.defaultImage);
                     for (let s in a)
                         s in Re && (Re[s] = a[s]);
-                    let o = $.extend(!0, {}, La.defaultDataVerification);
+                    let o = lsDeepCopyObject(La.defaultDataVerification);
                     for (let s in o)
                         s in Xe && (Xe[s] = o[s]);
                     window.luckysheet_dependentsheets_cache = null;

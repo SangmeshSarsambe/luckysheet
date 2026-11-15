@@ -283,7 +283,7 @@
                     U.info("", a.errorSelectRange);
                     return
                 }
-                let o = $.extend(!0, {}, h.luckysheet_select_save[0]);
+                let o = lsDeepCopyObject(h.luckysheet_select_save[0]);
                 ve.addNewSheet(e, !0),
                     n.getCellData(h.currentSheetIndex, t, o),
                     n.setDatatojsfile("pivot_select_save", o),
@@ -310,7 +310,7 @@
                     n.storePivotTableParam();
                 let l = n.dataHandler(n.column, n.row, n.values, n.showType, n.celldata);
                 n.setDatatojsfile("pivotDatas", l);
-                let a = $.extend(!0, [], ve.nulldata)
+                let a = lsDeepCopyArray(ve.nulldata)
                     , o = a
                     , s = 0
                     , u = 0;
@@ -336,7 +336,7 @@
                     }
                 }
                 t.type = "pivotTable_change",
-                    t.curdata = $.extend(!0, [], o),
+                    t.curdata = lsDeepCopyArray(o),
                     t.sheetIndex = h.currentSheetIndex,
                     t.pivotTablecur = n.getPivotTableData(),
                     h.clearjfundo && (h.jfundo.length = 0,
@@ -433,7 +433,7 @@
                 e == null && (e = this.pivotSheetIndex);
                 let n = K(e)
                     , t = h.luckysheetfile[n].pivotTable;
-                return L(t) == "object" ? t = $.extend(!0, {}, h.luckysheetfile[n].pivotTable) : t = new Function("return " + t)(),
+                return L(t) == "object" ? t = lsDeepCopyObject(h.luckysheetfile[n].pivotTable) : t = new Function("return " + t)(),
                     t
             },
             addValuesToTitle: function (e, n) {
@@ -1598,7 +1598,7 @@
                     return;
                 let t = this
                     , l = t.pivotDatas[e][n]
-                    , a = $.extend(!0, [], ve.nulldata)
+                    , a = lsDeepCopyArray(ve.nulldata)
                     , o = Q()
                     , s = o.filter
                     , u = o.pivotTable

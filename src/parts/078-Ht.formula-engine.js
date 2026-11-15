@@ -327,7 +327,7 @@ parseDateToSerial: function (input) {
                     , l = h.flowdata
                     , a = "";
                 if (l[e] != null && l[e][n] != null) {
-                    let o = $.extend(!0, {}, l[e][n]);
+                    let o = lsDeepCopyObject(l[e][n]);
                     xl(o) ? (a = Ud(e, n),
                         typeof a == "string" && (a = a.replace(/\</g, "&lt;").replace(/\>/g, "&gt;"))) : o.f != null ? a = Oe(e, n, l, "f") : (a = vn(e, n, l),
                             typeof a == "string" && (a = a.replace(/\</g, "&lt;").replace(/\>/g, "&gt;")))
@@ -395,7 +395,7 @@ parseDateToSerial: function (input) {
                     [e, t]
             },
             getRangeArrayTwo: function (e) {
-                let n = $.extend(!0, [], e);
+                let n = lsDeepCopyArray(e);
                 if (n.length == 1)
                     for (let t = 0; t < n[0].length; t++)
                         n[0][t] instanceof Object && (n[0][t] != null && n[0][t] instanceof Object && !!n[0][t].m ? n[0][t] = n[0][t].m : n[0][t] != null && n[0][t] instanceof Object && !!n[0][t].v ? n[0][t] = n[0][t].v : n[0][t] = null);
@@ -1213,7 +1213,7 @@ parseDateToSerial: function (input) {
                         if (L(t) == "string" && t.slice(0, 1) == "=" && t.length > 1) {
                             let _ = a.execfunction(t, e, n, void 0, !0);
                             if (v = !1,
-                                d = $.extend(!0, {}, k[e][n]),
+                                d = lsDeepCopyObject(k[e][n]),
                                 d.v = _[1],
                                 d.f = _[2],
                                 _.length == 4 && _[3].type == "sparklines") {
@@ -1228,7 +1228,7 @@ parseDateToSerial: function (input) {
                             if (L(_) == "string" && _.slice(0, 1) == "=" && _.length > 1) {
                                 let T = a.execfunction(_, e, n, void 0, !0);
                                 if (v = !1,
-                                    d = $.extend(!0, {}, k[e][n]),
+                                    d = lsDeepCopyObject(k[e][n]),
                                     d.v = T[1],
                                     d.f = T[2],
                                     T.length == 4 && T[3].type == "sparklines") {
@@ -1246,7 +1246,7 @@ parseDateToSerial: function (input) {
                             a.delFunctionGroup(e, n),
                                 a.execFunctionGroup(e, n, t),
                                 v = !1,
-                                d = $.extend(!0, {}, k[e][n]),
+                                d = lsDeepCopyObject(k[e][n]),
                                 d.v = t,
                                 delete d.f,
                                 delete d.spl,
@@ -1289,7 +1289,7 @@ parseDateToSerial: function (input) {
                 At(e, n, k, t),
                     a.cancelNormalSelected();
                 let w = !1
-                    , x = $.extend(!0, {}, Ft()[K(h.currentSheetIndex)].config);
+                    , x = lsDeepCopyObject(Ft()[K(h.currentSheetIndex)].config);
                 if (x.rowlen == null && (x.rowlen = {}),
                     k[e][n].tb == "2" && k[e][n].v != null || xl(k[e][n]) && typeof k[e][n].mc == "undefined") {
                     let _ = h.defaultrowlen
@@ -1308,7 +1308,7 @@ parseDateToSerial: function (input) {
                     }
                 }
                 let C = null;
-                b && (C = $.extend(!0, [], this.insertUpdateDynamicArray(b)));
+                b && (C = lsDeepCopyArray(this.insertUpdateDynamicArray(b)));
                 let S = {
                     dynamicArray: C
                 };

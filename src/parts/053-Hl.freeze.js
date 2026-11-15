@@ -376,7 +376,7 @@
                         , u = e.freezenverticaldata[1]
                         , d = t - e.freezenverticaldata[2];
                     for (let f = 0; f < h.luckysheet_select_save.length; f++) {
-                        let m = $.extend(!0, {}, h.luckysheet_select_save[f])
+                        let m = lsDeepCopyObject(h.luckysheet_select_save[f])
                             , g = m.row[0]
                             , y = m.row[1]
                             , v = h.visibledatarow[y]
@@ -468,7 +468,7 @@
                         , a = e.freezenhorizontaldata[1]
                         , o = n - e.freezenhorizontaldata[2];
                     for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = $.extend(!0, {}, h.luckysheet_select_save[s])
+                        let u = lsDeepCopyObject(h.luckysheet_select_save[s])
                             , d = u.row[0]
                             , f = u.row[1]
                             , m = h.visibledatarow[f]
@@ -518,7 +518,7 @@
                         , a = e.freezenverticaldata[1]
                         , o = t - e.freezenverticaldata[2];
                     for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = $.extend(!0, {}, h.luckysheet_select_save[s])
+                        let u = lsDeepCopyObject(h.luckysheet_select_save[s])
                             , d = u.column[0]
                             , f = u.column[1]
                             , m = h.visibledatacolumn[f]

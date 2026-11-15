@@ -1502,7 +1502,7 @@
                                         de() ? alert(g.errorInfo) : U.info(g.errorInfo, "");
                                         return
                                     }
-                                    let x = $.extend(!0, {}, h.luckysheet_select_save[0]);
+                                    let x = lsDeepCopyObject(h.luckysheet_select_save[0]);
                                     Zt.rangeIsExists(x)[0] || (Zt.modelfocusIndex = 0,
                                         Zt.new(x)),
                                         Zt.init(),
@@ -1604,7 +1604,7 @@
                                         de() ? alert(y.errorInfo) : U.info(y.errorInfo, "");
                                         return
                                     }
-                                    let b = $.extend(!0, {}, h.luckysheet_select_save[0]);
+                                    let b = lsDeepCopyObject(h.luckysheet_select_save[0]);
                                     Zt.rangeIsExists(b)[0] || (Zt.modelfocusIndex = 0,
                                         Zt.new(b)),
                                         Zt.init(),
@@ -1763,22 +1763,22 @@
                             , s = $("#luckysheetborderSizepreview").attr("itemvalue");
                         (o == null || o == "") && (o = "#000"),
                             (s == null || s == "") && (s = "1");
-                        let u = $.extend(!0, {}, h.config);
+                        let u = lsDeepCopyObject(h.config);
                         u.borderInfo == null && (u.borderInfo = []);
                         let d = {
                             rangeType: "range",
                             borderType: l,
                             color: o,
                             style: s,
-                            range: $.extend(!0, [], h.luckysheet_select_save)
+                            range: lsDeepCopyArray(h.luckysheet_select_save)
                         };
                         if (u.borderInfo.push(d),
                             h.clearjfundo) {
                             h.jfundo.length = 0;
                             let f = [];
                             f.type = "borderChange",
-                                f.config = $.extend(!0, {}, h.config),
-                                f.curconfig = $.extend(!0, {}, u),
+                                f.config = lsDeepCopyObject(h.config),
+                                f.curconfig = lsDeepCopyObject(u),
                                 f.sheetIndex = h.currentSheetIndex,
                                 h.jfredo.push(f)
                         }
@@ -1975,22 +1975,22 @@
                                         , D = $("#luckysheetborderSizepreview").attr("itemvalue");
                                     (N == null || N == "") && (N = "#000"),
                                         (D == null || D == "") && (D = "1");
-                                    let E = $.extend(!0, {}, h.config);
+                                    let E = lsDeepCopyObject(h.config);
                                     E.borderInfo == null && (E.borderInfo = []);
                                     let P = {
                                         rangeType: "range",
                                         borderType: I,
                                         color: N,
                                         style: D,
-                                        range: $.extend(!0, [], h.luckysheet_select_save)
+                                        range: lsDeepCopyArray(h.luckysheet_select_save)
                                     };
                                     if (E.borderInfo.push(P),
                                         h.clearjfundo) {
                                         h.jfundo.length = 0;
                                         let O = [];
                                         O.type = "borderChange",
-                                            O.config = $.extend(!0, {}, h.config),
-                                            O.curconfig = $.extend(!0, {}, E),
+                                            O.config = lsDeepCopyObject(h.config),
+                                            O.curconfig = lsDeepCopyObject(E),
                                             O.sheetIndex = h.currentSheetIndex,
                                             h.jfredo.push(O)
                                     }
@@ -2681,21 +2681,21 @@
                                         h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && k.row[0] == k.row[1] && k.column[0] == k.column[1] ? b = [{
                                             row: [0, h.flowdata.length - 1],
                                             column: [0, h.flowdata[0].length - 1]
-                                        }] : b = $.extend(!0, [], h.luckysheet_select_save),
+                                        }] : b = lsDeepCopyArray(h.luckysheet_select_save),
                                             v == "locationFormula" ? Xr.apply(b, "locationFormula", "all") : v == "locationConstantDate" ? Xr.apply(b, "locationConstant", "d") : v == "locationConstantNumber" ? Xr.apply(b, "locationConstant", "n") : v == "locationConstantString" ? Xr.apply(b, "locationConstant", "s,g") : v == "locationConstantError" ? Xr.apply(b, "locationConstant", "e") : v == "locationCF" && Xr.apply(b, "locationCF")
                                     } else if (v == "locationStepRow") {
                                         if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1]) {
                                             de() ? alert(o.lessTwoRowTip) : U.info("", o.lessTwoRowTip);
                                             return
                                         }
-                                        let k = $.extend(!0, [], h.luckysheet_select_save);
+                                        let k = lsDeepCopyArray(h.luckysheet_select_save);
                                         Xr.apply(k, "locationStepRow")
                                     } else if (v == "locationStepColumn") {
                                         if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1]) {
                                             de() ? alert(o.lessTwoColumnTip) : U.info("", o.lessTwoColumnTip);
                                             return
                                         }
-                                        let k = $.extend(!0, [], h.luckysheet_select_save);
+                                        let k = lsDeepCopyArray(h.luckysheet_select_save);
                                         Xr.apply(k, "locationStepColumn")
                                     }
                                 })
@@ -3094,12 +3094,12 @@
                                                         z.data = ve.buildGridData(z)
                                                 }
                                                 Wn(F),
-                                                    $e.fileClone = $.extend(!0, [], F),
+                                                    $e.fileClone = lsDeepCopyArray(F),
                                                     $e.administerRuleDialog(),
                                                     $e.init()
                                             })
                                         } else
-                                            $e.fileClone = $.extend(!0, [], F),
+                                            $e.fileClone = lsDeepCopyArray(F),
                                                 $e.administerRuleDialog(),
                                                 $e.init()
                                     }
@@ -3309,7 +3309,7 @@
                                     let A = $(this)
                                         , R = A.attr("itemvalue");
                                     if (h.luckysheet_select_save.length > 0) {
-                                        let I = $.extend(!0, [], h.luckysheet_select_save)
+                                        let I = lsDeepCopyArray(h.luckysheet_select_save)
                                             , F = $e.dataBarList[R].format;
                                         $e.updateItem("dataBar", I, F)
                                     }
@@ -3321,7 +3321,7 @@
                                     let A = $(this)
                                         , R = A.attr("itemvalue");
                                     if (h.luckysheet_select_save.length > 0) {
-                                        let I = $.extend(!0, [], h.luckysheet_select_save)
+                                        let I = lsDeepCopyArray(h.luckysheet_select_save)
                                             , F = $e.colorGradationList[R].format;
                                         $e.updateItem("colorGradation", I, F)
                                     }
@@ -3555,7 +3555,7 @@
                     let f = e[h.luckysheetCellUpdate[0]][h.luckysheetCellUpdate[1]];
                     zd(f, n, t, p.rangeResizeTo)
                 }
-                let s = $.extend(!0, {}, h.config);
+                let s = lsDeepCopyObject(h.config);
                 s.rowlen == null && (s.rowlen = {});
                 for (let d = 0; d < h.luckysheet_select_save.length; d++) {
                     let f = h.luckysheet_select_save[d].row[0]
@@ -3629,7 +3629,7 @@
                     U.info("", Q().pivotTable.errorNotAllowEdit);
                     return
                 }
-                let t = $.extend(!0, {}, h.config);
+                let t = lsDeepCopyObject(h.config);
                 if (t.merge == null && (t.merge = {}),
                     !qr(h.currentSheetIndex))
                     return;
@@ -3652,7 +3652,7 @@
                                     if ("rs" in w.mc)
                                         delete w.mc,
                                             delete t.merge[x + "_" + C],
-                                            v[x + "_" + C] = $.extend(!0, {}, w);
+                                            v[x + "_" + C] = lsDeepCopyObject(w);
                                     else {
                                         let S = JSON.parse(JSON.stringify(v[x + "_" + C]));
                                         delete S.v,
@@ -3701,7 +3701,7 @@
                                         if ("rs" in x.mc)
                                             delete x.mc,
                                                 delete t.merge[C + "_" + S],
-                                                k[C + "_" + S] = $.extend(!0, {}, x);
+                                                k[C + "_" + S] = lsDeepCopyObject(x);
                                         else {
                                             let _ = JSON.parse(JSON.stringify(k[C + "_" + S]));
                                             delete _.v,
@@ -3728,7 +3728,7 @@
                                     for (let w = m; w <= g; w++)
                                         for (let x = y; x <= v; x++) {
                                             let C = e[w][x];
-                                            C != null && (Da(C.ct) || !fe(C.v) || C.f != null) && !b && (k = $.extend(!0, {}, C),
+                                            C != null && (Da(C.ct) || !fe(C.v) || C.f != null) && !b && (k = lsDeepCopyObject(C),
                                                 b = !0),
                                                 e[w][x] = {
                                                     mc: {
@@ -3756,7 +3756,7 @@
                                             , w = !1;
                                         for (let x = m; x <= g; x++) {
                                             let C = e[x][k];
-                                            C != null && (!fe(C.v) || C.f != null) && !w && (b = $.extend(!0, {}, C),
+                                            C != null && (!fe(C.v) || C.f != null) && !w && (b = lsDeepCopyObject(C),
                                                 w = !0),
                                                 e[x][k] = {
                                                     mc: {
@@ -3785,7 +3785,7 @@
                                             , w = !1;
                                         for (let x = y; x <= v; x++) {
                                             let C = e[k][x];
-                                            C != null && (!fe(C.v) || C.f != null) && !w && (b = $.extend(!0, {}, C),
+                                            C != null && (!fe(C.v) || C.f != null) && !w && (b = lsDeepCopyObject(C),
                                                 w = !0),
                                                 e[k][x] = {
                                                     mc: {
@@ -3829,8 +3829,8 @@
                         sheetIndex: h.currentSheetIndex,
                         data: h.flowdata,
                         curData: e,
-                        range: $.extend(!0, [], h.luckysheet_select_save),
-                        config: $.extend(!0, {}, h.config),
+                        range: lsDeepCopyArray(h.luckysheet_select_save),
+                        config: lsDeepCopyObject(h.config),
                         curConfig: t,
                         calc: l.calcChain,
                         curCalc: a,
@@ -4035,7 +4035,7 @@
                 let o = this
                     , s = []
                     , u = null;
-                if (a != null ? u = $.extend(!0, {}, o.getSheetConfig()) : u = $.extend(!0, {}, h.config),
+                if (a != null ? u = lsDeepCopyObject(o.getSheetConfig()) : u = lsDeepCopyObject(h.config),
                     u != null && u.merge != null)
                     for (let d in u.merge) {
                         let f = u.merge[d];

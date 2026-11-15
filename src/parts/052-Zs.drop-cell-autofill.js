@@ -1120,7 +1120,7 @@
                             t == "down" || t == "right" ? u = 1 : (t == "up" || t == "left") && (u = -1);
                             let d = Math.round(n * 1.5);
                             for (let f = 1; f <= d; f++) {
-                                let m = $.extend(!0, {}, e[0])
+                                let m = lsDeepCopyObject(e[0])
                                     , g = (0,
                                         Ae.default)(m.m).add(f, "days").day();
                                 if (g == 0 || g == 6)
@@ -1144,7 +1144,7 @@
                                     Ae.default)(e[1].m).diff((0,
                                         Ae.default)(e[0].m), "months");
                                 for (let d = 1; d <= n; d++) {
-                                    let f = (d - 1) % e.length, m = $.extend(!0, {}, e[f]), g = (0,
+                                    let f = (d - 1) % e.length, m = lsDeepCopyObject(e[f]), g = (0,
                                         Ae.default)(e[e.length - 1]).add(u * d, "months").day(), y;
                                     g == 0 ? y = (0,
                                         Ae.default)(e[e.length - 1]).add(u * d, "months").subtract(2, "days").format("YYYY-MM-DD") : g == 6 ? y = (0,
@@ -1163,7 +1163,7 @@
                                 let d;
                                 for (let f = 1; f <= n; f++) {
                                     let m = (f - 1) % e.length
-                                        , g = $.extend(!0, {}, e[m])
+                                        , g = lsDeepCopyObject(e[m])
                                         , y = Math.ceil(f / e.length);
                                     m == 0 && (d = (0,
                                         Ae.default)(g.m).add(u * y, "months").diff((0,
@@ -1185,7 +1185,7 @@
                                 let d;
                                 for (let f = 1; f <= n; f++) {
                                     let m = (f - 1) % e.length
-                                        , g = $.extend(!0, {}, e[m])
+                                        , g = lsDeepCopyObject(e[m])
                                         , y = Math.ceil(f / e.length);
                                     m == 0 && (d = (0,
                                         Ae.default)(g.m).add(u * y, "days").diff((0,
@@ -1209,7 +1209,7 @@
                                     Ae.default)(e[1].m).diff((0,
                                         Ae.default)(e[0].m), "months");
                                 for (let f = 1; f <= n; f++) {
-                                    let m = (f - 1) % e.length, g = $.extend(!0, {}, e[m]), y = (0,
+                                    let m = (f - 1) % e.length, g = lsDeepCopyObject(e[m]), y = (0,
                                         Ae.default)(e[e.length - 1].m).add(d * f, "months").day(), v;
                                     y == 0 ? v = (0,
                                         Ae.default)(e[e.length - 1].m).add(d * f, "months").subtract(2, "days").format("YYYY-MM-DD") : y == 6 ? v = (0,
@@ -1229,7 +1229,7 @@
                                     let f;
                                     for (let m = 1; m <= n; m++) {
                                         let g = (m - 1) % e.length
-                                            , y = $.extend(!0, {}, e[g])
+                                            , y = lsDeepCopyObject(e[g])
                                             , v = Math.ceil(m / e.length);
                                         g == 0 && (f = (0,
                                             Ae.default)(y.m).add(d * v, "months").diff((0,
@@ -1251,7 +1251,7 @@
                                     let f;
                                     for (let m = 1; m <= n; m++) {
                                         let g = (m - 1) % e.length
-                                            , y = $.extend(!0, {}, e[g])
+                                            , y = lsDeepCopyObject(e[g])
                                             , v = Math.ceil(m / e.length);
                                         g == 0 && (f = (0,
                                             Ae.default)(y.m).add(d * v, "days").diff((0,
@@ -1294,7 +1294,7 @@
                                 let d;
                                 for (let f = 1; f <= n; f++) {
                                     let m = (f - 1) % e.length
-                                        , g = $.extend(!0, {}, e[m])
+                                        , g = lsDeepCopyObject(e[m])
                                         , y = Math.ceil(f / e.length);
                                     m == 0 && (d = (0,
                                         Ae.default)(g.m).add(u * y, "months").diff((0,
@@ -1321,7 +1321,7 @@
                                 let f;
                                 for (let m = 1; m <= n; m++) {
                                     let g = (m - 1) % e.length
-                                        , y = $.extend(!0, {}, e[g])
+                                        , y = lsDeepCopyObject(e[g])
                                         , v = Math.ceil(m / e.length);
                                     g == 0 && (f = (0,
                                         Ae.default)(y.m).add(d * v, "months").diff((0,
@@ -1361,7 +1361,7 @@
                                 let d;
                                 for (let f = 1; f <= n; f++) {
                                     let m = (f - 1) % e.length
-                                        , g = $.extend(!0, {}, e[m])
+                                        , g = lsDeepCopyObject(e[m])
                                         , y = Math.ceil(f / e.length);
                                     m == 0 && (d = (0,
                                         Ae.default)(g.m).add(u * y, "years").diff((0,
@@ -1388,7 +1388,7 @@
                                 let f;
                                 for (let m = 1; m <= n; m++) {
                                     let g = (m - 1) % e.length
-                                        , y = $.extend(!0, {}, e[g])
+                                        , y = lsDeepCopyObject(e[g])
                                         , v = Math.ceil(m / e.length);
                                     g == 0 && (f = (0,
                                         Ae.default)(y.m).add(d * v, "years").diff((0,
@@ -1426,7 +1426,7 @@
                     let t = [];
                     for (let l = 1; l <= n; l++) {
                         let a = (l - 1) % e.length
-                            , o = $.extend(!0, {}, e[a]);
+                            , o = lsDeepCopyObject(e[a]);
                         t.push(o)
                     }
                     return t
@@ -1439,7 +1439,7 @@
                         o.push(Number(e[s].v));
                     if (e.length > 2 && l.isEqualRatio(o))
                         for (let s = 1; s <= n; s++) {
-                            let u = (s - 1) % e.length, d = $.extend(!0, {}, e[u]), f;
+                            let u = (s - 1) % e.length, d = lsDeepCopyObject(e[u]), f;
                             t == "down" || t == "right" ? f = Number(e[e.length - 1].v) * Math.pow(Number(e[1].v) / Number(e[0].v), s) : (t == "up" || t == "left") && (f = Number(e[0].v) / Math.pow(Number(e[1].v) / Number(e[0].v), s)),
                                 d.v = f,
                                 d.m = mt(d.ct.fa, f),
@@ -1448,7 +1448,7 @@
                     else {
                         let s = l.getXArr(e.length);
                         for (let u = 1; u <= n; u++) {
-                            let d = (u - 1) % e.length, f = $.extend(!0, {}, e[d]), m;
+                            let d = (u - 1) % e.length, f = lsDeepCopyObject(e[d]), m;
                             t == "down" || t == "right" ? m = l.forecast(e.length + u, o, s) : (t == "up" || t == "left") && (m = l.forecast(1 - u, o, s)),
                                 f.v = m,
                                 f.m = mt(f.ct.fa, m),
@@ -1463,7 +1463,7 @@
                         , o = /0|([1-9]+[0-9]*)/g;
                     for (let s = 1; s <= n; s++) {
                         let u = (s - 1) % e.length
-                            , d = $.extend(!0, {}, e[u])
+                            , d = lsDeepCopyObject(e[u])
                             , f = e[e.length - 1].m
                             , m = f.match(o)
                             , g = m[m.length - 1]
@@ -1480,7 +1480,7 @@
                     let t = [];
                     for (let l = 1; l <= n; l++) {
                         let a = (l - 1) % e.length
-                            , o = $.extend(!0, {}, e[a]);
+                            , o = lsDeepCopyObject(e[a]);
                         delete o.f,
                             delete o.m,
                             delete o.v,
@@ -1491,7 +1491,7 @@
                 FillWithoutFormat: function (e) {
                     let n = [];
                     for (let t = 0; t < e.length; t++) {
-                        let l = $.extend(!0, {}, e[t]), a;
+                        let l = lsDeepCopyObject(e[t]), a;
                         l.f == null ? a = {
                             m: l.v.toString(),
                             v: l.v
@@ -1508,7 +1508,7 @@
                     let l = [];
                     for (let a = 1; a <= n; a++) {
                         let o = (a - 1) % e.length
-                            , s = $.extend(!0, {}, e[o])
+                            , s = lsDeepCopyObject(e[o])
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "days").format("YYYY-MM-DD"),
@@ -1522,7 +1522,7 @@
                     let l = [];
                     for (let a = 1; a <= n; a++) {
                         let o = (a - 1) % e.length
-                            , s = $.extend(!0, {}, e[o])
+                            , s = lsDeepCopyObject(e[o])
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "months").format("YYYY-MM-DD"),
@@ -1536,7 +1536,7 @@
                     let l = [];
                     for (let a = 1; a <= n; a++) {
                         let o = (a - 1) % e.length
-                            , s = $.extend(!0, {}, e[o])
+                            , s = lsDeepCopyObject(e[o])
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "years").format("YYYY-MM-DD"),
@@ -1550,7 +1550,7 @@
                     let l = this
                         , a = [];
                     for (let o = 1; o <= n; o++) {
-                        let s = (o - 1) % e.length, u = $.extend(!0, {}, e[s]), d;
+                        let s = (o - 1) % e.length, u = lsDeepCopyObject(e[s]), d;
                         e[e.length - 1].m == "\u65E5" ? d = 7 + t * o : d = l.ChineseToNumber(e[e.length - 1].m) + t * o,
                             d < 0 && (d = Math.ceil(Math.abs(d) / 7) * 7 + d);
                         let f = d % 7;
@@ -1570,7 +1570,7 @@
                     let l = this
                         , a = [];
                     for (let o = 1; o <= n; o++) {
-                        let s = (o - 1) % e.length, u = $.extend(!0, {}, e[s]), d;
+                        let s = (o - 1) % e.length, u = lsDeepCopyObject(e[s]), d;
                         if (e[e.length - 1].m == "\u5468\u65E5")
                             d = 7 + t * o;
                         else {
@@ -1596,7 +1596,7 @@
                     let l = this
                         , a = [];
                     for (let o = 1; o <= n; o++) {
-                        let s = (o - 1) % e.length, u = $.extend(!0, {}, e[s]), d;
+                        let s = (o - 1) % e.length, u = lsDeepCopyObject(e[s]), d;
                         if (e[e.length - 1].m == "\u661F\u671F\u65E5")
                             d = 7 + t * o;
                         else {
@@ -1622,7 +1622,7 @@
                     let l = this
                         , a = [];
                     for (let o = 1; o <= n; o++) {
-                        let s = (o - 1) % e.length, u = $.extend(!0, {}, e[s]), d = l.ChineseToNumber(e[e.length - 1].m) + t * o, f;
+                        let s = (o - 1) % e.length, u = lsDeepCopyObject(e[s]), d = l.ChineseToNumber(e[e.length - 1].m) + t * o, f;
                         d <= 0 ? f = "\u96F6" : f = l.NumberToChinese(d),
                             u.v = f,
                             u.m = f.toString(),

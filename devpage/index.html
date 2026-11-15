@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Engine test page</title>
+    <!-- Dev-only page: loads the real workbook (data/sheets/*.json) into either engine build.
+         ?engine=new (default, dist/luckysheet.umd.js) or ?engine=orig (js/luckysheet.umd.0.5.5.js)
+         ?sheets=0,4,5 limits which sheets are loaded (default: all). -->
+    <link href="../lib/luckysheet/css/pluginsCss.css" rel="stylesheet" />
+    <link href="../lib/luckysheet/css/plugins.css" rel="stylesheet" />
+    <link href="../lib/luckysheet/css/luckysheet.css" rel="stylesheet" />
+    <link href="../lib/luckysheet/css/iconfont.css" rel="stylesheet" />
+    <style>
+      html, body { margin: 0; height: 100%; font-family: sans-serif; }
+      #luckysheet { position: absolute; top: 28px; left: 0; right: 0; bottom: 0; }
+      #bar { height: 28px; line-height: 28px; padding: 0 8px; font-size: 12px; background: #222; color: #eee; white-space: nowrap; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">loading…</div>
+    <div id="luckysheet"></div>
+    <script src="../lib/luckysheet/js/jquery-3.7.1.min.js"></script>
+    <script src="../lib/luckysheet/js/plugin.js"></script>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const engine = q.get('engine') || 'new';
+      const src = engine === 'orig' ? '../js/luckysheet.umd.0.5.5.js' : '../dist/luckysheet.umd.js';
+      const bar = document.getElementById('bar');
+      window.__t = { engine, errors: [] };
+      window.addEventListener('error', e => window.__t.errors.push(String(e.message)));
+      window.markConditionalFormatDirty = window.markConditionalFormatDirty || function () {};
+      const s = document.createElement('script');
+      s.src = src + '?t=' + Date.now();
+      s.onload = async () => {
+        const t0 = performance.now();
+        const summary = await (await fetch('../data/sheets/summary.json')).json();
+        const only = q.get('sheets') ? q.get('sheets').split(',').map(Number) : null;
+        const sheets = [];
+        for (let i = 0; i < summary.length; i++) {
+          if (only && !only.includes(i)) continue;
+          bar.textContent = `[${engine}] fetching ${summary[i].name}…`;
+          sheets.push(await (await fetch('../data/sheets/' + summary[i].file)).json());
+        }
+        window.__t.fetchMs = Math.round(performance.now() - t0);
+        const t1 = performance.now();
+        window.__perfDiag = [];
+        luckysheet.create({
+          container: 'luckysheet', lang: 'en', showinfobar: false, data: sheets,
+          hook: {
+            workbookCreateAfter: () => {
+              window.__t.createMs = Math.round(performance.now() - t1);
+              window.__t.ready = true;
+              bar.textContent = `[${engine}] fetch ${window.__t.fetchMs} ms · create ${window.__t.createMs} ms · sheets ${sheets.length}`;
+            },
+          },
+        });
+      };
+      document.body.appendChild(s);
+    </script>
+  </body>
+</html>
