@@ -6,6 +6,28 @@ import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Jt, server } from "./065-Jt.server-sync.js";
 import { typeOf, ht } from "./099-ht.js";
 
+    // (custom) true when the whole formula is a single TEXT(...) call
+    var lsTextFormulaCache = new Map();
+    function lsIsTextFormula(f) {
+        if (typeof f != "string")
+            return !1;
+        let hit = lsTextFormulaCache.get(f);
+        if (hit !== void 0)
+            return hit;
+        hit = !1;
+        let m = /^=\s*TEXT\s*\(/i.exec(f);
+        if (m) {
+            let depth = 1, q = !1, i = m[0].length;
+            for (; i < f.length && depth > 0; i++) {
+                let ch = f[i];
+                ch == '"' ? q = !q : q || (ch == "(" ? depth++ : ch == ")" && depth--)
+            }
+            hit = depth == 0 && f.slice(i).trim() == ""
+        }
+        lsTextFormulaCache.size > 100000 && lsTextFormulaCache.clear();
+        lsTextFormulaCache.set(f, hit);
+        return hit
+    }
     function setCellValue(e, n, t, l) {
         t == null && (t = store.flowdata);
         let a = t[e][n], o;
@@ -35,6 +57,15 @@ import { typeOf, ht } from "./099-ht.js";
                     t: "s"
                 },
                 a.v = s;
+        else if (a.f != null && typeof o == "string" && !isErrorValue(o) && lsIsTextFormula(a.f))
+            // (custom fix) TEXT() produces text. It used to be re-read as a date or number
+            // when it looked like one ("2026-11-15", "1,234.50"), so the cell held a number.
+            a.m = s,
+                a.v = s,
+                (a.ct == null || a.ct.fa !== "@") && (a.ct = {
+                    fa: "General",
+                    t: "g"
+                });
         else if (s.toUpperCase() === "TRUE")
             a.m = "TRUE",
                 a.ct = {

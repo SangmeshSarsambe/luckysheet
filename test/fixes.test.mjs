@@ -162,3 +162,37 @@ test('numbers typed with a thousands separator keep their decimals', () => {
   assert.equal(v('A3'), 1234);
   assert.equal(v('B1'), 3703);
 });
+
+test('number functions accept date text from a nested NOW()/DATE()/TIME()', () => {
+  const v = calc({ C1: '=INT(NOW())=INT(TODAY()+0.5)', C2: '=INT(DATE(2026,11,15))', C3: '=ROUND(DATE(2026,11,15),0)', C4: '=ROUND(TIME(12,0,0)*24,2)', C5: '=INT("abc")' });
+  assert.equal(v('C1'), true);
+  assert.equal(v('C2'), 46341);
+  assert.equal(v('C3'), 46341);
+  assert.equal(v('C4'), 12);
+  assert.equal(v('C5'), '#VALUE!');
+});
+test('TODAY() plus or minus whole days is stored as a date', () => {
+  setWorkbook(eng, [{ name: 'S', cells: { A1: '=TODAY()', A2: '=TODAY()+7', A3: '=TODAY()-1', A4: '=A2-A1', A5: '=TODAY()*1' } }]);
+  fullRecalc(eng);
+  const cell = a => eng.I.h.luckysheetfile[0].data[+a.slice(1) - 1][0];
+  for (const a of ['A1', 'A2', 'A3']) { assert.equal(cell(a).ct.t, 'd', a + ' is a date cell'); assert.match(cell(a).m, /^\d{4}-\d{2}-\d{2}$/); assert.equal(typeof cell(a).v, 'number'); }
+  assert.equal(cell('A2').v - cell('A1').v, 7);
+  assert.equal(cell('A4').v, 7);
+  assert.equal(cell('A5').ct.t, 'n');   // an ordinary calculation stays a number
+});
+test('TEXT() results stay text even when they look like a date or number', () => {
+  const v = calc({
+    A1: 46341, A2: 1234.5,
+    B1: '=TEXT(A1,"yyyy-mm-dd")', B2: '=TEXT(A2,"#,##0.00")', B3: '=TEXT(A1,"mmm-yy")', B4: '=TEXT(A2,"0")',
+    C1: '=B1&"!"', C2: '=LEN(B1)', C3: '=LEN(B2)', C4: '=TEXT(A1,"yyyy")+1', C5: '=TEXT(A1,"yyyy-mm-dd")&"x"',
+  });
+  assert.equal(v('B1'), '2026-11-15');
+  assert.equal(v('B2'), '1,234.50');
+  assert.equal(v('B3'), 'Nov-26');
+  assert.equal(v('B4'), '1235');
+  assert.equal(v('C1'), '2026-11-15!');
+  assert.equal(v('C2'), 10);
+  assert.equal(v('C3'), 8);
+  assert.equal(v('C4'), 2027);            // a formula that is more than one TEXT() call is typed as before
+  assert.equal(v('C5'), '2026-11-15x');
+});

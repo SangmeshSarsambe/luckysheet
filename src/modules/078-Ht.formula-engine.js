@@ -4750,10 +4750,10 @@ parseDateToSerial: function (input) {
                     }
                 }
 
-                // (custom) A cell that is just =TODAY() should show a date, like =NOW() does, not
+                // (custom) A cell that is just =TODAY() (or TODAY() plus/minus whole days) should show a date, like =NOW() does, not
                 // the date's serial number. Hand the result on as date text; writing it to the
                 // cell stores the same number with a date format.
-                if (typeof m === "number" && m === Math.floor(m) && m > 0 && m < 2958466 && /^=\s*TODAY\(\s*\)\s*$/i.test(e)) {
+                if (typeof m === "number" && m === Math.floor(m) && m > 0 && m < 2958466 && /^=\s*TODAY\(\s*\)\s*(?:[+-]\s*\d+\s*)?$/i.test(e)) {
                     const _d = new Date(Date.UTC(1899, 11, 30) + m * 86400000);
                     m = _d.getUTCFullYear() + "-" + String(_d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(_d.getUTCDate()).padStart(2, "0");
                 }

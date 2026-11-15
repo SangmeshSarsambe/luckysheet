@@ -762,8 +762,18 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
     // no time-zone shift). Anything else is returned unchanged.
     function lsDateTextToSerial(text) {
         let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/.exec(text);
-        if (!m)
-            return text;
+        if (!m) {
+            // time only: "13:45", "1:45:00 pm" -> fraction of a day
+            let tm = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(text);
+            if (!tm)
+                return text;
+            let hh = +tm[1], ap = (tm[4] || "").toLowerCase();
+            ap == "pm" && hh < 12 && (hh += 12);
+            ap == "am" && hh == 12 && (hh = 0);
+            if (hh > 23 || +tm[2] > 59 || +(tm[3] || 0) > 59)
+                return text;
+            return (hh * 3600 + +tm[2] * 60 + +(tm[3] || 0)) / 86400
+        }
         let mo = +m[2], d = +m[3], h = +(m[4] || 0), mi = +(m[5] || 0), s = +(m[6] || 0);
         if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59)
             return text;
@@ -1100,4 +1110,4 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
     }
     );
 
-export { offsetCheck, Li, getSpecialReference, parseData, indirectCheckReturn, preciseCalc, compareWith, getCellData, getValues, getArrayData, indirectCheck };
+export { lsDateTextToSerial, offsetCheck, Li, getSpecialReference, parseData, indirectCheckReturn, preciseCalc, compareWith, getCellData, getValues, getArrayData, indirectCheck };
