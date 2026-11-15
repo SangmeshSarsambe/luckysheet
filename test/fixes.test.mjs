@@ -91,3 +91,26 @@ test('sheet names with operators keep their cross-sheet dependencies', () => {
   assert.equal(v('A1'), 14);
   assert.equal(v('A2'), 101);
 });
+
+test('whole-column reference sees rows added after it was first read', () => {
+  const files = setWorkbook(eng, [{ name: 'S', rows: 10, cols: 4, cells: { A1: 1, A2: 2, A3: 3, B1: '=SUM(A:A)' } }]);
+  fullRecalc(eng);
+  assert.equal(cellValue(eng, 0, 'B1'), 6);
+  for (let i = 0; i < 10; i++) files[0].data.push(new Array(4).fill(null)); // sheet grows to 20 rows
+  eng.I.p._dependencyInvalidate('rows-added');                               // what the row-insert path calls
+  editValue(eng, 0, 14, 0, 100);
+  assert.equal(cellValue(eng, 0, 'B1'), 106);
+});
+test('a sheet name that ends with the current sheet name is not cut', () => {
+  setWorkbook(eng, [{ name: 'Data', cells: { A1: '=MyData!A1*2', A2: '=Data!B1+MyData!A1', B1: 5 } }, { name: 'MyData', cells: { A1: 21 } }]);
+  fullRecalc(eng);
+  assert.equal(cellValue(eng, 0, 'A1'), 42);
+  assert.equal(cellValue(eng, 0, 'A2'), 26);
+});
+test('% and $ inside text are left alone', () => {
+  const v = calc({ A1: '50%', B1: '=IF(A1="50%","yes","no")', B2: '=LEN("$5")', B3: '=50%+$A$4', A4: 1, B4: '="a$b"&"10%"' });
+  assert.equal(v('B1'), 'yes');
+  assert.equal(v('B2'), 2);
+  assert.equal(v('B3'), 1.5);
+  assert.equal(v('B4'), 'a$b10%');
+});

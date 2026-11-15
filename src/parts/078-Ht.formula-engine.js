@@ -1148,6 +1148,13 @@ parseDateToSerial: function (input) {
                     }
                 }
                 const cell = h.flowdata?.[e]?.[n];
+                // (custom fix) remember the formula so every "edit cancelled" exit below can
+                // put it back; the typed formula is written into the live cell right here.
+                const _hadF = !!cell && Object.prototype.hasOwnProperty.call(cell, "f"), _prevF = cell ? cell.f : void 0;
+                const _restoreF = () => {
+                    if (!cell) return;
+                    if (_hadF) cell.f = _prevF; else delete cell.f;
+                };
                 if (cell) {
                     const isFormula = typeof s === "string" && s.startsWith("=");
                     cell.f = (isFormula && cell.f !== s) ? s : cell.f;
@@ -1181,12 +1188,14 @@ parseDateToSerial: function (input) {
                         }])),
                     t = t || o.text(),
                     !Je.createHookFunction("cellUpdateBefore", e, n, t, l)) {
+                    _restoreF();
                     a.cancelNormalSelected();
                     return
                 }
                 if (!g) {
                     if (fe(t) && !m) {
                         if (d == null || fe(d.v) && d.spl == null && d.f == null) {
+                            _restoreF();
                             a.cancelNormalSelected();
                             return
                         }
@@ -1196,6 +1205,7 @@ parseDateToSerial: function (input) {
                         //    return
                         //} else 
                         if (t == d) {
+                            _restoreF();
                             a.cancelNormalSelected();
                             return
                         }
@@ -2789,7 +2799,7 @@ parseDateToSerial: function (input) {
                         o == null && (o = []),
                         n = n.concat(a);
                     for (let s = 0; s < o.length; s++) {
-                        let u = o[0];
+                        let u = o[s];
                         n.push({
                             r: u.r,
                             c: u.c,
@@ -5035,7 +5045,9 @@ parseDateToSerial: function (input) {
 
                     // Optional workbook part [Book.xlsx], then quoted or unquoted sheet name, then !
                     // e.g., [Book.xlsx]'My Sheet'! or 'My Sheet'! or MySheet!
-                    const pattern = new RegExp(String.raw`(?:(?:\[[^\]]+\])\s*)?(?:${quoted}|${unquoted})!`, 'g');
+                    // (custom fix) the name must start a reference: on a sheet called "Data",
+                    // "MyData!A1" must not lose its "Data!" tail.
+                    const pattern = new RegExp(String.raw`(^|[^\p{L}\p{N}_.'])(?:(?:\[[^\]]+\])\s*)?(?:${quoted}|${unquoted})!`, 'gu');
                     sheetRefRegexCache.set(name, pattern);
                     return pattern;
                 }
@@ -5051,7 +5063,7 @@ parseDateToSerial: function (input) {
                 // -------------------------
                 if (n >= 0 && typeof e === "string" && e.charAt(0) === "=") {
                     // % to /100 (e.g., 5% -> (5/100))
-                    e = e.replace(/(\d+(\.\d+)?)%/g, "($1/100)");
+                    e = s._outsideStrings(e, x => x.replace(/(\d+(\.\d+)?)%/g, "($1/100)"));
 
                     // Calc chain update (unchanged)
                     if ((sheetIndex == l || (!l && l !== 0))) {
@@ -5067,7 +5079,7 @@ parseDateToSerial: function (input) {
                         // Remove self sheet qualifier e.g., 'Sheet1'!A1  -> A1 (perf: cached regex)
                         if (e.indexOf(sheetName) > -1) {
                             const pattern = getSheetRefPattern(sheetName);
-                            e = e.replace(pattern, '');
+                            e = e.replace(pattern, '$1');
                         }
                     }
                 }
@@ -5081,7 +5093,7 @@ parseDateToSerial: function (input) {
                 // -------------------------
                 // Parse formula to JS (with cache)
                 // -------------------------
-                let ef = e.replace(/\$/g, "");
+                let ef = s._outsideStrings(e, x => x.replace(/\$/g, ""));
                 let f = $.trim(s.functionParserExe(ef));
                 // Normalize function HTML index for UI (unchanged)
                 if (f.substr(0, 20) === "luckysheet_function." ||
@@ -5355,6 +5367,13 @@ parseDateToSerial: function (input) {
             // Compiled formulas are pure functions of their generated source text, so they
             // stay valid across edits. Only bound the cache size.
             p._COMPILED_CACHE_MAX = 50000,
+            // Applies fn to the parts of a formula that are not inside "string literals".
+            p._outsideStrings = function (text, fn) {
+                if (text.indexOf('"') < 0) return fn(text);
+                const parts = text.split(/("(?:[^"]|"")*")/);
+                for (let i = 0; i < parts.length; i += 2) parts[i] = fn(parts[i]);
+                return parts.join('');
+            },
             p._compiledCacheTrim = function () {
                 const c = window.__compiledFormulaCache;
                 c && c.size > this._COMPILED_CACHE_MAX && c.clear();
@@ -6016,7 +6035,15 @@ parseDateToSerial: function (input) {
                     this._dependencyInvalidate('chain-edit-failed');
                 }
             },
+            // getcellrange caches "range text -> rectangle" (including how many rows a
+            // whole-column reference covers). (custom fix) It was never cleared, so after
+            // rows/columns were inserted or deleted, or a sheet was renamed, formulas kept
+            // reading the old rectangle.
+            p._rangeTextCacheClear = function () {
+                this.cellTextToIndexList = {};
+            },
             p._dependencyInvalidate = function (reason) {
+                this._rangeTextCacheClear();
                 const idx = this._dependencyEnsureState();
                 idx.valid = false;
                 idx.invalidReason = reason || 'invalidate';

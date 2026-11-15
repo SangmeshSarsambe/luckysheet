@@ -6311,7 +6311,7 @@
                     if (H(t)) return t;
                     if (t.toString().replace(/\s/g, "") == "") return p.error.na;
 
-                    var l = arguments[1], a = [], _fast = null;
+                    var l = arguments[1], a = [], _fast = null, _sortedAlready = !1;
 
                     // Build dyadic array (unchanged)
                     if (L(l) == "array") {
@@ -6399,7 +6399,10 @@
 
                     if (_fast) {
                         if (d) {
-                            a = M.getCellDataDyadicArr(l, "text").slice(0, _fast.lastUsed + 1);
+                            // (custom) sort the table once per pass instead of once per call
+                            _fast.sorted || (_fast.sorted = Br(M.getCellDataDyadicArr(l, "text").slice(0, _fast.lastUsed + 1), 0, !0));
+                            a = _fast.sorted;
+                            _sortedAlready = !0;
                         } else {
                             var _row = _fast.map.get(t.toString());
                             if (_row === undefined) return p.error.na;
@@ -6410,7 +6413,7 @@
                     }
 
                     if (d) {
-                        a = Br(a, 0, !0);
+                        _sortedAlready || (a = Br(a, 0, !0));
                         for (var f = 0; f < a.length; f++) {
                             var m = a[f][0], g;
 

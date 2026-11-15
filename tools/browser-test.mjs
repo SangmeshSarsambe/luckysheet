@@ -75,7 +75,10 @@ await step('activate Actuals', `luckysheet.setSheetActive(${order('Actuals')}); 
 await step('Actuals: edit input', `const p = window.__pickInput(100, 5); window.__p2 = p; luckysheet.setCellValue(p[0], p[1], p[2] + 1); return p`);
 await step('Actuals: set range values', 'const p = window.__p2; luckysheet.setRangeValue([[1, 2, 3], [4, 5, 6]], { range: { row: [p[0] + 1, p[0] + 2], column: [p[1], p[1] + 2] } }); return 1');
 await step('Actuals: undo', 'luckysheet.undo(); return 1');
-await step('Actuals: insert row + undo', 'luckysheet.insertRow(300); luckysheet.undo(); return luckysheet.flowdata().length');
+await step('Actuals: insert row', 'luckysheet.insertRow(300); return luckysheet.flowdata().length');
+await step('Actuals: undo insert row', 'luckysheet.undo(); return luckysheet.flowdata().length');
+await step('Actuals: delete row', 'luckysheet.deleteRow(310, 310); return luckysheet.flowdata().length');
+await step('Actuals: edit after delete', 'const p = window.__pickInput(100, 5); luckysheet.setCellValue(p[0], p[1], p[2] + 3); return p');
 await step('activate Weekly Summary', `luckysheet.setSheetActive(${order('Weekly Summary')}); return luckysheet.getSheet().name`);
 await step('activate Over Under', `luckysheet.setSheetActive(${order('Over Under')}); return luckysheet.getSheet().name`);
 

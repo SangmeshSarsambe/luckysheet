@@ -252,6 +252,7 @@
     function Yl(e, n, t, l, a, o, s, u, d = !0) {
         let f = {}
             , m = !1;
+        p._rangeTextCacheClear && p._rangeTextCacheClear();
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-resize-shift");
         window.luckysheet_dependentsheets_cache = null;
         if (clearTimeout(Rr),
@@ -376,6 +377,7 @@
             ne.historyParam(h.flowdata, h.currentSheetIndex, n[l])
     }
     function Bn(e, n, t, l, a, o, s, u, d, f, m) {
+        p._rangeTextCacheClear && p._rangeTextCacheClear();
         let g = h.luckysheetfile[K(h.currentSheetIndex)];
         p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-insert-delete");
         window.luckysheet_dependentsheets_cache = null;
@@ -514,6 +516,10 @@
                     , _ = C.c
                     , T = C.index
                     , A = zl(S, _, T, e);
+                // (custom fix) stale calcChain entries (no formula at that cell) used to
+                // crash undo here: execfunction(undefined)
+                if (typeof A != "string" || e[S] == null || e[S][_] == null)
+                    continue;
                 window.luckysheet_getcelldata_cache = null;
                 window.__VLOOKUP_CACHE = {};
                 window.__XLOOKUP_CACHE = {};

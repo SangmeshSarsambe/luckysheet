@@ -750,6 +750,15 @@
         // and it returns exactly e + t. Skips two toString/split calls per addition.
         if (n == "+" && typeof e == "number" && typeof t == "number" && Number.isSafeInteger(e) && Number.isSafeInteger(t))
             return e + t + 0;
+        if (n == "+" && typeof e == "number" && typeof t == "number" && e === e && t === t && e !== 1 / 0 && e !== -1 / 0 && t !== 1 / 0 && t !== -1 / 0) {
+            // factor = 10^(most decimals of the two), result = (round(f*e) + round(f*t)) / f
+            let _s = e.toString(), _i = _s.indexOf("."), _f = _i < 0 ? 1 : Math.pow(10, _s.length - _i - 1);
+            _s = t.toString();
+            _i = _s.indexOf(".");
+            let _g = _i < 0 ? 1 : Math.pow(10, _s.length - _i - 1);
+            _g > _f && (_f = _g);
+            return (0 + Math.round(_f * (e === 0 ? 0 : e)) + Math.round(_f * t)) / _f
+        }
         let l;
         return n == "+" ? l = (0,
             Pi.default)(e).add(t).value() : n == "-" ? l = (0,
@@ -793,7 +802,7 @@
                 let f = la(s, {
                     row: [u, u],
                     column: [d, d]
-                })[0][0];
+                }, s == null ? null : o)[0][0];
                 if (p.execFunctionGlobalData != null) {
                     let v = p.execFunctionGlobalData[u + "_" + d + "_" + o];
                     v != null && (f = v)
@@ -854,7 +863,7 @@
             let f = la(s, {
                 row: u,
                 column: d
-            });
+            }, s == null ? null : o);
             if (p.execFunctionGlobalData != null) {
                 // (custom) overlay pending results. When there are fewer pending results than
                 // cells in the range, walk the pending results instead of probing every cell.

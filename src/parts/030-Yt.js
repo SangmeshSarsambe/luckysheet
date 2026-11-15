@@ -36,10 +36,13 @@
         }
         return a
     }
-    function la(e, n) {
+    function la(e, n, sheetIndex) {
         if (n == null || n.row == null || n.row.length == 0)
             return [];
-        let t = xi(h.luckysheetfile[K(h.currentSheetIndex)].dynamicArray)
+        // (custom fix) when the caller says which sheet `e` belongs to, overlay that
+        // sheet's spilled values, not the ones of whatever sheet is on screen.
+        let _sp = sheetIndex != null ? K(sheetIndex) : null
+            , t = xi(h.luckysheetfile[_sp != null ? _sp : K(h.currentSheetIndex)].dynamicArray)
             , l = [];
         if (e == null)
             return l;
