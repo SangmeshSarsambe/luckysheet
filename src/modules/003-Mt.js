@@ -1,16 +1,16 @@
-import { Ie } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
 
-    function fe(e) {
+    function isRealNull(e) {
         return e == null || e.toString().replace(/\s/g, "") == ""
     }
-    function B(e) {
+    function isRealNumber(e) {
         if (typeof e == "number")
             return e === e; // (custom) same result as the checks below for a number
         return !(e == null || e.toString().replace(/\s/g, "") === "" || typeof e == "boolean" || isNaN(e))
     }
-    function H(e) {
+    function isErrorValue(e) {
         // Fast reject (custom): every error literal starts with "#"; primitives that are
         // not such strings can never loosely equal one. Objects/arrays take the full loop.
         if (e == null) return !1;
@@ -18,8 +18,8 @@ import { Ze, h } from "./002-Ze.store.js";
         if (_te === "number" || _te === "boolean") return !1;
         if (_te === "string" && e.charCodeAt(0) !== 35) return !1;
         let n = !1;
-        for (let t in Me)
-            if (e == Me[t]) {
+        for (let t in errorCodes)
+            if (e == errorCodes[t]) {
                 n = !0;
                 break
             }
@@ -29,14 +29,14 @@ import { Ze, h } from "./002-Ze.store.js";
         return !!/[\u4E00-\u9FA5]|[\uFE30-\uFFA0]/gi.exec(e)
     }
     function de() {
-        return !!me.editMode
+        return !!settings.editMode
     }
     function Fl() {
-        return !!h.allowEdit
+        return !!store.allowEdit
     }
     function Dt(e, n, t, l, a) {
         let o = !1;
-        for (let s in h.config.merge) {
+        for (let s in store.config.merge) {
             let u = e.merge[s];
             if (n < u.r) {
                 if (t >= u.r && t < u.r + u.rs - 1) {
@@ -171,10 +171,10 @@ import { Ze, h } from "./002-Ze.store.js";
     function ls(e) {
         return Math.ceil(e.charCodeAt().toString(2).length / 8)
     }
-    var Me, Mt = Ie(() => {
+    var errorCodes, Mt = lazyInit(() => {
         Sl();
         Ze();
-        Me = {
+        errorCodes = {
             v: "#VALUE!",
             n: "#NAME?",
             na: "#N/A",
@@ -187,4 +187,4 @@ import { Ze, h } from "./002-Ze.store.js";
     }
     );
 
-export { B, Cn, Dt, Fl, H, Me, Mt, de, fe, ls, recogniseFormat };
+export { isRealNumber, Cn, Dt, Fl, isErrorValue, errorCodes, Mt, de, isRealNull, ls, recogniseFormat };

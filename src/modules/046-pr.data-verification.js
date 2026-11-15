@@ -1,18 +1,18 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Et, K, bt } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Et, sheetPosition, rangeToAddress } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { Oe, Yt } from "./030-Yt.js";
 import { Pt, sl, zr } from "./036-zr.js";
-import { At, fr } from "./039-fr.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { setCellValue, fr } from "./039-fr.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Lt, Xt } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { ht, xe } from "./099-ht.js";
@@ -30,7 +30,7 @@ import { ht, xe } from "./099-ht.js";
         } else
             return !1
     }
-    var ep, Xe, pr = Ie(() => {
+    var ep, dataVerificationCtrl, pr = lazyInit(() => {
         ht();
         Ht();
         Mt();
@@ -110,7 +110,7 @@ import { ht, xe } from "./099-ht.js";
             },
             createDialog: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.dataVerification
                     , l = n.toolbar
                     , a = n.button;
@@ -279,7 +279,7 @@ import { ht, xe } from "./099-ht.js";
             },
             init: function () {
                 let e = this
-                    , n = Q().dataVerification;
+                    , n = getLocale().dataVerification;
                 $(document).off("click.dropdownBtn").on("click.dropdownBtn", "#luckysheet-dataVerification-dropdown-btn", function (t) {
                     e.dropdownListShow(),
                         t.stopPropagation()
@@ -291,11 +291,11 @@ import { ht, xe } from "./099-ht.js";
                             a = $.map($("#luckysheet-dataVerification-dropdown-List").children().filter(".checked"), function (d) {
                                 return d.innerText
                             }).join(",")) : $("#luckysheet-dataVerification-dropdown-List").hide();
-                        let o = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                        let o = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                             , s = o.row_focus
                             , u = o.column_focus;
                         $("#luckysheet-rich-text-editor").text(a),
-                            p.updatecell(s, u),
+                            formula.updatecell(s, u),
                             t.stopPropagation()
                     }),
                     $(document).off("click.dvRange").on("click.dvRange", "#data-verification-range .fa-table", function (t) {
@@ -305,18 +305,18 @@ import { ht, xe } from "./099-ht.js";
                         e.rangeDialog(l, a),
                             e.selectRange = [];
                         let o = e.getRangeByTxt(a);
-                        if (p.rangetosheet = h.currentSheetIndex,
-                            o[0].sheetIndex != h.currentSheetIndex && ve.changeSheetExec(o[0].sheetIndex),
+                        if (formula.rangetosheet = store.currentSheetIndex,
+                            o[0].sheetIndex != store.currentSheetIndex && sheetManage.changeSheetExec(o[0].sheetIndex),
                             o.length > 0)
                             for (let s = 0; s < o.length; s++) {
                                 let u = o[s].row[0]
                                     , d = o[s].row[1]
                                     , f = o[s].column[0]
                                     , m = o[s].column[1]
-                                    , g = h.visibledatarow[d]
-                                    , y = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
-                                    , v = h.visibledatacolumn[m]
-                                    , k = f - 1 == -1 ? 0 : h.visibledatacolumn[f - 1];
+                                    , g = store.visibledatarow[d]
+                                    , y = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
+                                    , v = store.visibledatacolumn[m]
+                                    , k = f - 1 == -1 ? 0 : store.visibledatacolumn[f - 1];
                                 e.selectRange.push({
                                     left: k,
                                     width: v - k - 1,
@@ -341,18 +341,18 @@ import { ht, xe } from "./099-ht.js";
                         e.rangeDialog(l, a),
                             e.selectRange = [];
                         let o = e.getRangeByTxt(a);
-                        if (p.rangetosheet = h.currentSheetIndex,
-                            o[0].sheetIndex != h.currentSheetIndex && ve.changeSheetExec(o[0].sheetIndex),
+                        if (formula.rangetosheet = store.currentSheetIndex,
+                            o[0].sheetIndex != store.currentSheetIndex && sheetManage.changeSheetExec(o[0].sheetIndex),
                             o.length > 0)
                             for (let s = 0; s < o.length; s++) {
                                 let u = o[s].row[0]
                                     , d = o[s].row[1]
                                     , f = o[s].column[0]
                                     , m = o[s].column[1]
-                                    , g = h.visibledatarow[d]
-                                    , y = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
-                                    , v = h.visibledatacolumn[m]
-                                    , k = f - 1 == -1 ? 0 : h.visibledatacolumn[f - 1];
+                                    , g = store.visibledatarow[d]
+                                    , y = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
+                                    , v = store.visibledatacolumn[m]
+                                    , k = f - 1 == -1 ? 0 : store.visibledatacolumn[f - 1];
                                 e.selectRange.push({
                                     left: k,
                                     width: v - k - 1,
@@ -374,31 +374,31 @@ import { ht, xe } from "./099-ht.js";
                         let l = $(this).attr("data-source")
                             , a = $(this).parents("#luckysheet-dataVerificationRange-dialog").find("input").val();
                         if (e.getRangeByTxt(a).length > 1) {
-                            U.info('<i class="fa fa-exclamation-triangle"></i>', "\u4E0D\u80FD\u5BF9\u591A\u91CD\u9009\u62E9\u533A\u57DF\u6267\u884C\u6B64\u64CD\u4F5C\uFF0C\u8BF7\u9009\u62E9\u5355\u4E2A\u533A\u57DF\uFF0C\u7136\u540E\u518D\u8BD5");
+                            tooltip.info('<i class="fa fa-exclamation-triangle"></i>', "\u4E0D\u80FD\u5BF9\u591A\u91CD\u9009\u62E9\u533A\u57DF\u6267\u884C\u6B64\u64CD\u4F5C\uFF0C\u8BF7\u9009\u62E9\u5355\u4E2A\u533A\u57DF\uFF0C\u7136\u540E\u518D\u8BD5");
                             return
                         }
                         l == "0" ? $("#luckysheet-dataVerification-dialog #data-verification-range input").val(a) : l == "1" && $("#luckysheet-dataVerification-dialog .show-box-item-dropdown .range input").val(a),
                             $("#luckysheet-dataVerificationRange-dialog").hide(),
                             $("#luckysheet-modal-dialog-mask").show(),
                             $("#luckysheet-dataVerification-dialog").show(),
-                            p.rangetosheet != null && p.rangetosheet != h.currentSheetIndex && (ve.changeSheetExec(p.rangetosheet),
-                                p.rangetosheet = null),
+                            formula.rangetosheet != null && formula.rangetosheet != store.currentSheetIndex && (sheetManage.changeSheetExec(formula.rangetosheet),
+                                formula.rangetosheet = null),
                             Lt([])
                     }),
                     $(document).off("click.dvRangeClose").on("click.dvRangeClose", "#luckysheet-dataVerificationRange-dialog-close", function (t) {
                         $("#luckysheet-dataVerificationRange-dialog").hide(),
                             $("#luckysheet-modal-dialog-mask").show(),
                             $("#luckysheet-dataVerification-dialog").show(),
-                            p.rangetosheet != null && p.rangetosheet != h.currentSheetIndex && (ve.changeSheetExec(p.rangetosheet),
-                                p.rangetosheet = null),
+                            formula.rangetosheet != null && formula.rangetosheet != store.currentSheetIndex && (sheetManage.changeSheetExec(formula.rangetosheet),
+                                formula.rangetosheet = null),
                             Lt([])
                     }),
                     $(document).on("click", "#luckysheet-dataVerificationRange-dialog .luckysheet-modal-dialog-title-close", function (t) {
                         $("#luckysheet-dataVerificationRange-dialog").hide(),
                             $("#luckysheet-modal-dialog-mask").show(),
                             $("#luckysheet-dataVerification-dialog").show(),
-                            p.rangetosheet != null && p.rangetosheet != h.currentSheetIndex && (ve.changeSheetExec(p.rangetosheet),
-                                p.rangetosheet = null),
+                            formula.rangetosheet != null && formula.rangetosheet != store.currentSheetIndex && (sheetManage.changeSheetExec(formula.rangetosheet),
+                                formula.rangetosheet = null),
                             Lt([])
                     }),
                     $(document).off("change.typeSelect").on("change.typeSelect", "#data-verification-type-select", function (t) {
@@ -495,14 +495,14 @@ import { ht, xe } from "./099-ht.js";
                         let l = $("#luckysheet-dataVerification-dialog #data-verification-range input").val().trim()
                             , a = e.getRangeByTxt(l);
                         if (a.length == 0) {
-                            U.info('<i class="fa fa-exclamation-triangle"></i>', n.selectCellRange2);
+                            tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.selectCellRange2);
                             return
                         }
                         let o = a[a.length - 1].row[0]
                             , s = a[a.length - 1].row[1]
                             , u = a[a.length - 1].column[0]
                             , d = a[a.length - 1].column[1]
-                            , f = we.deepCopyFlowData(h.flowdata);
+                            , f = editor.deepCopyFlowData(store.flowdata);
                         o < 0 && (o = 0),
                             s > f.length - 1 && (s = f.length - 1),
                             u < 0 && (u = 0),
@@ -514,7 +514,7 @@ import { ht, xe } from "./099-ht.js";
                         if (m == "dropdown") {
                             if (y = $("#luckysheet-dataVerification-dialog .show-box-item-dropdown .data-verification-value1").val().trim(),
                                 y.length == 0) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo1);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo1);
                                 return
                             }
                             g = $("#luckysheet-dataVerification-dialog #data-verification-multi").is(":checked")
@@ -522,24 +522,24 @@ import { ht, xe } from "./099-ht.js";
                             if (y = $("#luckysheet-dataVerification-dialog .show-box-item-checkbox .data-verification-value1").val().trim(),
                                 v = $("#luckysheet-dataVerification-dialog .show-box-item-checkbox .data-verification-value2").val().trim(),
                                 y.length == 0 || v.length == 0) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo2);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo2);
                                 return
                             }
                         } else if (m == "number" || m == "number_integer" || m == "number_decimal") {
                             if (g = $("#luckysheet-dataVerification-dialog #data-verification-number-select").val(),
                                 y = $("#luckysheet-dataVerification-dialog .show-box-item-number .input:visible .data-verification-value1").val().trim(),
-                                !B(y)) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
+                                !isRealNumber(y)) {
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
                                 return
                             }
                             if (g == "bw" || g == "nb") {
                                 if (v = $("#luckysheet-dataVerification-dialog .show-box-item-number .input:visible .data-verification-value2").val().trim(),
-                                    !B(v)) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
+                                    !isRealNumber(v)) {
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
                                     return
                                 }
                                 if (Number(v) < Number(y)) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo4);
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo4);
                                     return
                                 }
                             }
@@ -547,32 +547,32 @@ import { ht, xe } from "./099-ht.js";
                             if (g = $("#luckysheet-dataVerification-dialog #data-verification-text-select").val(),
                                 y = $("#luckysheet-dataVerification-dialog .show-box-item-text .data-verification-value1").val().trim(),
                                 y.length == 0) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo5);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo5);
                                 return
                             }
                         } else if (m == "text_length") {
                             if (g = $("#luckysheet-dataVerification-dialog #data-verification-textLength-select").val(),
                                 y = $("#luckysheet-dataVerification-dialog .show-box-item-textLength .input:visible .data-verification-value1").val().trim(),
-                                !B(y)) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
+                                !isRealNumber(y)) {
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
                                 return
                             }
                             if (!Number.isInteger(Number(y)) || Number(y) < 0) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.textlengthInteger);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.textlengthInteger);
                                 return
                             }
                             if (g == "bw" || g == "nb") {
                                 if (v = $("#luckysheet-dataVerification-dialog .show-box-item-textLength .input:visible .data-verification-value2").val().trim(),
-                                    !B(v)) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
+                                    !isRealNumber(v)) {
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo3);
                                     return
                                 }
                                 if (!Number.isInteger(Number(v)) || Number(v) < 0) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.textlengthInteger);
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.textlengthInteger);
                                     return
                                 }
                                 if (Number(v) < Number(y)) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo4);
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo4);
                                     return
                                 }
                             }
@@ -580,17 +580,17 @@ import { ht, xe } from "./099-ht.js";
                             if (g = $("#luckysheet-dataVerification-dialog #data-verification-date-select").val(),
                                 y = $("#luckysheet-dataVerification-dialog .show-box-item-date .input:visible .data-verification-value1").val().trim(),
                                 !Pt(y)) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo6);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo6);
                                 return
                             }
                             if (g == "bw" || g == "nb") {
                                 if (v = $("#luckysheet-dataVerification-dialog .show-box-item-date .input:visible .data-verification-value2").val().trim(),
                                     !Pt(v)) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo6);
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo6);
                                     return
                                 }
                                 if (sl(y, v) > 0) {
-                                    U.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo7);
+                                    tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.tooltipInfo7);
                                     return
                                 }
                             }
@@ -617,8 +617,8 @@ import { ht, xe } from "./099-ht.js";
                         for (let T = o; T <= s; T++)
                             for (let A = u; A <= d; A++)
                                 _[T + "_" + A] = C,
-                                    m == "checkbox" && At(T, A, f, C.value2);
-                        m == "checkbox" ? e.refOfCheckbox(S, _, h.currentSheetIndex, f, a[a.length - 1]) : e.ref(S, _, h.currentSheetIndex),
+                                    m == "checkbox" && setCellValue(T, A, f, C.value2);
+                        m == "checkbox" ? e.refOfCheckbox(S, _, store.currentSheetIndex, f, a[a.length - 1]) : e.ref(S, _, store.currentSheetIndex),
                             $("#luckysheet-modal-dialog-mask").hide(),
                             $("#luckysheet-dataVerification-dialog").hide()
                     }),
@@ -626,7 +626,7 @@ import { ht, xe } from "./099-ht.js";
                         let l = $("#luckysheet-dataVerification-dialog #data-verification-range input").val().trim()
                             , a = e.getRangeByTxt(l);
                         if (a.length == 0) {
-                            U.info('<i class="fa fa-exclamation-triangle"></i>', n.selectCellRange2);
+                            tooltip.info('<i class="fa fa-exclamation-triangle"></i>', n.selectCellRange2);
                             return
                         }
                         let o = lsDeepCopyObject(e.dataVerification)
@@ -638,7 +638,7 @@ import { ht, xe } from "./099-ht.js";
                         for (let g = u; g <= d; g++)
                             for (let y = f; y <= m; y++)
                                 delete s[g + "_" + y];
-                        e.ref(o, s, h.currentSheetIndex),
+                        e.ref(o, s, store.currentSheetIndex),
                             $("#luckysheet-modal-dialog-mask").hide(),
                             $("#luckysheet-dataVerification-dialog").hide()
                     }),
@@ -650,8 +650,8 @@ import { ht, xe } from "./099-ht.js";
             },
             dataAllocation: function () {
                 let e = this
-                    , n = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
-                    , t = bt(h.currentSheetIndex, n, h.currentSheetIndex);
+                    , n = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
+                    , t = rangeToAddress(store.currentSheetIndex, n, store.currentSheetIndex);
                 $("#luckysheet-dataVerification-dialog #data-verification-range input").val(t);
                 let l = n.row_focus || n.row[0]
                     , a = n.column_focus || n.column[0]
@@ -691,7 +691,7 @@ import { ht, xe } from "./099-ht.js";
             },
             rangeDialog: function (e, n) {
                 let t = this
-                    , l = Q()
+                    , l = getLocale()
                     , a = l.dataVerification
                     , o = l.button;
                 $("#luckysheet-modal-dialog-mask").hide(),
@@ -725,10 +725,10 @@ import { ht, xe } from "./099-ht.js";
                             , a = e[t].row[1]
                             , o = e[t].column[0]
                             , s = e[t].column[1];
-                        n.push(bt(h.currentSheetIndex, {
+                        n.push(rangeToAddress(store.currentSheetIndex, {
                             row: [l, a],
                             column: [o, s]
-                        }, h.currentSheetIndex))
+                        }, store.currentSheetIndex))
                     }
                     return n.join(",")
                 }
@@ -738,14 +738,14 @@ import { ht, xe } from "./099-ht.js";
                 if (e.indexOf(",") != -1) {
                     let t = e.split(",");
                     for (let l = 0; l < t.length; l++)
-                        if (p.iscelldata(t[l]))
-                            n.push(p.getcellrange(t[l]));
+                        if (formula.iscelldata(t[l]))
+                            n.push(formula.getcellrange(t[l]));
                         else {
                             n = [];
                             break
                         }
                 } else
-                    p.iscelldata(e) && n.push(p.getcellrange(e));
+                    formula.iscelldata(e) && n.push(formula.getcellrange(e));
                 return n
             },
             cellFocus: function (e, n, t) {
@@ -756,11 +756,11 @@ import { ht, xe } from "./099-ht.js";
                     $("#luckysheet-dataVerification-dropdown-List").hide();
                     return
                 }
-                let a = h.visibledatarow[e]
-                    , o = e == 0 ? 0 : h.visibledatarow[e - 1]
-                    , s = h.visibledatacolumn[n]
-                    , u = n == 0 ? 0 : h.visibledatacolumn[n - 1]
-                    , d = be.mergeborer(h.flowdata, e, n);
+                let a = store.visibledatarow[e]
+                    , o = e == 0 ? 0 : store.visibledatarow[e - 1]
+                    , s = store.visibledatacolumn[n]
+                    , u = n == 0 ? 0 : store.visibledatacolumn[n - 1]
+                    , d = be.mergeborer(store.flowdata, e, n);
                 d && (a = d.row[1],
                     o = d.row[0],
                     s = d.column[1],
@@ -779,7 +779,7 @@ import { ht, xe } from "./099-ht.js";
                     $("#luckysheet-dataVerification-dropdown-List").is(":visible") && $("#luckysheet-dataVerification-dropdown-List").prop("data-index") != e + "_" + n && $("#luckysheet-dataVerification-dropdown-List").hide()) : $("#luckysheet-dataVerification-dropdown-List").hide(),
                     f.hintShow) {
                     let y;
-                    h.lang == "en" ? y = '<span style="color:#f5a623;">Hint: </span>' : y = '<span style="color:#f5a623;">\u63D0\u793A\uFF1A</span>',
+                    store.lang == "en" ? y = '<span style="color:#f5a623;">Hint: </span>' : y = '<span style="color:#f5a623;">\u63D0\u793A\uFF1A</span>',
                         y += l.getHintText(f),
                         $("#luckysheet-dataVerification-showHintBox").html(y).show().css({
                             left: u,
@@ -788,11 +788,11 @@ import { ht, xe } from "./099-ht.js";
                     return
                 }
                 let m = Oe(e, n, null);
-                if (fe(m))
+                if (isRealNull(m))
                     return;
                 if (!l.validateCellData(m, f)) {
                     let y;
-                    h.lang == "en" ? y = '<span style="color:#f72626;">Failure: </span>' : y = '<span style="color:#f72626;">\u5931\u6548\uFF1A</span>',
+                    store.lang == "en" ? y = '<span style="color:#f72626;">Failure: </span>' : y = '<span style="color:#f72626;">\u5931\u6548\uFF1A</span>',
                         y += l.getFailureText(f),
                         $("#luckysheet-dataVerification-showHintBox").html(y).show().css({
                             left: u,
@@ -803,7 +803,7 @@ import { ht, xe } from "./099-ht.js";
             getHintText: function (e) {
                 let n = this
                     , t = e.hintText || "";
-                return t.length == 0 && (h.lang == "en" ? e.type == "dropdown" ? t += "please select an option in the drop-down list" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "please enter a " + n.optionLabel_en[e.type] + " " + n.optionLabel_en[e.type2] + " " + e.value1,
+                return t.length == 0 && (store.lang == "en" ? e.type == "dropdown" ? t += "please select an option in the drop-down list" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "please enter a " + n.optionLabel_en[e.type] + " " + n.optionLabel_en[e.type2] + " " + e.value1,
                     (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "text_content" ? t += "please enter text " + n.optionLabel_en[e.type2] + " " + e.value1 : e.type == "text_length" ? (t += "please enter text with length " + n.optionLabel_en[e.type2] + " " + e.value1,
                         (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "date" ? (t += "please enter a date " + n.optionLabel_en[e.type2] + " " + e.value1,
                             (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "validity" && (t += "please enter the correct " + n.optionLabel_en[e.type2])) : e.type == "dropdown" ? t += "\u8BF7\u9009\u62E9\u4E0B\u62C9\u5217\u8868\u4E2D\u7684\u9009\u9879" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "\u8BF7\u8F93\u5165" + n.optionLabel[e.type2] + e.value1,
@@ -818,7 +818,7 @@ import { ht, xe } from "./099-ht.js";
             getFailureText: function (e) {
                 let n = this
                     , t = "";
-                return h.lang == "en" ? e.type == "dropdown" ? t += "what you selected is not an option in the drop-down list" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "what you entered is not a " + n.optionLabel_en[e.type] + " " + n.optionLabel_en[e.type2] + " " + e.value1,
+                return store.lang == "en" ? e.type == "dropdown" ? t += "what you selected is not an option in the drop-down list" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "what you entered is not a " + n.optionLabel_en[e.type] + " " + n.optionLabel_en[e.type2] + " " + e.value1,
                     (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "text_content" ? t += "what you entered is not text that " + n.optionLabel_en[e.type2] + " " + e.value1 : e.type == "text_length" ? (t += "the text you entered is not length " + n.optionLabel_en[e.type2] + " " + e.value1,
                         (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "date" ? (t += "the date you entered is not " + n.optionLabel_en[e.type2] + " " + e.value1,
                             (e.type2 == "bw" || e.type2 == "nb") && (t += " and " + e.value2)) : e.type == "validity" && (t += "what you entered is not a correct " + n.optionLabel_en[e.type2])) : e.type == "dropdown" ? t += "\u4F60\u9009\u62E9\u7684\u4E0D\u662F\u4E0B\u62C9\u5217\u8868\u4E2D\u7684\u9009\u9879" : e.type == "checkbox" || (e.type == "number" || e.type == "number_integer" || e.type == "number_decimal" ? (t += "\u4F60\u8F93\u5165\u7684\u4E0D\u662F" + n.optionLabel[e.type2] + e.value1,
@@ -851,7 +851,7 @@ import { ht, xe } from "./099-ht.js";
                     return d
                 } else if (l != "checkbox") {
                     if (l == "number" || l == "number_integer" || l == "number_decimal") {
-                        if (!B(e) || (e = Number(e),
+                        if (!isRealNumber(e) || (e = Number(e),
                             l == "number_integer" && e % 1 != 0) || l == "number_decimal" && e % 1 == 0 || (o = Number(o),
                                 s = Number(s),
                                 a == "bw" && (e < o || e > s)) || a == "nb" && e >= o && e <= s || a == "eq" && e != o || a == "ne" && e == o || a == "gt" && e <= o || a == "lt" && e >= o || a == "gte" && e < o || a == "lte" && e > o)
@@ -878,14 +878,14 @@ import { ht, xe } from "./099-ht.js";
             dropdownListShow: function () {
                 $("#luckysheet-dataVerification-showHintBox").hide();
                 let e = this
-                    , n = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                    , n = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , t = n.row_focus
                     , l = n.column_focus
-                    , a = h.visibledatarow[t]
-                    , o = t == 0 ? 0 : h.visibledatarow[t - 1]
-                    , s = h.visibledatacolumn[l]
-                    , u = l == 0 ? 0 : h.visibledatacolumn[l - 1]
-                    , d = be.mergeborer(h.flowdata, t, l);
+                    , a = store.visibledatarow[t]
+                    , o = t == 0 ? 0 : store.visibledatarow[t - 1]
+                    , s = store.visibledatacolumn[l]
+                    , u = l == 0 ? 0 : store.visibledatacolumn[l - 1]
+                    , d = be.mergeborer(store.flowdata, t, l);
                 d && (a = d.row[1],
                     o = d.row[0],
                     s = d.column[1],
@@ -895,7 +895,7 @@ import { ht, xe } from "./099-ht.js";
                     , g = "";
                 if (f.type === "dropdown" && f.type2) {
                     let k = Oe(t, l, null)
-                        , b = fe(k) ? [] : k.split(",");
+                        , b = isRealNull(k) ? [] : k.split(",");
                     m.forEach(w => {
                         g += `<div class="dropdown-List-item  luckysheet-mousedown-cancel multi${b.indexOf(w) !== -1 ? " checked" : ""}">${w}</div>`
                     }
@@ -918,9 +918,9 @@ import { ht, xe } from "./099-ht.js";
             },
             getDropdownList: function (e) {
                 let n = [];
-                if (p.iscelldata(e)) {
-                    let t = p.getcellrange(e)
-                        , l = h.luckysheetfile[K(t.sheetIndex)].data;
+                if (formula.iscelldata(e)) {
+                    let t = formula.getcellrange(e)
+                        , l = store.luckysheetfile[sheetPosition(t.sheetIndex)].data;
                     for (let a = t.row[0]; a <= t.row[1]; a++)
                         for (let o = t.column[0]; o <= t.column[1]; o++) {
                             if (l[a] == null)
@@ -948,63 +948,63 @@ import { ht, xe } from "./099-ht.js";
                 o.checked = !o.checked;
                 let s = o.value2;
                 o.checked && (s = o.value1);
-                let u = we.deepCopyFlowData(h.flowdata);
-                At(e, n, u, s),
-                    t.refOfCheckbox(l, a, h.currentSheetIndex, u, {
+                let u = editor.deepCopyFlowData(store.flowdata);
+                setCellValue(e, n, u, s),
+                    t.refOfCheckbox(l, a, store.currentSheetIndex, u, {
                         row: [e, e],
                         column: [n, n]
                     })
             },
             ref: function (e, n, t) {
                 let l = this;
-                if (h.clearjfundo) {
-                    h.jfundo.length = 0;
+                if (store.clearjfundo) {
+                    store.jfundo.length = 0;
                     let a = {};
                     a.type = "updateDataVerification",
                         a.sheetIndex = t,
                         a.historyDataVerification = e,
                         a.currentDataVerification = n,
-                        h.jfredo.push(a)
+                        store.jfredo.push(a)
                 }
                 l.dataVerification = n,
-                    h.luckysheetfile[K(t)].dataVerification = n,
-                    ne.allowUpdate && ne.saveParam("all", t, n, {
+                    store.luckysheetfile[sheetPosition(t)].dataVerification = n,
+                    server.allowUpdate && server.saveParam("all", t, n, {
                         k: "dataVerification"
                     }),
                     setTimeout(function () {
-                        He()
+                        redrawGrid()
                     }, 1)
             },
             refOfCheckbox: function (e, n, t, l, a) {
                 let o = this;
-                if (h.clearjfundo) {
-                    h.jfundo.length = 0;
+                if (store.clearjfundo) {
+                    store.jfundo.length = 0;
                     let s = {};
                     s.type = "updateDataVerificationOfCheckbox",
                         s.sheetIndex = t,
                         s.historyDataVerification = e,
                         s.currentDataVerification = n,
-                        s.data = h.flowdata,
+                        s.data = store.flowdata,
                         s.curData = l,
                         s.range = a,
-                        h.jfredo.push(s)
+                        store.jfredo.push(s)
                 }
                 o.dataVerification = n,
-                    h.luckysheetfile[K(t)].dataVerification = n,
-                    h.flowdata = l,
-                    we.webWorkerFlowDataCache(h.flowdata),
-                    h.luckysheetfile[K(t)].data = h.flowdata,
-                    ne.allowUpdate && (ne.saveParam("all", t, n, {
+                    store.luckysheetfile[sheetPosition(t)].dataVerification = n,
+                    store.flowdata = l,
+                    editor.webWorkerFlowDataCache(store.flowdata),
+                    store.luckysheetfile[sheetPosition(t)].data = store.flowdata,
+                    server.allowUpdate && (server.saveParam("all", t, n, {
                         k: "dataVerification"
                     }),
-                        ne.historyParam(h.flowdata, t, a)),
+                        server.historyParam(store.flowdata, t, a)),
                     setTimeout(function () {
-                        He()
+                        redrawGrid()
                     }, 1)
             }
         };
-        Xe = ep
+        dataVerificationCtrl = ep
     }
     );
 
-export { Xe, pr };
+export { dataVerificationCtrl, pr };

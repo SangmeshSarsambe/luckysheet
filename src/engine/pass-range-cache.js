@@ -1,4 +1,4 @@
-import { B, H } from "../modules/003-Mt.js";
+import { isRealNumber, isErrorValue } from "../modules/003-Mt.js";
 
     // Per-pass cache of range reads: shared ranges, range families, lookup hashes, running sums.
     // Custom engine code (not part of the original bundle). Installed onto the formula
@@ -74,8 +74,8 @@ import { B, H } from "../modules/003-Mt.js";
                         let v = cell;
                         cell !== null && typeof cell === "object" && !Array.isArray(cell) && (v = cell.v);
                         if (v == null) continue;
-                        if (H(v)) { st.err = v; st.r1 = meta.r1; return v; }
-                        B(v) && (st.acc = add(st.acc, "+", v));
+                        if (isErrorValue(v)) { st.err = v; st.r1 = meta.r1; return v; }
+                        isRealNumber(v) && (st.acc = add(st.acc, "+", v));
                     }
                 }
                 st.r1 = meta.r1;
@@ -126,7 +126,7 @@ import { B, H } from "../modules/003-Mt.js";
                 for (let i = 0; i < crits.length; i++) {
                     const c = crits[i], u = c.u;
                     let kind = null, key = null;
-                    if ((typeof u === "number" || typeof u === "string") && B(u)) {
+                    if ((typeof u === "number" || typeof u === "string") && isRealNumber(u)) {
                         key = parseFloat(u);
                         if (key === key) kind = "num";
                     } else if (typeof u === "string" && u.trim() !== "" && u.indexOf("*") === -1 && u.indexOf("?") === -1 && u.charCodeAt(0) !== 35 && !this.isCompareOperator(u).flag) {
@@ -147,7 +147,7 @@ import { B, H } from "../modules/003-Mt.js";
                             let m = null, k = null;
                             if (typeof f === "number") { m = idx.num; k = f; }
                             else if (typeof f === "string" && f.charCodeAt(0) !== 35) {
-                                if (B(f)) { k = parseFloat(f); if (k === k) m = idx.num; }
+                                if (isRealNumber(f)) { k = parseFloat(f); if (k === k) m = idx.num; }
                                 else if (f.trim() !== "") { m = idx.str; k = f; }
                             }
                             if (m) {

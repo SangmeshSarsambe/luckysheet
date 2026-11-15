@@ -1,11 +1,11 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { B, H, Mt, fe } from "./003-Mt.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { isRealNumber, isErrorValue, Mt, isRealNull } from "./003-Mt.js";
 import { yn } from "./035-yn.js";
 import { Al, mt } from "./038-Al.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { L, ht } from "./099-ht.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { typeOf, ht } from "./099-ht.js";
 
-    var yr, xn, xp, M, Ni = Ie(() => {
+    var yr, xn, xp, funcMethods, Ni = lazyInit(() => {
         ht();
         Mt();
         Al();
@@ -26,17 +26,17 @@ import { L, ht } from "./099-ht.js";
                     let l = [];
                     if (e.data == null)
                         t || (n === "number" ? l.push(0) : n === "text" && l.push(""));
-                    else if (L(e.data) === "array")
+                    else if (typeOf(e.data) === "array")
                         for (let a = 0; a < e.data.length; a++)
                             for (let o = 0; o < e.data[a].length; o++) {
                                 let s = e.data[a][o]
                                     , u = s;
-                                L(s) === "object" && (u = s.v),
+                                typeOf(s) === "object" && (u = s.v),
                                     u == null ? t || (n === "number" ? u = 0 : n === "text" && (u = ""),
                                         l.push(u)) : l.push(u)
                             }
                     else
-                        fe(e.data.v) ? t || (n == "number" ? l.push(0) : n == "text" && l.push("")) : l.push(e.data.v);
+                        isRealNull(e.data.v) ? t || (n == "number" ? l.push(0) : n == "text" && l.push("")) : l.push(e.data.v);
                     return l
                 },
                 getCellDataDyadicArr: function (e, n) {
@@ -45,13 +45,13 @@ import { L, ht } from "./099-ht.js";
                         let l = [];
                         n == "number" ? l.push(0) : n == "text" && l.push(""),
                             t.push(l)
-                    } else if (L(e.data) == "array")
+                    } else if (typeOf(e.data) == "array")
                         for (let l = 0; l < e.data.length; l++) {
                             let a = [];
                             for (let o = 0; o < e.data[l].length; o++) {
                                 let s = e.data[l][o]
                                     , u = s;
-                                L(s) === "object" && (u = s.v),
+                                typeOf(s) === "object" && (u = s.v),
                                     u == null && (n === "number" ? u = 0 : n === "text" && (u = "")),
                                     a.push(u)
                             }
@@ -60,7 +60,7 @@ import { L, ht } from "./099-ht.js";
                     else {
                         let l = []
                             , a = e.data.v ?? (typeof e.data === "number" || !isNaN(Number(e.data)) ? e.data : undefined);
-                        fe(a) && (n == "number" ? a = 0 : n == "text" && (a = "")),
+                        isRealNull(a) && (n == "number" ? a = 0 : n == "text" && (a = "")),
                             l.push(n == "number" && a == "" ? '0' : a ),
                             t.push(l)
                     }
@@ -80,7 +80,7 @@ import { L, ht } from "./099-ht.js";
                         n == "number" ? l.push(0) : n == "text" && l.push("");
                         t.push(l);
                     }
-                    else if (L(e.data) == "array") {
+                    else if (typeOf(e.data) == "array") {
 
                         // NEW: limit rows copied
                         let end = e.data.length - 1;
@@ -93,7 +93,7 @@ import { L, ht } from "./099-ht.js";
                                 let v = cell;
 
                                 // cell object format → extract value
-                                if (L(cell) === "object") v = cell.v;
+                                if (typeOf(cell) === "object") v = cell.v;
 
                                 if (v == null)
                                     v = (n === "number" ? 0 : "");
@@ -106,7 +106,7 @@ import { L, ht } from "./099-ht.js";
                     else {
                         let row = [];
                         let v = e.data.v;
-                        if (fe(v)) v = (n === "number" ? 0 : "");
+                        if (isRealNull(v)) v = (n === "number" ? 0 : "");
                         row.push(v);
                         t.push(row);
                     }
@@ -116,18 +116,18 @@ import { L, ht } from "./099-ht.js";
                 getDataArr: function (e, n) {
                     let t = [];
                     if (n == null && (n = !1),
-                        L(e[0]) == "array")
+                        typeOf(e[0]) == "array")
                         for (let l = 0; l < e.length; l++)
                             for (let a = 0; a < e[l].length; a++)
-                                n && !B(e[l][a]) || t.push(e[l][a]);
+                                n && !isRealNumber(e[l][a]) || t.push(e[l][a]);
                     else
                         for (let l = 0; l < e.length; l++)
-                            n && !B(e[l]) || t.push(e[l]);
+                            n && !isRealNumber(e[l]) || t.push(e[l]);
                     return t
                 },
                 getDataDyadicArr: function (e) {
                     let n = [];
-                    if (L(e[0]) == "array")
+                    if (typeOf(e[0]) == "array")
                         for (let t = 0; t < e.length; t++) {
                             let l = [];
                             for (let a = 0; a < e[t].length; a++)
@@ -158,14 +158,14 @@ import { L, ht } from "./099-ht.js";
                     let t = this;
                     n == null && (n = "number");
                     let l;
-                    if (L(e) == "array")
-                        if (L(e[0]) == "array") {
+                    if (typeOf(e) == "array")
+                        if (typeOf(e[0]) == "array") {
                             if (!t.isDyadicArr(e))
                                 return xn.v;
                             l = e[0][0]
                         } else
                             l = e[0];
-                    else if (L(e) == "object" && e.startCell != null)
+                    else if (typeOf(e) == "object" && e.startCell != null)
                         if (e.data == null)
                             n == "number" ? l = 0 : n == "text" && (l = "");
 			else if (typeof e.data !== "object")
@@ -175,12 +175,12 @@ import { L, ht } from "./099-ht.js";
                                 , o = window.luckysheetCurrentColumn;
                             if (e.rowl == 1 && e.coll == 1)
                                 l = e.data,
-                                    l == null || fe(l.v) ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v;
+                                    l == null || isRealNull(l.v) ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v;
                             else if (e.data[0][0].mc != null && e.data[0][0].mc.rs == e.rowl && e.data[0][0].mc.cs == e.coll)
                                 l = e.data[0][0],
-                                    l == null || fe(l.v) ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v;
+                                    l == null || isRealNull(l.v) ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v;
                             else if (e.rowl == 1 || e.coll == 1) {
-                                let s = p.getcellrange(e.startCell)
+                                let s = formula.getcellrange(e.startCell)
                                     , u = s.row[0]
                                     , d = u + e.rowl - 1
                                     , f = s.column[0]
@@ -194,7 +194,7 @@ import { L, ht } from "./099-ht.js";
                                         return xn.v;
                                     l = e.data[a - u][0]
                                 }
-                                l == null || fe(l.v) || l.mc != null ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v
+                                l == null || isRealNull(l.v) || l.mc != null ? n == "number" ? l = 0 : n == "text" && (l = "") : l = l.v
                             } else
                                 return xn.v
                         }
@@ -204,12 +204,12 @@ import { L, ht } from "./099-ht.js";
                 },
                 getCellBoolen: function (e) {
                     let t = this.getFirstValue(e);
-                    if (H(t))
+                    if (isErrorValue(t))
                         return t;
-                    if (L(t) != "boolean")
-                        if (L(t) == "string" && (t.toLowerCase() == "true" || t.toLowerCase() == "false"))
+                    if (typeOf(t) != "boolean")
+                        if (typeOf(t) == "string" && (t.toLowerCase() == "true" || t.toLowerCase() == "false"))
                             t.toLowerCase() == "true" ? t = !0 : t.toLowerCase() == "false" && (t = !1);
-                        else if (B(t))
+                        else if (isRealNumber(t))
                             t = parseFloat(t),
                                 t = t != 0;
                         else
@@ -218,15 +218,15 @@ import { L, ht } from "./099-ht.js";
                 },
                 getCellDate: function (e) {
                     let n = this, t;
-                    if (L(e) == "array")
-                        if (L(e[0]) == "array") {
+                    if (typeOf(e) == "array")
+                        if (typeOf(e[0]) == "array") {
                             if (!n.isDyadicArr(e))
                                 return xn.v;
                             t = e[0][0]
                         } else
                             t = e[0];
-                    else if (L(e) == "object" && e.startCell != null) {
-                        if (e.data == null || L(e.data) == "array" || fe(e.data.v))
+                    else if (typeOf(e) == "object" && e.startCell != null) {
+                        if (e.data == null || typeOf(e.data) == "array" || isRealNull(e.data.v))
                             return xn.v;
                         t = e.data.v,
                             e.data.ct != null && e.data.ct.t == "d" && (t = mt("YYYY-MM-DD h:mm:ss", t))
@@ -237,17 +237,17 @@ import { L, ht } from "./099-ht.js";
                 getCellrangeDate: function (e) {
                     let n = this
                         , t = [];
-                    if (L(e) == "array") {
-                        if (L(e[0]) == "array" && !n.isDyadicArr(e))
+                    if (typeOf(e) == "array") {
+                        if (typeOf(e[0]) == "array" && !n.isDyadicArr(e))
                             return xn.v;
                         t = t.concat(n.getDataArr(e, !1))
-                    } else if (L(e) == "object" && e.startCell != null)
+                    } else if (typeOf(e) == "object" && e.startCell != null)
                         if (e.data == null)
                             t.push(0);
-                        else if (L(e.data) == "array")
+                        else if (typeOf(e.data) == "array")
                             for (let l = 0; l < e.data.length; l++)
                                 for (let a = 0; a < e.data[l].length; a++)
-                                    if (e.data[l][a] != null && !fe(e.data[l][a].v)) {
+                                    if (e.data[l][a] != null && !isRealNull(e.data[l][a].v)) {
                                         let o = e.data[l][a].v;
                                         e.data[l][a].ct != null && e.data[l][a].ct.t == "d" && (o = mt("YYYY-MM-DD h:mm:ss", o)),
                                             t.push(o)
@@ -411,8 +411,8 @@ import { L, ht } from "./099-ht.js";
                     return n
                 }
             },
-            M = xp
+            funcMethods = xp
     }
     );
 
-export { M, Ni };
+export { funcMethods, Ni };

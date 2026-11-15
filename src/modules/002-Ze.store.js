@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var F1, h, Ze = Ie(() => {
+    var F1, store, Ze = lazyInit(() => {
         F1 = {
             container: null,
             exportFileName: null,
@@ -148,8 +148,8 @@ import { Ie } from "./000-runtime-header.js";
             },
             conditionFormatCells: {}
         },
-            h = F1
+            store = F1
     }
     );
 
-export { Ze, h };
+export { Ze, store };

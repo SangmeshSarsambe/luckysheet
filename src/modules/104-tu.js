@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function vm(e, n, t) { }
     function My(e, n) {
@@ -31,7 +31,7 @@ import { Ie } from "./000-runtime-header.js";
         }
         )
     }
-    var tu = Ie(() => { }
+    var tu = lazyInit(() => { }
     );
 
 export { km, tu, vm };

@@ -1,13 +1,13 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { Xl, kt, nt, wt } from "./032-Xl.js";
-import { Hl, W } from "./053-Hl.freeze.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 
     function Qc() {
-        h.cellMainSrollBarSize = 0;
+        store.cellMainSrollBarSize = 0;
         let e = !1
             , n = {}
             , t = !1
@@ -56,7 +56,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                         , k = v[1]
                         , b = v[0]
                         , w = v[2]
-                        , x = lsDeepCopyObject(h.luckysheet_select_save[h.luckysheet_select_save.length - 1])
+                        , x = lsDeepCopyObject(store.luckysheet_select_save[store.luckysheet_select_save.length - 1])
                         , C = 0
                         , S = 0
                         , _ = [];
@@ -94,9 +94,9 @@ import { be, nl } from "./098-nl.menu-button.js";
                         x.width_move = A,
                         x.top_move = C,
                         x.height_move = S,
-                        h.luckysheet_select_save[h.luckysheet_select_save.length - 1] = x,
-                        tt(),
-                        W.scrollFreezen()
+                        store.luckysheet_select_save[store.luckysheet_select_save.length - 1] = x,
+                        showSelectionHighlight(),
+                        freeze.scrollFreezen()
                 }
                 a.stopPropagation()
             }),
@@ -132,7 +132,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                 passive: !1
             })
     }
-    var hm = Ie(() => {
+    var hm = lazyInit(() => {
         Xl();
         Xt();
         nl();

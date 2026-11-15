@@ -1,38 +1,38 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, de } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Fr, Jl, jt } from "./012-jt.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
-import { Oe, Yt, il, la, zl } from "./030-Yt.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
+import { Oe, Yt, il, getRangeData, getCellFormula } from "./030-Yt.js";
 import { Ti, gn } from "./034-Ti.js";
-import { At, fr } from "./039-fr.js";
+import { setCellValue, fr } from "./039-fr.js";
 import { Dl, kn, zn } from "./044-kn.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
 import { On, Sr, sa } from "./047-sa.js";
-import { Je, Pl } from "./049-Pl.js";
+import { methods, Pl } from "./049-Pl.js";
 import { Ve, jr } from "./050-jr.postil.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { $t, lf, rr } from "./054-rr.js";
 import { _l, rc } from "./055-_l.js";
 import { Be, on } from "./059-on.pivot-table.js";
 import { Cl, Ha } from "./062-Ha.hyperlink.js";
-import { Ct, Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Ct, Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr, tl } from "./069-Hr.js";
 import { Sf, vc } from "./070-Sf.js";
 import { Ic, Io } from "./075-Io.js";
 import { ar, zi } from "./076-zi.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Lt, Xt, tt } from "./093-Xt.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Lt, Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { Do, L, ht, lt, xe } from "./099-ht.js";
+import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
 
-    var Dp, ve, gl = Ie(() => {
+    var Dp, sheetManage, gl = lazyInit(() => {
         Mt();
         Hr();
         Yt();
@@ -79,7 +79,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             generateRandomSheetName: function (e, n) {
                 let t = e.length
-                    , a = Q().pivotTable.title;
+                    , a = getLocale().pivotTable.title;
                 for (let o = 0; o < e.length; o++)
                     if (e[o].name.indexOf("Sheet") > -1 || e[o].name.indexOf(a) > -1) {
                         let s = parseFloat(e[o].name.replace("Sheet", "").replace(a, ""));
@@ -88,7 +88,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 return n ? a + (t + 1) : "Sheet" + (t + 1)
             },
             generateCopySheetName: function (e, n) {
-                let l = Q().info
+                let l = getLocale().info
                     , a = "(" + l.copy
                     , o = n.toString().indexOf(a);
                 ~o && (n = n.toString().substring(0, o));
@@ -103,7 +103,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                         s = s || 2;
                         let v = g.indexOf(")", y + u.length)
                             , k = g.substring(y + u.length, v);
-                        B(k) && parseInt(k) >= s && (s = parseInt(k) + 1)
+                        isRealNumber(k) && parseInt(k) >= s && (s = parseInt(k) + 1)
                     }
                 }
                 let f;
@@ -118,16 +118,16 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             getSheetByIndex: function (e) {
                 let n = this;
-                e == null && (e = h.currentSheetIndex);
+                e == null && (e = store.currentSheetIndex);
                 let t = n.getSheetIndex(e);
-                return h.luckysheetfile[t]
+                return store.luckysheetfile[t]
             },
             getSheetByName: function (e) {
                 let n = this;
                 if (e == null)
                     return null;
-                for (let t = 0; t < h.luckysheetfile.length; t++) {
-                    let l = h.luckysheetfile[t];
+                for (let t = 0; t < store.luckysheetfile.length; t++) {
+                    let l = store.luckysheetfile[t];
                     if (l.name == e)
                         return l
                 }
@@ -135,33 +135,33 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             getCurSheetnoset: function () {
                 let e = 0;
-                for (let n = 0; n < h.luckysheetfile.length; n++)
-                    if (h.luckysheetfile[n].status == 1) {
-                        e = h.luckysheetfile[n].index;
+                for (let n = 0; n < store.luckysheetfile.length; n++)
+                    if (store.luckysheetfile[n].status == 1) {
+                        e = store.luckysheetfile[n].index;
                         break
                     }
                 return e
             },
             getCurSheet: function () {
-                if (h.luckysheetfile.length) {
+                if (store.luckysheetfile.length) {
                     let e = !1
                         , n = [];
-                    h.luckysheetfile.forEach(t => {
+                    store.luckysheetfile.forEach(t => {
                         typeof t.index == "undefined" && (t.index = this.generateRandomSheetIndex()),
                             n.includes(t.index) ? t.index = this.generateRandomSheetIndex() : n.push(t.index),
                             typeof t.status == "undefined" && (t.status = 0),
                             t.status == 1 && (e ? t.status = 0 : e = !0)
                     }
                     ),
-                        e || (h.luckysheetfile[0].status = 1)
+                        e || (store.luckysheetfile[0].status = 1)
                 }
-                h.currentSheetIndex = h.luckysheetfile[0].index;
-                for (let e = 0; e < h.luckysheetfile.length; e++)
-                    if (h.luckysheetfile[e].status == 1) {
-                        h.currentSheetIndex = h.luckysheetfile[e].index;
+                store.currentSheetIndex = store.luckysheetfile[0].index;
+                for (let e = 0; e < store.luckysheetfile.length; e++)
+                    if (store.luckysheetfile[e].status == 1) {
+                        store.currentSheetIndex = store.luckysheetfile[e].index;
                         break
                     }
-                return h.currentSheetIndex
+                return store.currentSheetIndex
             },
             getCustomSheet() {
                 return this.Luckysheet_custom_sheet ? JSON.parse(JSON.stringify(this.Luckysheet_custom_sheet)) : {}
@@ -170,12 +170,12 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 this.Luckysheet_custom_sheet = e
             },
             addNewSheet: function (e, n) {
-                if (de() || h.allowEdit === !1 || !Je.createHookFunction("sheetCreateBefore"))
+                if (de() || store.allowEdit === !1 || !methods.createHookFunction("sheetCreateBefore"))
                     return;
                 let t = this
-                    , l = h.luckysheetfile.length
+                    , l = store.luckysheetfile.length
                     , a = t.generateRandomSheetIndex()
-                    , o = t.generateRandomSheetName(h.luckysheetfile, n);
+                    , o = t.generateRandomSheetName(store.luckysheetfile, n);
                 $("#luckysheet-sheet-container-c").append(xe(Jl, {
                     index: a,
                     active: "",
@@ -195,77 +195,77 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                         order: l,
                         index: a,
                         celldata: [],
-                        row: h.defaultrowNum,
-                        column: h.defaultcolumnNum,
+                        row: store.defaultrowNum,
+                        column: store.defaultcolumnNum,
                         config: {},
                         pivotTable: null,
                         isPivotTable: !!n
                     },
-                    h.luckysheetfile.push(s),
+                    store.luckysheetfile.push(s),
                     $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
                     $("#luckysheet-sheets-item" + a).addClass("luckysheet-sheets-item-active"),
                     $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + a + '" class="luckysheet-datavisual-selection-set"></div>'),
                     tl(e),
-                    ne.saveParam("sha", null, lsDeepCopyObject(s)),
-                    h.clearjfundo) {
-                    h.jfundo.length = 0;
+                    server.saveParam("sha", null, lsDeepCopyObject(s)),
+                    store.clearjfundo) {
+                    store.jfundo.length = 0;
                     let d = {};
                     d.type = "addSheet",
                         d.sheetconfig = lsDeepCopyObject(s),
                         d.index = a,
-                        d.currentSheetIndex = h.currentSheetIndex,
-                        h.jfredo.push(d)
+                        d.currentSheetIndex = store.currentSheetIndex,
+                        store.jfredo.push(d)
                 }
                 t.changeSheetExec(a, n, !0)
             },
             setSheetHide: function (e, n) {
                 let t = this
                     , l = t.getSheetIndex(e);
-                if (!n && !Je.createHookFunction("sheetHideBefore", {
-                    sheet: h.luckysheetfile[l]
+                if (!n && !methods.createHookFunction("sheetHideBefore", {
+                    sheet: store.luckysheetfile[l]
                 }))
                     return;
-                h.luckysheetfile[l].hide = 1;
+                store.luckysheetfile[l].hide = 1;
                 let a = $("#luckysheet-sheets-item" + e);
                 a.hide(),
                     $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active");
                 let o;
-                if (me.showsheetbarConfig.sheet)
+                if (settings.showsheetbarConfig.sheet)
                     o = a.nextAll(":visible"),
                         a.nextAll(":visible").length > 0 ? o = o.eq(0).data("index") : o = a.prevAll(":visible").eq(0).data("index");
                 else {
                     let s, u = [];
-                    h.luckysheetfile.forEach((f, m) => {
+                    store.luckysheetfile.forEach((f, m) => {
                         f.hide !== 1 && u.push(m)
                     }
                     );
                     let d = u.length;
                     d === 1 ? s = u[0] : s = u[d - 1] > l ? u.find(f => f > l) : u[d - 1],
-                        o = h.luckysheetfile[s].index
+                        o = store.luckysheetfile[s].index
                 }
                 $("#luckysheet-sheets-item" + o).addClass("luckysheet-sheets-item-active"),
                     t.changeSheetExec(o),
                     t.locationSheet(),
-                    ne.saveParam("sh", a.data("index"), 1, {
+                    server.saveParam("sh", a.data("index"), 1, {
                         op: "hide",
                         cur: o
                     }),
-                    n || Je.createHookFunction("sheetHideAfter", {
-                        sheet: h.luckysheetfile[l]
+                    n || methods.createHookFunction("sheetHideAfter", {
+                        sheet: store.luckysheetfile[l]
                     })
             },
             setSheetShow: function (e) {
                 let n = this
-                    , t = h.luckysheetfile[n.getSheetIndex(e)];
-                !Je.createHookFunction("sheetShowBefore", {
+                    , t = store.luckysheetfile[n.getSheetIndex(e)];
+                !methods.createHookFunction("sheetShowBefore", {
                     sheet: t
                 }) || (t.hide = 0,
                     n.changeSheetExec(e),
-                    ne.saveParam("sh", e, 0, {
+                    server.saveParam("sh", e, 0, {
                         op: "show",
                         cur: null
                     }),
-                    Je.createHookFunction("sheetShowAfter", {
+                    methods.createHookFunction("sheetShowAfter", {
                         sheet: t
                     }))
             },
@@ -281,8 +281,8 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 let e = {};
                 return $("#luckysheet-sheet-area div.luckysheet-sheets-item").each(function (n) {
                     let t = $(this).data("index");
-                    for (let l = 0; l < h.luckysheetfile.length; l++)
-                        if (h.luckysheetfile[l].index == t) {
+                    for (let l = 0; l < store.luckysheetfile.length; l++)
+                        if (store.luckysheetfile[l].index == t) {
                             e[t.toString()] = n;
                             break
                         }
@@ -295,15 +295,15 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 let e = {};
                 $("#luckysheet-sheet-area div.luckysheet-sheets-item").each(function (n) {
                     let t = $(this).data("index");
-                    for (let l = 0; l < h.luckysheetfile.length; l++)
-                        if (h.luckysheetfile[l].index == t) {
-                            h.luckysheetfile[l].order = n,
+                    for (let l = 0; l < store.luckysheetfile.length; l++)
+                        if (store.luckysheetfile[l].index == t) {
+                            store.luckysheetfile[l].order = n,
                                 e[t.toString()] = n;
                             break
                         }
                 }),
-                    ne.saveParam("shr", null, e),
-                    h.luckysheetfile.sort((n, t) => {
+                    server.saveParam("shr", null, e),
+                    store.luckysheetfile.sort((n, t) => {
                         let l = n.order
                             , a = t.order;
                         return l != null && a != null ? l - a : l != null ? -1 : (a != null,
@@ -314,28 +314,28 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             createSheet: function () {
                 let e = this
                     , n = [];
-                h.luckysheetfile.sort(e.ordersheet("order"));
-                for (let t = 0; t < h.luckysheetfile.length; t++) {
+                store.luckysheetfile.sort(e.ordersheet("order"));
+                for (let t = 0; t < store.luckysheetfile.length; t++) {
                     let l = ""
-                        , a = h.luckysheetfile[t].index
+                        , a = store.luckysheetfile[t].index
                         , o = "";
-                    h.luckysheetfile[t].color != null && (o = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + h.luckysheetfile[t].color + ';"></div>'),
-                        h.currentSheetIndex == a ? n.push(xe(Jl, {
+                    store.luckysheetfile[t].color != null && (o = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + store.luckysheetfile[t].color + ';"></div>'),
+                        store.currentSheetIndex == a ? n.push(xe(Jl, {
                             index: a,
                             active: "luckysheet-sheets-item-active",
-                            name: h.luckysheetfile[t].name,
+                            name: store.luckysheetfile[t].name,
                             style: "",
                             colorset: o
-                        })) : (h.luckysheetfile[t].hide == 1 ? n.push(xe(Jl, {
+                        })) : (store.luckysheetfile[t].hide == 1 ? n.push(xe(Jl, {
                             index: a,
                             active: "",
-                            name: h.luckysheetfile[t].name,
+                            name: store.luckysheetfile[t].name,
                             style: "display:none;",
                             colorset: o
                         })) : n.push(xe(Jl, {
                             index: a,
                             active: "",
-                            name: h.luckysheetfile[t].name,
+                            name: store.luckysheetfile[t].name,
                             style: "",
                             colorset: o
                         })),
@@ -347,7 +347,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             locationSheet: function () {
                 let e = $("#luckysheet-sheet-container-c")
-                    , n = $("#" + h.container).width()
+                    , n = $("#" + store.container).width()
                     , t = $("#luckysheet-sheet-container-c > div.luckysheet-sheets-item-active").eq(0)
                     , l = 0
                     , a = 0;
@@ -357,26 +357,26 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 }),
                     setTimeout(function () {
                         e.scrollLeft(l - 10),
-                            me.showsheetbarConfig.sheet && (a >= n * .7 ? ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "inline-block"),
+                            settings.showsheetbarConfig.sheet && (a >= n * .7 ? ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "inline-block"),
                                 $("#luckysheet-sheet-container .docs-sheet-fade-left").show()) : ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "none"),
                                     $("#luckysheet-sheet-container .docs-sheet-fade-left").hide()))
                     }, 1)
             },
             copySheet: function (e, n) {
-                if (de() || h.allowEdit === false) return;
-                p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("copy-sheet");
+                if (de() || store.allowEdit === false) return;
+                formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("copy-sheet");
                 lsState.dependentSheets = null;
 
                 let t = this,
-                    l = h.luckysheetfile.length,
+                    l = store.luckysheetfile.length,
                     a = t.generateRandomSheetIndex(),
                     o = t.getSheetIndex(e),
-                    s = lsDeepCopyObject(h.luckysheetfile[o]); // Deep clone
+                    s = lsDeepCopyObject(store.luckysheetfile[o]); // Deep clone
 
                 let oldIndex = s.index; // Save old sheet index
                 s.order = l;
                 s.index = a;
-                s.name = t.generateCopySheetName(h.luckysheetfile, s.name);
+                s.name = t.generateCopySheetName(store.luckysheetfile, s.name);
 
                 // 🔹 Inline recursive index replacement
                 (function replaceIndex(obj) {
@@ -395,8 +395,8 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 })(s);
 
                 // Hook before copying
-                if (!Je.createHookFunction("sheetCopyBefore", {
-                    targetSheet: h.luckysheetfile[o],
+                if (!methods.createHookFunction("sheetCopyBefore", {
+                    targetSheet: store.luckysheetfile[o],
                     copySheet: s
                 })) return;
 
@@ -419,7 +419,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 $("#luckysheet-sheets-item" + s.index).insertAfter(d);
 
                 // Insert into sheet list
-                h.luckysheetfile.splice(o + 1, 0, s);
+                store.luckysheetfile.splice(o + 1, 0, s);
 
                 // Update UI
                 $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active");
@@ -428,20 +428,20 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
 
                 // Trigger refresh & save
                 tl(n);
-                ne.saveParam("shc", a, { copyindex: e, name: s.name });
+                server.saveParam("shc", a, { copyindex: e, name: s.name });
                 t.changeSheetExec(a, void 0, void 0, true);
                 t.reOrderAllSheet();
 
                 // Undo/redo stack
-                if (h.clearjfundo) {
-                    h.jfredo.push({
+                if (store.clearjfundo) {
+                    store.jfredo.push({
                         type: "copySheet",
                         copyindex: e,
                         index: s.index,
                         sheetIndex: s.index
                     });
-                } else if (h.jfredo.length > 0) {
-                    let f = h.jfredo[h.jfredo.length - 1];
+                } else if (store.jfredo.length > 0) {
+                    let f = store.jfredo[store.jfredo.length - 1];
                     if (f.type === "copySheet") {
                         f.index = s.index;
                         f.sheetIndex = s.index;
@@ -453,7 +453,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     e == null))
             },
             createSheetbydata: function (e, n, t = !0) {
-                p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("create-sheet");
+                formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("create-sheet");
                 lsState.dependentSheets = null;
                 let l = this
                     , a = "";
@@ -468,51 +468,51 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     })),
                     t) {
                     let o = e.order;
-                    o >= h.luckysheetfile.length ? (o = h.luckysheetfile.length - 1,
-                        $("#luckysheet-sheets-item" + e.index).insertAfter($("#luckysheet-sheets-item" + h.luckysheetfile[o].index))) : $("#luckysheet-sheets-item" + e.index).insertBefore($("#luckysheet-sheets-item" + h.luckysheetfile[o].index))
+                    o >= store.luckysheetfile.length ? (o = store.luckysheetfile.length - 1,
+                        $("#luckysheet-sheets-item" + e.index).insertAfter($("#luckysheet-sheets-item" + store.luckysheetfile[o].index))) : $("#luckysheet-sheets-item" + e.index).insertBefore($("#luckysheet-sheets-item" + store.luckysheetfile[o].index))
                 }
-                h.luckysheetfile.push(e),
+                store.luckysheetfile.push(e),
                     $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
                     $("#luckysheet-sheets-item" + e.index).addClass("luckysheet-sheets-item-active"),
                     $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + e.index + '" class="luckysheet-datavisual-selection-set"></div>'),
                     tl(),
-                    n != null ? (ne.saveParam("shre", null, {
+                    n != null ? (server.saveParam("shre", null, {
                         reIndex: e.index
                     }),
                         e.hide = 0,
-                        ne.saveParam("sh", e.index, 0, {
+                        server.saveParam("sh", e.index, 0, {
                             op: "show",
                             cur: null
-                        })) : ne.saveParam("sha", null, e),
+                        })) : server.saveParam("sha", null, e),
                     l.changeSheetExec(e.index, e.isPivotTable, !0),
                     l.reOrderAllSheet()
             },
             deleteSheet: function (e) {
                 let n = this;
-                p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("delete-sheet");
+                formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("delete-sheet");
                 lsState.dependentSheets = null;
-                if (h.allowEdit === !1)
+                if (store.allowEdit === !1)
                     return;
                 let t = n.getSheetIndex(e)
-                    , l = h.luckysheetfile[t];
-                if (!Je.createHookFunction("sheetDeleteBefore", {
+                    , l = store.luckysheetfile[t];
+                if (!methods.createHookFunction("sheetDeleteBefore", {
                     sheet: l
                 }))
                     return;
                 n.setSheetHide(e, !0),
                     $("#luckysheet-sheets-item" + e).remove(),
                     $("#luckysheet-datavisual-selection-set-" + e).remove();
-                let a = h.luckysheetfile.splice(t, 1);
+                let a = store.luckysheetfile.splice(t, 1);
                 window.__cfComputeCache = {};
                 window.__cfComputeDirty = {};
 		window._cfReinitCacheVars && window._cfReinitCacheVars();
                 n.reOrderAllSheet(),
-                    ne.saveParam("shd", null, {
+                    server.saveParam("shd", null, {
                         deleIndex: e
                     }),
-                    h.clearjfundo && (a[0].type = "deleteSheet",
-                        h.jfredo.push(a[0])),
-                    Je.createHookFunction("sheetDeleteAfter", {
+                    store.clearjfundo && (a[0].type = "deleteSheet",
+                        store.jfredo.push(a[0])),
+                    methods.createHookFunction("sheetDeleteAfter", {
                         sheet: l
                     })
             },
@@ -529,14 +529,14 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 return n
             },
             buildGridData: function (e) {
-                let n = e.row == null ? h.defaultrowNum : e.row
-                    , t = e.column == null ? h.defaultcolumnNum : e.column
+                let n = e.row == null ? store.defaultrowNum : e.row
+                    , t = e.column == null ? store.defaultcolumnNum : e.column
                     , l = e.data && e.data.length > 0 ? e.data : il([], n, t)
                     , a = e.celldata;
                 if (e.data && e.data.length > 0)
                     for (let o = 0; o < l.length; o++)
                         for (let s = 0; s < l[0].length; s++)
-                            At(o, s, l, l[o][s]);
+                            setCellValue(o, s, l, l[o][s]);
                 else if (a && a.length > 0)
                     for (let o = 0; o < a.length; o++) {
                         let s = a[o]
@@ -545,10 +545,10 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                             , f = s.v;
                         u >= l.length && (l = il(l, u - l.length + 1, 0)),
                             d >= l[0].length && (l = il(l, 0, d - l[0].length + 1)),
-                            At(u, d, l, f)
+                            setCellValue(u, d, l, f)
                     }
-                return me.autoFormatw = !1,
-                    me.accuracy = void 0,
+                return settings.autoFormatw = !1,
+                    settings.accuracy = void 0,
                     l
             },
             cutGridData: function (e) {
@@ -579,35 +579,35 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                             , d = o.v;
                         s >= l.length && (l = il(l, s - l.length + 1, 0)),
                             u >= l[0].length && (l = il(l, 0, u - l[0].length + 1)),
-                            At(s, u, l, d)
+                            setCellValue(s, u, l, d)
                     }
                 return l
             },
             sheetParamRestore: function (e, n) {
-                if (h.luckysheet_select_save = e.luckysheet_select_save,
-                    (h.luckysheet_select_save == null || h.luckysheet_select_save.length == 0) && (n[0] != null && n[0][0] != null && n[0][0].mc != null ? h.luckysheet_select_save = [{
+                if (store.luckysheet_select_save = e.luckysheet_select_save,
+                    (store.luckysheet_select_save == null || store.luckysheet_select_save.length == 0) && (n[0] != null && n[0][0] != null && n[0][0].mc != null ? store.luckysheet_select_save = [{
                         row: [0, n[0][0].mc.rs - 1],
                         column: [0, n[0][0].mc.cs - 1]
-                    }] : h.luckysheet_select_save = [{
+                    }] : store.luckysheet_select_save = [{
                         row: [0, 0],
                         column: [0, 0]
                     }]),
-                    h.luckysheet_selection_range = e.luckysheet_selection_range == null ? [] : e.luckysheet_selection_range,
-                    h.config = e.config == null ? {} : e.config,
-                    h.zoomRatio = e.zoomRatio == null ? 1 : e.zoomRatio,
-                    e.defaultRowHeight != null ? h.defaultrowlen = parseFloat(e.defaultRowHeight) : h.defaultrowlen = me.defaultRowHeight,
-                    e.defaultColWidth != null ? h.defaultcollen = parseFloat(e.defaultColWidth) : h.defaultcollen = me.defaultColWidth,
+                    store.luckysheet_selection_range = e.luckysheet_selection_range == null ? [] : e.luckysheet_selection_range,
+                    store.config = e.config == null ? {} : e.config,
+                    store.zoomRatio = e.zoomRatio == null ? 1 : e.zoomRatio,
+                    e.defaultRowHeight != null ? store.defaultrowlen = parseFloat(e.defaultRowHeight) : store.defaultrowlen = settings.defaultRowHeight,
+                    e.defaultColWidth != null ? store.defaultcollen = parseFloat(e.defaultColWidth) : store.defaultcollen = settings.defaultColWidth,
                     e.showGridLines != null) {
                     let t = e.showGridLines;
-                    t == 0 || t == !1 ? h.showGridLines = !1 : h.showGridLines = !0
+                    t == 0 || t == !1 ? store.showGridLines = !1 : store.showGridLines = !0
                 } else
-                    h.showGridLines = !0
+                    store.showGridLines = !0
             },
             initialjfFile: function (e, n) {
                 let t = this;
                 t.getCurSheet();
-                let l = h.luckysheetfile[t.getSheetIndex(h.currentSheetIndex)];
-                t.nulldata = il([], h.defaultrowNum, h.defaultcolumnNum);
+                let l = store.luckysheetfile[t.getSheetIndex(store.currentSheetIndex)];
+                t.nulldata = il([], store.defaultrowNum, store.defaultcolumnNum);
                 let a = t.buildGridData(l)
                     , o = [];
                 l.jfgird_select_save = l.jfgird_select_save || [],
@@ -617,34 +617,34 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     })),
                     l.luckysheet_select_save = o,
                     this.sheetParamRestore(l, a);
-                let s = h.luckysheet_select_save[0].row[1]
-                    , u = h.luckysheet_select_save[0].column[1];
-                if (h.luckysheet_select_save.length > 1)
-                    for (let m = 0; m < h.luckysheet_select_save.length; m++)
-                        h.luckysheet_select_save[m].row[1] > s && (s = h.luckysheet_select_save[m].row[1]),
-                            h.luckysheet_select_save[m].column[1] > u && (u = h.luckysheet_select_save[m].column[1]);
-                be.fontInitial(h.fontList),
+                let s = store.luckysheet_select_save[0].row[1]
+                    , u = store.luckysheet_select_save[0].column[1];
+                if (store.luckysheet_select_save.length > 1)
+                    for (let m = 0; m < store.luckysheet_select_save.length; m++)
+                        store.luckysheet_select_save[m].row[1] > s && (s = store.luckysheet_select_save[m].row[1]),
+                            store.luckysheet_select_save[m].column[1] > u && (u = store.luckysheet_select_save[m].column[1]);
+                be.fontInitial(store.fontList),
                     l.data = a;
                 let d = a.length;
                 s > d - 1 && (d = s + 1);
                 let f = a[0].length;
                 u > f - 1 && (f = u + 1),
-                    typeof me.beforeCreateDom == "function" && me.beforeCreateDom(luckysheet),
-                    typeof me.workbookCreateBefore == "function" && me.workbookCreateBefore(luckysheet),
+                    typeof settings.beforeCreateDom == "function" && settings.beforeCreateDom(luckysheet),
+                    typeof settings.workbookCreateBefore == "function" && settings.workbookCreateBefore(luckysheet),
                     vc(f, d, a, e, n),
                     setTimeout(function () {
-                        U.createHoverTip("#luckysheet_info_detail", ".luckysheet_info_detail_back, .luckysheet_info_detail_input, .luckysheet_info_detail_update"),
-                            U.createHoverTip("#luckysheet-wa-editor", ".luckysheet-toolbar-menu-button, .luckysheet-toolbar-button, .luckysheet-toolbar-combo-button"),
-                            h.luckysheetTableContentHW = [$("#luckysheet-cell-main").width() + h.rowHeaderWidth - h.cellMainSrollBarSize, $("#luckysheet-cell-main").height() + h.columnHeaderHeight - h.cellMainSrollBarSize],
+                        tooltip.createHoverTip("#luckysheet_info_detail", ".luckysheet_info_detail_back, .luckysheet_info_detail_input, .luckysheet_info_detail_update"),
+                            tooltip.createHoverTip("#luckysheet-wa-editor", ".luckysheet-toolbar-menu-button, .luckysheet-toolbar-button, .luckysheet-toolbar-combo-button"),
+                            store.luckysheetTableContentHW = [$("#luckysheet-cell-main").width() + store.rowHeaderWidth - store.cellMainSrollBarSize, $("#luckysheet-cell-main").height() + store.columnHeaderHeight - store.cellMainSrollBarSize],
                             $("#luckysheetTableContent, #luckysheetTableContentF").attr({
-                                width: Math.ceil(h.luckysheetTableContentHW[0] * h.devicePixelRatio),
-                                height: Math.ceil(h.luckysheetTableContentHW[1] * h.devicePixelRatio)
+                                width: Math.ceil(store.luckysheetTableContentHW[0] * store.devicePixelRatio),
+                                height: Math.ceil(store.luckysheetTableContentHW[1] * store.devicePixelRatio)
                             }).css({
-                                width: h.luckysheetTableContentHW[0],
-                                height: h.luckysheetTableContentHW[1]
+                                width: store.luckysheetTableContentHW[0],
+                                height: store.luckysheetTableContentHW[1]
                             }).get(0).getContext("2d");
-                        let m = Q().info
-                            , y = ne.gridKey + "__qkcache"
+                        let m = getLocale().info
+                            , y = server.gridKey + "__qkcache"
                             , v = function () {
                                 l.load = "1",
                                     t.createSheet();
@@ -655,24 +655,24 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                                         t.restoreselect(),
                                         t.CacheNotLoadControll = [],
                                         t.restoreCache(),
-                                        p.execFunctionGroupForceChanged(me.forceCalculation),
-                                        (me.enableDependencyIndexOptimization !== false) && p._dependencyGet && p._dependencyGet(),
-                                        t.restoreSheetAll(h.currentSheetIndex),
+                                        formula.execFunctionGroupForceChanged(settings.forceCalculation),
+                                        (settings.enableDependencyIndexOptimization !== false) && formula._dependencyGet && formula._dependencyGet(),
+                                        t.restoreSheetAll(store.currentSheetIndex),
                                         $("#luckysheet_info_detail_save").html(m.detailSave),
-                                        l.isPivotTable ? h.luckysheetcurrentisPivotTable = !0 : (h.luckysheetcurrentisPivotTable = !1,
+                                        l.isPivotTable ? store.luckysheetcurrentisPivotTable = !0 : (store.luckysheetcurrentisPivotTable = !1,
                                             $("#luckysheet-modal-dialog-slider-pivot").hide()),
                                         lf(),
                                         $t(),
                                         l.scrollLeft != null && l.scrollLeft > 0 ? $("#luckysheet-scrollbar-x").scrollLeft(l.scrollLeft) : $("#luckysheet-scrollbar-x").scrollLeft(0),
                                         l.scrollTop != null && l.scrollTop > 0 ? $("#luckysheet-scrollbar-y").scrollTop(l.scrollTop) : $("#luckysheet-scrollbar-y").scrollTop(0),
-                                        Do(h.asyncLoad, "core"),
-                                        me.pointEdit ? setTimeout(function () {
-                                            h.loadingObj.close()
+                                        Do(store.asyncLoad, "core"),
+                                        settings.pointEdit ? setTimeout(function () {
+                                            store.loadingObj.close()
                                         }, 0) : setTimeout(function () {
-                                            h.loadingObj.close()
+                                            store.loadingObj.close()
                                         }, 500)
                                 }
-                                    , b = ne.loadSheetUrl;
+                                    , b = server.loadSheetUrl;
                                 if (b == "")
                                     t.loadOtherFile(l),
                                         k();
@@ -688,14 +688,14 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                                         return
                                     }
                                     $.post(b, {
-                                        gridKey: ne.gridKey,
+                                        gridKey: server.gridKey,
                                         index: x.join(",")
                                     }, function (C) {
                                         let S = new Function("return " + C)();
                                         for (let _ in S) {
                                             if (_ == l.index)
                                                 continue;
-                                            let T = h.luckysheetfile[t.getSheetIndex(_)];
+                                            let T = store.luckysheetfile[t.getSheetIndex(_)];
                                             (T.load == null || T.load == "0") && (T.celldata = S[_.toString()],
                                                 T.data = t.buildGridData(T),
                                                 T.load = "1")
@@ -707,7 +707,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                         try {
                             localforage.getItem(y).then(function (k) {
                                 k != null && (t.CacheNotLoadControll = k),
-                                    ne.clearcachelocaldata(function () {
+                                    server.clearcachelocaldata(function () {
                                         v()
                                     })
                             })
@@ -718,49 +718,49 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     }, 1)
             },
             storeSheetParam: function () {
-                let e = this.getSheetIndex(h.currentSheetIndex)
-                    , n = h.luckysheetfile[e];
-                n.config = h.config,
-                    n.visibledatarow = h.visibledatarow,
-                    n.visibledatacolumn = h.visibledatacolumn,
-                    n.ch_width = h.ch_width,
-                    n.rh_height = h.rh_height,
-                    n.luckysheet_select_save = lsDeepCopyArray(h.luckysheet_select_save),
-                    n.luckysheet_selection_range = lsDeepCopyArray(h.luckysheet_selection_range),
+                let e = this.getSheetIndex(store.currentSheetIndex)
+                    , n = store.luckysheetfile[e];
+                n.config = store.config,
+                    n.visibledatarow = store.visibledatarow,
+                    n.visibledatacolumn = store.visibledatacolumn,
+                    n.ch_width = store.ch_width,
+                    n.rh_height = store.rh_height,
+                    n.luckysheet_select_save = lsDeepCopyArray(store.luckysheet_select_save),
+                    n.luckysheet_selection_range = lsDeepCopyArray(store.luckysheet_selection_range),
                     $("#luckysheet-scrollbar-x")[0].scrollWidth > $("#luckysheet-scrollbar-x")[0].offsetWidth && (n.scrollLeft = $("#luckysheet-scrollbar-x").scrollLeft()),
                     $("#luckysheet-scrollbar-y")[0].scrollHeight > $("#luckysheet-scrollbar-y")[0].offsetHeight && (n.scrollTop = $("#luckysheet-scrollbar-y").scrollTop()),
-                    n.zoomRatio = h.zoomRatio
+                    n.zoomRatio = store.zoomRatio
             },
             setSheetParam: function (e = !0) {
-                let n = this.getSheetIndex(h.currentSheetIndex)
-                    , t = h.luckysheetfile[n];
-                h.flowdata = t.data,
-                    we.webWorkerFlowDataCache(h.flowdata),
-                    p.execFunctionGlobalData = null,
+                let n = this.getSheetIndex(store.currentSheetIndex)
+                    , t = store.luckysheetfile[n];
+                store.flowdata = t.data,
+                    editor.webWorkerFlowDataCache(store.flowdata),
+                    formula.execFunctionGlobalData = null,
                     lsState.compiledFormulas && lsState.compiledFormulas.clear(),
                     lsState.cellDataCache = null,
                     lsState.vlookupCache = {},
                     lsState.xlookupCache = {},
-                    this.sheetParamRestore(t, h.flowdata),
-                    t.freezen == null ? (W.freezenhorizontaldata = null,
-                        W.freezenverticaldata = null) : (W.freezenhorizontaldata = t.freezen.horizontal == null ? null : t.freezen.horizontal.freezenhorizontaldata,
-                            W.freezenverticaldata = t.freezen.vertical == null ? null : t.freezen.vertical.freezenverticaldata),
-                    e && gn(h.flowdata.length, h.flowdata[0].length),
-                    Ve.buildAllPs(h.flowdata),
+                    this.sheetParamRestore(t, store.flowdata),
+                    t.freezen == null ? (freeze.freezenhorizontaldata = null,
+                        freeze.freezenverticaldata = null) : (freeze.freezenhorizontaldata = t.freezen.horizontal == null ? null : t.freezen.horizontal.freezenhorizontaldata,
+                            freeze.freezenverticaldata = t.freezen.vertical == null ? null : t.freezen.vertical.freezenverticaldata),
+                    e && gn(store.flowdata.length, store.flowdata[0].length),
+                    Ve.buildAllPs(store.flowdata),
                     Re.currentImgId = null,
                     Re.images = t.images,
                     Re.allImagesShow(),
                     Re.init(),
-                    Xe.dataVerification = t.dataVerification,
-                    Xe.init(),
+                    dataVerificationCtrl.dataVerification = t.dataVerification,
+                    dataVerificationCtrl.init(),
                     Cl.hyperlink = t.hyperlink,
                     Cl.init(),
                     Dl(t.filter_select, t.filter)
             },
             restoreselect: function () {
-                let e = this.getSheetIndex(h.currentSheetIndex)
-                    , n = h.luckysheetfile[e];
-                tt(!0),
+                let e = this.getSheetIndex(store.currentSheetIndex)
+                    , n = store.luckysheetfile[e];
+                showSelectionHighlight(!0),
                     Lt(),
                     n.scrollLeft != null && n.scrollLeft > 0 ? $("#luckysheet-scrollbar-x").scrollLeft(n.scrollLeft) : $("#luckysheet-scrollbar-x").scrollLeft(0),
                     n.scrollTop != null && n.scrollTop > 0 ? $("#luckysheet-scrollbar-y").scrollTop(n.scrollTop) : $("#luckysheet-scrollbar-y").scrollTop(0)
@@ -768,13 +768,13 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             storeSheetParamALL: function () {
                 let e = this;
                 e.storeSheetParam();
-                let n = e.getSheetIndex(h.currentSheetIndex);
-                h.luckysheetfile[n].data = h.flowdata,
-                    h.luckysheetfile[n].config = lsDeepCopyObject(h.config)
+                let n = e.getSheetIndex(store.currentSheetIndex);
+                store.luckysheetfile[n].data = store.flowdata,
+                    store.luckysheetfile[n].config = lsDeepCopyObject(store.config)
             },
             mergeCalculationSheet: {},
             mergeCalculation: function (e) {
-                let n = h.luckysheetfile[this.getSheetIndex(e)]
+                let n = store.luckysheetfile[this.getSheetIndex(e)]
                     , t = n.config
                     , l = n.data;
                 if (t == null)
@@ -805,8 +805,8 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             loadOtherFile: function (e) {
                 let n = this;
-                for (let t = 0; t < h.luckysheetfile.length; t++) {
-                    let l = h.luckysheetfile[t];
+                for (let t = 0; t < store.luckysheetfile.length; t++) {
+                    let l = store.luckysheetfile[t];
                     l.index != e.index && (l.load == null || l.load == "0") && (l.data = n.buildGridData(l),
                         l.load = "1")
                 }
@@ -815,28 +815,28 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 if (de())
                     return;
                 let a = this;
-                if (e == h.currentSheetIndex)
+                if (e == store.currentSheetIndex)
                     return;
-                ne.allowUpdate && ($("#luckysheet-cell-main #luckysheet-multipleRange-show").empty(),
-                    ne.multipleIndex = 0);
-                let o = h.luckysheetfile[a.getSheetIndex(e)];
-                if (t && Je.createHookFunction("sheetCreateAfter", {
+                server.allowUpdate && ($("#luckysheet-cell-main #luckysheet-multipleRange-show").empty(),
+                    server.multipleIndex = 0);
+                let o = store.luckysheetfile[a.getSheetIndex(e)];
+                if (t && methods.createHookFunction("sheetCreateAfter", {
                     sheet: o
                 }),
-                    l && Je.createHookFunction("sheetCopyAfter", {
+                    l && methods.createHookFunction("sheetCopyAfter", {
                         sheet: o
                     }),
-                    Je.createHookFunction("sheetActivate", e, n, t),
-                    $("#luckysheet-filter-selected-sheet" + h.currentSheetIndex + ", #luckysheet-filter-options-sheet" + h.currentSheetIndex).hide(),
+                    methods.createHookFunction("sheetActivate", e, n, t),
+                    $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).hide(),
                     $("#luckysheet-filter-selected-sheet" + e + ", #luckysheet-filter-options-sheet" + e).show(),
                     window.luckysheetCurrentIndex = e,
                     a.storeSheetParamALL(),
                     a.setCurSheet(e),
-                    o.isPivotTable ? (h.luckysheetcurrentisPivotTable = !0,
-                        n || Be.changePivotTable(e)) : (h.luckysheetcurrentisPivotTable = !1,
+                    o.isPivotTable ? (store.luckysheetcurrentisPivotTable = !0,
+                        n || Be.changePivotTable(e)) : (store.luckysheetcurrentisPivotTable = !1,
                             $("#luckysheet-modal-dialog-slider-pivot").hide(),
                             $t(!1),
-                            this.refreshAllPivotTable(h.currentSheetIndex)),
+                            this.refreshAllPivotTable(store.currentSheetIndex)),
                     o.load != null) {
                     let u = a.buildGridData(o);
                     o.data = u,
@@ -844,13 +844,13 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                         a.setSheetParam(!0),
                         a.showSheet(),
                         setTimeout(function () {
-                            p.execFunctionGroupForce(!0),
-                                He(),
-                                ne.saveParam("shs", null, h.currentSheetIndex)
+                            formula.execFunctionGroupForce(!0),
+                                redrawGrid(),
+                                server.saveParam("shs", null, store.currentSheetIndex)
                         }, 1)
                 } else {
-                    let u = ne.loadSheetUrl;
-                    if (u == "" || h.luckysheetcurrentisPivotTable || !!t) {
+                    let u = server.loadSheetUrl;
+                    if (u == "" || store.luckysheetcurrentisPivotTable || !!t) {
                         let d = a.buildGridData(o);
                         o.data = d,
                             o.load = "1",
@@ -859,28 +859,28 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                             a.showSheet(),
                             setTimeout(function () {
                                 a.restoreCache(),
-                                    p.execFunctionGroupForce(me.forceCalculation),
-                                    a.restoreSheetAll(h.currentSheetIndex),
-                                    He()
+                                    formula.execFunctionGroupForce(settings.forceCalculation),
+                                    a.restoreSheetAll(store.currentSheetIndex),
+                                    redrawGrid()
                             }, 1),
-                            ne.saveParam("shs", null, h.currentSheetIndex)
+                            server.saveParam("shs", null, store.currentSheetIndex)
                     } else {
                         $("#luckysheet-grid-window-1").append(Fr());
                         let d = a.checkLoadSheetIndex(o);
                         $.post(u, {
-                            gridKey: ne.gridKey,
+                            gridKey: server.gridKey,
                             index: d.join(",")
                         }, function (f) {
                             let m = new Function("return " + f)();
                             o.celldata = m[e.toString()];
                             let g = a.buildGridData(o);
                             setTimeout(function () {
-                                h.loadingObj.close()
+                                store.loadingObj.close()
                             }, 500);
                             for (let y in m) {
                                 if (y == e)
                                     continue;
-                                let v = h.luckysheetfile[a.getSheetIndex(y)];
+                                let v = store.luckysheetfile[a.getSheetIndex(y)];
                                 (v.load == null || v.load == "0") && (v.celldata = m[y.toString()],
                                     v.data = a.buildGridData(v),
                                     v.load = "1")
@@ -892,24 +892,24 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                                 a.showSheet(),
                                 setTimeout(function () {
                                     a.restoreCache(),
-                                        p.execFunctionGroupForce(me.forceCalculation),
-                                        a.restoreSheetAll(h.currentSheetIndex),
-                                        He()
+                                        formula.execFunctionGroupForce(settings.forceCalculation),
+                                        a.restoreSheetAll(store.currentSheetIndex),
+                                        redrawGrid()
                                 }, 1),
-                                ne.saveParam("shs", null, h.currentSheetIndex)
+                                server.saveParam("shs", null, store.currentSheetIndex)
                         })
                     }
                 }
                 $("#luckysheet-cell-main .luckysheet-datavisual-selection-set").hide(),
                     $("#luckysheet-datavisual-selection-set-" + e).show(),
-                    p.hideButton(),
+                    formula.hideButton(),
                     Ic(e),
-                    W.initialFreezen(e),
+                    freeze.initialFreezen(e),
                     a.restoreselect(),
                     rc(o)
             },
             refreshAllPivotTable: function (e) {
-                h.luckysheetfile.forEach(n => {
+                store.luckysheetfile.forEach(n => {
                     n.isPivotTable && this.refreshPivotTableByFile(n)
                 }
                 )
@@ -923,9 +923,9 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     , s = n.filterparm
                     , u = n.pivotDataSheetIndex
                     , d = this.getSheetIndex(u)
-                    , f = h.luckysheetfile[d];
+                    , f = store.luckysheetfile[d];
                 f.data == null && (f.data = this.buildGridData(f));
-                let m = la(f.data, n.pivot_select_save)
+                let m = getRangeData(f.data, n.pivot_select_save)
                     , g = {};
                 if (s != null)
                     for (let _ in s)
@@ -949,13 +949,13 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     for (let T = 0; T < S; T++) {
                         let A = "";
                         v[_] != null && v[_][T] != null && (A = Oe(_, T, v),
-                            At(_, T, b, A))
+                            setCellValue(_, T, b, A))
                     }
                 e.data = b
             },
             checkLoadSheetIndexToDataIndex: {},
             checkLoadSheetIndex: function (e) {
-                let n = p.getAllFunctionGroup()
+                let n = formula.getAllFunctionGroup()
                     , t = e.chart
                     , l = e.pivotTable
                     , a = []
@@ -970,34 +970,34 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     for (let u = 0; u < n.length; u++) {
                         let d = n[u]
                             , f = d.index
-                            , m = zl(d.r, d.c, f);
+                            , m = getCellFormula(d.r, d.c, f);
                         if (m == null) {
-                            let g = h.luckysheetfile[this.getSheetIndex(f)];
+                            let g = store.luckysheetfile[this.getSheetIndex(f)];
                             if (g.data = this.buildGridData(g),
-                                m = zl(d.r, d.c, f),
+                                m = getCellFormula(d.r, d.c, f),
                                 m == null)
                                 continue
                         }
                         if (m.indexOf("!") == -1)
-                            p.addToSheetIndexList(m, f);
-                        else if (p.formulaContainSheetList != null && p.formulaContainSheetList[m] != null)
-                            for (let g in p.formulaContainSheetList[m])
+                            formula.addToSheetIndexList(m, f);
+                        else if (formula.formulaContainSheetList != null && formula.formulaContainSheetList[m] != null)
+                            for (let g in formula.formulaContainSheetList[m])
                                 s[g] = 1;
                         else
-                            p.functionParser(m, g => {
-                                if (p.addToCellList(m, g),
+                            formula.functionParser(m, g => {
+                                if (formula.addToCellList(m, g),
                                     g.indexOf("!") > -1) {
                                     let y = g.substr(0, g.indexOf("!"))
                                         , v = this.getSheetByName(y);
                                     if (v != null) {
                                         let k = v.index;
                                         s[k] = 1,
-                                            p.addToSheetIndexList(m, k)
+                                            formula.addToSheetIndexList(m, k)
                                     }
                                 }
                             }
                             ),
-                                p.formulaContainSheetList[m] == null && p.addToSheetIndexList(m, f);
+                                formula.formulaContainSheetList[m] == null && formula.addToSheetIndexList(m, f);
                         f != null
                     }
                     for (let u in s) {
@@ -1022,36 +1022,36 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             showSheet: function () {
                 $("#luckysheet-cell-flow_0").css({
-                    width: h.ch_width,
+                    width: store.ch_width,
                     top: "-1px"
                 }),
                     $("#luckysheet-sheettable_0").css({
-                        width: h.ch_width - 1,
-                        height: h.rh_height
+                        width: store.ch_width - 1,
+                        height: store.rh_height
                     }),
-                    $("#luckysheetrowHeader_0").css("height", h.rh_height),
-                    $("#luckysheet-cols-h-cells_0").css("width", h.ch_width),
-                    $("#luckysheet-scrollbar-x div").width(h.ch_width),
-                    $("#luckysheet-scrollbar-y div").height(h.rh_height + h.columnHeaderHeight - h.cellMainSrollBarSize - 3);
-                let e = this.getSheetIndex(h.currentSheetIndex)
-                    , n = h.luckysheetfile[e];
-                h.scrollRefreshSwitch = !1,
+                    $("#luckysheetrowHeader_0").css("height", store.rh_height),
+                    $("#luckysheet-cols-h-cells_0").css("width", store.ch_width),
+                    $("#luckysheet-scrollbar-x div").width(store.ch_width),
+                    $("#luckysheet-scrollbar-y div").height(store.rh_height + store.columnHeaderHeight - store.cellMainSrollBarSize - 3);
+                let e = this.getSheetIndex(store.currentSheetIndex)
+                    , n = store.luckysheetfile[e];
+                store.scrollRefreshSwitch = !1,
                     n.scrollLeft != null && n.scrollLeft > 0 ? $("#luckysheet-scrollbar-x").scrollLeft(n.scrollLeft) : $("#luckysheet-scrollbar-x").scrollLeft(0),
                     n.scrollTop != null && n.scrollTop > 0 ? $("#luckysheet-scrollbar-y").scrollTop(n.scrollTop) : $("#luckysheet-scrollbar-y").scrollTop(0),
                     setTimeout(() => {
-                        h.scrollRefreshSwitch = !0
+                        store.scrollRefreshSwitch = !0
                     }
                         , 0),
-                    ar(h.zoomRatio)
+                    ar(store.zoomRatio)
             },
             setCurSheet: function (e) {
-                for (let n = 0; n < h.luckysheetfile.length; n++)
-                    h.luckysheetfile[n].index == e ? h.luckysheetfile[n].status = 1 : h.luckysheetfile[n].status = 0;
-                h.currentSheetIndex = e
+                for (let n = 0; n < store.luckysheetfile.length; n++)
+                    store.luckysheetfile[n].index == e ? store.luckysheetfile[n].status = 1 : store.luckysheetfile[n].status = 0;
+                store.currentSheetIndex = e
             },
             getSheetIndex: function (e) {
-                for (let n = 0; n < h.luckysheetfile.length; n++)
-                    if (h.luckysheetfile[n].index == e)
+                for (let n = 0; n < store.luckysheetfile.length; n++)
+                    if (store.luckysheetfile[n].index == e)
                         return n;
                 return null
             },
@@ -1063,7 +1063,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     tl(),
                     this.changeSheet(e, n, t, l),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide(),
-                    p.rangestart && p.createRangeHightlight(),
+                    formula.rangestart && formula.createRangeHightlight(),
                     this.sheetBarShowAndHide(e)
             },
             sheetArrowShowAndHide() {
@@ -1071,7 +1071,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 if (!!e.length) {
                     var n = e[0].scrollWidth
                         , t = Math.ceil(e.width());
-                    n > t ? me.showsheetbarConfig.sheet && ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "inline-block"),
+                    n > t ? settings.showsheetbarConfig.sheet && ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "inline-block"),
                         $("#luckysheet-sheet-container .docs-sheet-fade-left").show()) : ($("#luckysheet-sheet-area .luckysheet-sheets-scroll").css("display", "none"),
                             $("#luckysheet-sheet-container .docs-sheet-fade-left").hide())
                 }
@@ -1093,19 +1093,19 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             delChart: function (e, n) {
                 let t = this.getSheetIndex(n)
-                    , l = h.luckysheetfile[t];
+                    , l = store.luckysheetfile[t];
                 if (l.chart == null)
                     l.chart = [];
                 else
                     for (let a = 0; a < l.chart.length; a++)
                         if (l.chart[a].chart_id == e) {
-                            h.luckysheetfile[t].chart.splice(a, 1);
+                            store.luckysheetfile[t].chart.splice(a, 1);
                             break
                         }
             },
             saveChart: function (e) {
                 let n = this.getSheetIndex(e.sheetIndex)
-                    , t = h.luckysheetfile[n];
+                    , t = store.luckysheetfile[n];
                 if (t.chart == null)
                     t.chart = [],
                         t.chart.push(e);
@@ -1121,7 +1121,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             getChart: function (e, n) {
                 let t = this.getSheetIndex(e)
-                    , l = h.luckysheetfile[t];
+                    , l = store.luckysheetfile[t];
                 if (l.chart == null)
                     return null;
                 for (let a = 0; a < l.chart.length; a++)
@@ -1131,39 +1131,39 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
             },
             getRangetxt: function (e, n, t) {
                 let l = "";
-                t == null && (t = h.currentSheetIndex),
-                    e != t && (l = h.luckysheetfile[this.getSheetIndex(e)].name + "!");
+                t == null && (t = store.currentSheetIndex),
+                    e != t && (l = store.luckysheetfile[this.getSheetIndex(e)].name + "!");
                 let a = n.row[0]
                     , o = n.row[1]
                     , s = n.column[0]
                     , u = n.column[1];
-                return a == null && o == null ? l + lt(s) + ":" + lt(u) : s == null && u == null ? l + (a + 1) + ":" + (o + 1) : s == u && a == o ? l + lt(s) + (a + 1) : l + lt(s) + (a + 1) + ":" + lt(u) + (o + 1)
+                return a == null && o == null ? l + columnIndexToLetters(s) + ":" + columnIndexToLetters(u) : s == null && u == null ? l + (a + 1) + ":" + (o + 1) : s == u && a == o ? l + columnIndexToLetters(s) + (a + 1) : l + columnIndexToLetters(s) + (a + 1) + ":" + columnIndexToLetters(u) + (o + 1)
             },
             getSheetName: function (e) {
-                return e == null && (e = h.currentSheetIndex),
-                    h.luckysheetfile[this.getSheetIndex(e)].name
+                return e == null && (e = store.currentSheetIndex),
+                    store.luckysheetfile[this.getSheetIndex(e)].name
             },
             getSheetMerge: function () {
-                return h.config.merge == null ? null : h.config.merge
+                return store.config.merge == null ? null : store.config.merge
             },
             getSheetData: function (e) {
-                return e == null && (e = h.currentSheetIndex),
-                    h.luckysheetfile[this.getSheetIndex(e)].data
+                return e == null && (e = store.currentSheetIndex),
+                    store.luckysheetfile[this.getSheetIndex(e)].data
             },
             getSheetConfig: function (e) {
                 let n = this;
-                return e == null && (e = h.currentSheetIndex),
-                    h.luckysheetfile[n.getSheetIndex(e)].config == null && (h.luckysheetfile[n.getSheetIndex(e)].config = {}),
-                    h.luckysheetfile[n.getSheetIndex(e)].config
+                return e == null && (e = store.currentSheetIndex),
+                    store.luckysheetfile[n.getSheetIndex(e)].config == null && (store.luckysheetfile[n.getSheetIndex(e)].config = {}),
+                    store.luckysheetfile[n.getSheetIndex(e)].config
             },
             restoreFilter: function (e) {
                 let n = this.getSheetIndex(e)
-                    , t = h.luckysheetfile[n];
-                if (L(t.filter_select) == "string" && (t.filter_select = JSON.parse(t.filter_select)),
+                    , t = store.luckysheetfile[n];
+                if (typeOf(t.filter_select) == "string" && (t.filter_select = JSON.parse(t.filter_select)),
                     t.filter_select == null || t.filter_select.row == null || t.filter_select.column == null)
                     return;
                 Dl(t.filter_select),
-                    L(t.filter) != "object" && t.filter != null && L(t.filter) == "string" && (t.filter = JSON.parse(t.filter));
+                    typeOf(t.filter) != "object" && t.filter != null && typeOf(t.filter) == "string" && (t.filter = JSON.parse(t.filter));
                 let l = {};
                 t.config != null && t.config.rowhidden != null && (l = t.config.rowhidden),
                     $("#luckysheet-filter-options-sheet" + e + " .luckysheet-filter-options").each(function (a) {
@@ -1173,18 +1173,18 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                             , s = t.filter[a];
                         if (s == null)
                             return !0;
-                        L(s) != "object" && (s = JSON.parse(s)),
+                        typeOf(s) != "object" && (s = JSON.parse(s)),
                             zn(o, s.optionstate, s.rowhidden, s.caljs, !1, s.st_r, s.ed_r, s.cindex, s.st_c, s.ed_c),
                             l = $.extend(!0, l, s.rowhidden)
                     }),
                     t.config == null && (t.config = {}),
                     t.config.rowhidden = l,
-                    h.config = t.config,
-                    Ct(h.flowdata.length, h.flowdata[0].length, !1)
+                    store.config = t.config,
+                    Ct(store.flowdata.length, store.flowdata[0].length, !1)
             },
             restorePivot: function (e) {
                 let n = this.getSheetIndex(e);
-                !h.luckysheetfile[n].isPivotTable || (Be.getCellData(e),
+                !store.luckysheetfile[n].isPivotTable || (Be.getCellData(e),
                     Be.initialPivotManage(!0),
                     Be.refreshPivotTable(!1))
             },
@@ -1195,7 +1195,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     n.restoreFreezen(e)
             },
             restoreFreezen: function (e) {
-                W.initialFreezen(e)
+                freeze.initialFreezen(e)
             },
             restoreCache: function () {
                 let e = this
@@ -1213,18 +1213,18 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     , t = e.t
                     , l = e.i
                     , a = e.v
-                    , o = h.luckysheetfile[n.getSheetIndex(l)];
+                    , o = store.luckysheetfile[n.getSheetIndex(l)];
                 if (t == "sha")
-                    h.luckysheetfile.push(a);
+                    store.luckysheetfile.push(a);
                 else if (t == "shc") {
-                    let s = lsDeepCopyObject(h.luckysheetfile[n.getSheetIndex(a.copyindex)]);
+                    let s = lsDeepCopyObject(store.luckysheetfile[n.getSheetIndex(a.copyindex)]);
                     s.index = l,
-                        h.luckysheetfile.push(s)
+                        store.luckysheetfile.push(s)
                 } else if (t == "shd")
-                    h.luckysheetfile.splice(a.deleIndex, 1);
+                    store.luckysheetfile.splice(a.deleIndex, 1);
                 else if (t == "shr")
                     for (let s in a)
-                        h.luckysheetfile[n.getSheetIndex(s)].order = a[s];
+                        store.luckysheetfile[n.getSheetIndex(s)].order = a[s];
                 if ((o == null || o.load != "1") && !(t in {
                     sha: 0,
                     shc: 0,
@@ -1243,10 +1243,10 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                 } else if (t == "fc") {
                     let s = e.op
                         , u = e.pos;
-                    L(a) != "object" && (a = new Function("return " + a)());
+                    typeOf(a) != "object" && (a = new Function("return " + a)());
                     let d = a.r
                         , f = a.c;
-                    s == "del" ? p.delFunctionGroup(d, f, l) : p.insertUpdateFunctionGroup(d, f, l)
+                    s == "del" ? formula.delFunctionGroup(d, f, l) : formula.insertUpdateFunctionGroup(d, f, l)
                 } else if (t == "cg") {
                     let s = a
                         , u = e.k
@@ -1254,7 +1254,7 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     u in d || (d[u] = {});
                     for (let f in s)
                         d[u][f] = s[f];
-                    h.config = d
+                    store.config = d
                 } else if (t == "f") {
                     let s = a
                         , u = e.op
@@ -1275,15 +1275,15 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                         , d = a;
                     if (s == "hide")
                         o.status = 0,
-                            h.luckysheetfile[n.getSheetIndex(u)].status = 1;
+                            store.luckysheetfile[n.getSheetIndex(u)].status = 1;
                     else if (s == "show") {
-                        for (let f = 0; f < h.luckysheetfile.length; f++)
-                            h.luckysheetfile[f].status = 0;
+                        for (let f = 0; f < store.luckysheetfile.length; f++)
+                            store.luckysheetfile[f].status = 0;
                         o.status = 1
                     }
                 } else if (t == "all") {
                     let s = e.k;
-                    e.s && L(a) != "object" ? o[s] = JSON.stringify(a) : o[s] = a
+                    e.s && typeOf(a) != "object" ? o[s] = JSON.stringify(a) : o[s] = a
                 } else if (t == "c") {
                     let s = e.op
                         , u = e.cid;
@@ -1353,13 +1353,13 @@ import { Do, L, ht, lt, xe } from "./099-ht.js";
                     s == "r" ? m = "row" : m = "column",
                         Sr(m, u, d, !0)
                 } else
-                    t == "na" ? ne.saveParam("na", null, a) : t == "thumb" && setTimeout(function () {
+                    t == "na" ? server.saveParam("na", null, a) : t == "thumb" && setTimeout(function () {
                         n.imageRequest()
                     }, 2e3)
             }
         },
-            ve = Dp
+            sheetManage = Dp
     }
     );
 
-export { gl, ve };
+export { gl, sheetManage };

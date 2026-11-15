@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var bu, wu = Ie(() => {
+    var bu, wu = lazyInit(() => {
         bu = {
             functionlist: {
                 SUMIF: {

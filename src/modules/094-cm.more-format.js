@@ -1,14 +1,14 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Kt, we } from "./026-Kt.flowdata-control.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Kt, editor } from "./026-Kt.flowdata-control.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { ht, xe } from "./099-ht.js";
 
-    var wy, Yc, cm = Ie(() => {
+    var wy, Yc, cm = lazyInit(() => {
         ht();
         jt();
         nl();
@@ -756,9 +756,9 @@ import { ht, xe } from "./099-ht.js";
             }],
             createDialog: function (e) {
                 let n = this
-                    , t = Q().currencyDetail
-                    , l = Q().format
-                    , a = Q().button;
+                    , t = getLocale().currencyDetail
+                    , l = getLocale().format
+                    , a = getLocale().button;
                 this.moneyFmtList = [{
                     name: t.RMB,
                     pos: "before",
@@ -1388,7 +1388,7 @@ import { ht, xe } from "./099-ht.js";
                     pos: "before",
                     value: "FCFA"
                 }],
-                    this.dateFmtList = Q().dateFmtList,
+                    this.dateFmtList = getLocale().dateFmtList,
                     this.numFmtList = [{
                         name: "1235",
                         value: "0"
@@ -1521,7 +1521,7 @@ import { ht, xe } from "./099-ht.js";
                     $(document).off("click.moreFormatConfirm").on("click.moreFormatConfirm", "#luckysheet-moreFormat-dialog #luckysheet-moreFormat-dialog-confirm", function () {
                         $("#luckysheet-moreFormat-dialog").hide(),
                             $("#luckysheet-modal-dialog-mask").hide();
-                        let n = we.deepCopyFlowData(h.flowdata)
+                        let n = editor.deepCopyFlowData(store.flowdata)
                             , t = $("#luckysheet-moreFormat-dialog .listbox .listItem.on .value").text()
                             , l = $(this).parents("#luckysheet-moreFormat-dialog").find(".box").attr("id");
                         if (l == "morecurrency") {
@@ -1529,7 +1529,7 @@ import { ht, xe } from "./099-ht.js";
                                 return;
                             let a = parseInt($("#luckysheet-moreFormat-dialog .decimal input").val().trim());
                             if (a.toString() == "NaN" || a < 0 || a > 9) {
-                                de() ? alert("\u5C0F\u6570\u4F4D\u6570\u5FC5\u987B\u57280-9\u4E4B\u95F4\uFF01") : U.info("\u5C0F\u6570\u4F4D\u6570\u5FC5\u987B\u57280-9\u4E4B\u95F4\uFF01", "");
+                                de() ? alert("\u5C0F\u6570\u4F4D\u6570\u5FC5\u987B\u57280-9\u4E4B\u95F4\uFF01") : tooltip.info("\u5C0F\u6570\u4F4D\u6570\u5FC5\u987B\u57280-9\u4E4B\u95F4\uFF01", "");
                                 return
                             }
                             let o = "";

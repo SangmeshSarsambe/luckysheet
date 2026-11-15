@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function jm(e) {
         let n = e.trim().split(`
@@ -256,7 +256,7 @@ import { Ie } from "./000-runtime-header.js";
             }
         )
     }
-    var By, Hy, nu, Xm = Ie(() => {
+    var By, Hy, nu, Xm = lazyInit(() => {
         By = atob("cGF0b0h0bFlqMlJGWThhZks="),
             Hy = atob("M2Y1ZThmNjNlMWM3OTRjN2Y1YjExOWFmNWJlMTg5MjRkOTIzZjc3YTQ3YjZhYWY5OTk2Y2E3NWMyZDU3YWRjNQ=="),
             nu = `\u533A\u57DF	\u5206\u516C\u53F8	\u9500\u552E\u76EE\u6807(\u4E07\u5143)

@@ -1,14 +1,14 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Li, nr } from "./074-Li.formula-runtime-helpers.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { Li, getCellData } from "./074-Li.formula-runtime-helpers.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Xt, ir } from "./093-Xt.js";
-import { L, ht, xe } from "./099-ht.js";
+import { typeOf, ht, xe } from "./099-ht.js";
 
-    var Cy, un, Kc = Ie(() => {
+    var Cy, un, Kc = lazyInit(() => {
         Li();
         Ht();
         Mt();
@@ -20,13 +20,13 @@ import { L, ht, xe } from "./099-ht.js";
         Cy = {
             init: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.formulaMore
                     , l = n.button;
                 $(document).off("keyup.fxSFLI").on("keyup.fxSFLI", "#searchFormulaListInput", function () {
                     $("#formulaTypeList").empty();
                     let a = $(this).val().toUpperCase()
-                        , o = h.functionlist;
+                        , o = store.functionlist;
                     if (a == "")
                         e.formulaListByType($("#formulaTypeSelect option:selected").val());
                     else
@@ -50,11 +50,11 @@ import { L, ht, xe } from "./099-ht.js";
                     }),
                     $(document).off("focus.fxParamInput").on("focus.fxParamInput", "#luckysheet-search-formula-parm .parmBox input", function () {
                         let a = $(this).parents(".parmBox").index();
-                        p.data_parm_index = a;
-                        let o = $(this).parents("#luckysheet-search-formula-parm").find(".luckysheet-modal-dialog-title-text").text(), s = h.luckysheet_function[o].p.length, u, d;
-                        a >= s ? (u = h.luckysheet_function[o].p[s - 1].detail,
-                            d = h.luckysheet_function[o].p[s - 1].repeat) : (u = h.luckysheet_function[o].p[a].detail,
-                                d = h.luckysheet_function[o].p[a].repeat),
+                        formula.data_parm_index = a;
+                        let o = $(this).parents("#luckysheet-search-formula-parm").find(".luckysheet-modal-dialog-title-text").text(), s = store.luckysheet_function[o].p.length, u, d;
+                        a >= s ? (u = store.luckysheet_function[o].p[s - 1].detail,
+                            d = store.luckysheet_function[o].p[s - 1].repeat) : (u = store.luckysheet_function[o].p[a].detail,
+                                d = store.luckysheet_function[o].p[a].repeat),
                             e.parmTxtShow($(this).val()),
                             e.functionStrCompute(),
                             $("#luckysheet-search-formula-parm .parmDetailsBox").empty();
@@ -67,7 +67,7 @@ import { L, ht, xe } from "./099-ht.js";
                     }),
                     $(document).off("blur.fxParamInput").on("blur.fxParamInput", "#luckysheet-search-formula-parm .parmBox input", function () {
                         let a = $(this).val();
-                        p.getfunctionParam(a).fn == null && !p.iscelldata(a) && !B(a) && a != "" && a.length <= 2 && a.indexOf('"') != 0 && a.lastIndexOf('"') != 0 && (a = '"' + a + '"',
+                        formula.getfunctionParam(a).fn == null && !formula.iscelldata(a) && !isRealNumber(a) && a != "" && a.length <= 2 && a.indexOf('"') != 0 && a.lastIndexOf('"') != 0 && (a = '"' + a + '"',
                             $(this).val(a),
                             e.parmTxtShow(a),
                             e.functionStrCompute())
@@ -77,7 +77,7 @@ import { L, ht, xe } from "./099-ht.js";
                             e.functionStrCompute()
                     }),
                     $(document).off("click.fxParamI").on("click.fxParamI", "#luckysheet-search-formula-parm .parmBox i", function () {
-                        p.data_parm_index = $(this).parents(".parmBox").index(),
+                        formula.data_parm_index = $(this).parents(".parmBox").index(),
                             $("#luckysheet-search-formula-parm").hide(),
                             $("#luckysheet-modal-dialog-mask").hide(),
                             $("#luckysheet-search-formula-parm-select").remove(),
@@ -121,7 +121,7 @@ import { L, ht, xe } from "./099-ht.js";
             },
             formulaListDialog: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.formulaMore
                     , l = n.button;
                 $("#luckysheet-modal-dialog-mask").show(),
@@ -151,7 +151,7 @@ import { L, ht, xe } from "./099-ht.js";
             },
             formulaListByType: function (e) {
                 $("#formulaTypeList").empty();
-                let n = h.functionlist;
+                let n = store.functionlist;
                 for (let t = 0; t < n.length; t++)
                     (e == "-1" && n[t].t > 14 || n[t].t == e) && $('<div class="listBox" name="' + n[t].n + '"><span>' + n[t].n + "</span><span>" + n[t].a + "</span></div>").appendTo($("#formulaTypeList"));
                 $("#formulaTypeList .listBox:first-child").addClass("on")
@@ -160,10 +160,10 @@ import { L, ht, xe } from "./099-ht.js";
                 let t = ""
                     , l = ""
                     , a = ""
-                    , o = Q()
+                    , o = getLocale()
                     , s = o.formulaMore
                     , u = o.button
-                    , d = h.functionlist;
+                    , d = store.functionlist;
                 for (let w = 0; w < d.length; w++)
                     if (d[w].n == e.toUpperCase()) {
                         t = d[w].n;
@@ -197,15 +197,15 @@ import { L, ht, xe } from "./099-ht.js";
                     $("#luckysheet-search-formula-parm .parmBox:eq(0) input").focus(),
                     $("#luckysheet-search-formula-parm .parmBox").each(function (w, x) {
                         let C = $(x).find(".txt input").val();
-                        if (p.getfunctionParam(C).fn == null)
-                            if (p.iscelldata(C)) {
-                                let S = nr(C).data;
-                                if (L(S) == "array") {
+                        if (formula.getfunctionParam(C).fn == null)
+                            if (formula.iscelldata(C)) {
+                                let S = getCellData(C).data;
+                                if (typeOf(S) == "array") {
                                     let _ = [];
                                     for (let T = 0; T < S.length; T++)
                                         for (let A = 0; A < S[T].length; A++) {
                                             let R = S[T][A];
-                                            R == null || fe(R.v) ? _.push(null) : _.push(R.v)
+                                            R == null || isRealNull(R.v) ? _.push(null) : _.push(R.v)
                                         }
                                     $("#luckysheet-search-formula-parm .parmBox").eq(w).find(".val").text(" = {" + _.join(",") + "}")
                                 } else
@@ -213,24 +213,24 @@ import { L, ht, xe } from "./099-ht.js";
                             } else
                                 $("#luckysheet-search-formula-parm .parmBox").eq(w).find(".val").text(" = {" + C + "}");
                         else
-                            $("#luckysheet-search-formula-parm .parmBox").eq(w).find(".val").text(" = {" + new Function("return " + $.trim(p.functionParserExe("=" + C)))() + "}")
+                            $("#luckysheet-search-formula-parm .parmBox").eq(w).find(".val").text(" = {" + new Function("return " + $.trim(formula.functionParserExe("=" + C)))() + "}")
                     }),
                     $("#luckysheet-formula-functionrange .luckysheet-formula-functionrange-highlight").remove(),
-                    p.data_parm_index = 0,
-                    p.rangestart = !0
+                    formula.data_parm_index = 0,
+                    formula.rangestart = !0
             },
             parmTxtShow: function (e) {
-                if (p.getfunctionParam(e).fn == null)
-                    if (p.iscelldata(e)) {
-                        let n = p.getcellrange(e)
+                if (formula.getfunctionParam(e).fn == null)
+                    if (formula.iscelldata(e)) {
+                        let n = formula.getcellrange(e)
                             , t = n.row[0]
                             , l = n.row[1]
                             , a = n.column[0]
                             , o = n.column[1]
-                            , s = h.visibledatarow[l]
-                            , u = t - 1 == -1 ? 0 : h.visibledatarow[t - 1]
-                            , d = h.visibledatacolumn[o]
-                            , f = a - 1 == -1 ? 0 : h.visibledatacolumn[a - 1];
+                            , s = store.visibledatarow[l]
+                            , u = t - 1 == -1 ? 0 : store.visibledatarow[t - 1]
+                            , d = store.visibledatacolumn[o]
+                            , f = a - 1 == -1 ? 0 : store.visibledatacolumn[a - 1];
                         $("#luckysheet-formula-functionrange-select").css({
                             left: f,
                             width: d - f - 1,
@@ -239,36 +239,36 @@ import { L, ht, xe } from "./099-ht.js";
                         }).show(),
                             $("#luckysheet-formula-help-c").hide(),
                             ir(f, u, d - f - 1, s - u - 1, n.row, n.column);
-                        let m = nr(e).data;
-                        if (L(m) == "array") {
+                        let m = getCellData(e).data;
+                        if (typeOf(m) == "array") {
                             let g = [];
                             for (let y = 0; y < m.length; y++)
                                 for (let v = 0; v < m[y].length; v++) {
                                     let k = m[y][v];
-                                    k == null || fe(k.v) ? g.push(null) : g.push(k.v)
+                                    k == null || isRealNull(k.v) ? g.push(null) : g.push(k.v)
                                 }
-                            $("#luckysheet-search-formula-parm .parmBox").eq(p.data_parm_index).find(".val").text(" = {" + g.join(",") + "}")
+                            $("#luckysheet-search-formula-parm .parmBox").eq(formula.data_parm_index).find(".val").text(" = {" + g.join(",") + "}")
                         } else
-                            $("#luckysheet-search-formula-parm .parmBox").eq(p.data_parm_index).find(".val").text(" = {" + m.v + "}")
+                            $("#luckysheet-search-formula-parm .parmBox").eq(formula.data_parm_index).find(".val").text(" = {" + m.v + "}")
                     } else
-                        $("#luckysheet-search-formula-parm .parmBox").eq(p.data_parm_index).find(".val").text(" = {" + e + "}"),
+                        $("#luckysheet-search-formula-parm .parmBox").eq(formula.data_parm_index).find(".val").text(" = {" + e + "}"),
                             $("#luckysheet-formula-functionrange-select").hide();
                 else {
                     let n;
-                    for (let g = 0; g < p.getfunctionParam(e).param.length; g++)
-                        if (p.iscelldata(p.getfunctionParam(e).param[g])) {
-                            n = p.getfunctionParam(e).param[g];
+                    for (let g = 0; g < formula.getfunctionParam(e).param.length; g++)
+                        if (formula.iscelldata(formula.getfunctionParam(e).param[g])) {
+                            n = formula.getfunctionParam(e).param[g];
                             break
                         }
-                    let t = p.getcellrange(n)
+                    let t = formula.getcellrange(n)
                         , l = t.row[0]
                         , a = t.row[1]
                         , o = t.column[0]
                         , s = t.column[1]
-                        , u = h.visibledatarow[a]
-                        , d = l - 1 == -1 ? 0 : h.visibledatarow[l - 1]
-                        , f = h.visibledatacolumn[s]
-                        , m = o - 1 == -1 ? 0 : h.visibledatacolumn[o - 1];
+                        , u = store.visibledatarow[a]
+                        , d = l - 1 == -1 ? 0 : store.visibledatarow[l - 1]
+                        , f = store.visibledatacolumn[s]
+                        , m = o - 1 == -1 ? 0 : store.visibledatacolumn[o - 1];
                     $("#luckysheet-formula-functionrange-select").css({
                         left: m,
                         width: f - m - 1,
@@ -277,7 +277,7 @@ import { L, ht, xe } from "./099-ht.js";
                     }).show(),
                         $("#luckysheet-formula-help-c").hide(),
                         ir(m, d, f - m - 1, u - d - 1, t.row, t.column),
-                        $("#luckysheet-search-formula-parm .parmBox").eq(p.data_parm_index).find(".val").text(" = {" + new Function("return " + $.trim(p.functionParserExe("=" + e)))() + "}")
+                        $("#luckysheet-search-formula-parm .parmBox").eq(formula.data_parm_index).find(".val").text(" = {" + new Function("return " + $.trim(formula.functionParserExe("=" + e)))() + "}")
                 }
             },
             functionStrCompute: function () {
@@ -285,7 +285,7 @@ import { L, ht, xe } from "./099-ht.js";
                     , n = []
                     , t = -1
                     , l = $("#luckysheet-search-formula-parm").find(".luckysheet-modal-dialog-title-text").text()
-                    , a = h.luckysheet_function[l].p;
+                    , a = store.luckysheet_function[l].p;
                 $("#luckysheet-search-formula-parm .parmBox").each(function (u, d) {
                     let f = $(d).find(".txt input").val(), m;
                     u < a.length ? m = a[u].require : m = a[a.length - 1].require,
@@ -302,16 +302,16 @@ import { L, ht, xe } from "./099-ht.js";
                         n.push($("#luckysheet-search-formula-parm .parmBox").eq(u).find(".txt input").val());
                     o = "=" + $("#luckysheet-search-formula-parm .luckysheet-modal-dialog-title-text").text() + "(" + n.join(",") + ")"
                 }
-                let s = p.functionHTMLGenerate(o);
+                let s = formula.functionHTMLGenerate(o);
                 if ($("#luckysheet-rich-text-editor").html(s),
                     $("#luckysheet-functionbox-cell").html($("#luckysheet-rich-text-editor").html()),
                     e) {
-                    let u = $.trim(p.functionParserExe($("#luckysheet-rich-text-editor").text()))
+                    let u = $.trim(formula.functionParserExe($("#luckysheet-rich-text-editor").text()))
                         , d = null;
                     try {
                         d = new Function("return " + u)()
                     } catch (f) {
-                        d = p.error.n
+                        d = formula.error.n
                     }
                     $("#luckysheet-search-formula-parm .result span").text(d)
                 }

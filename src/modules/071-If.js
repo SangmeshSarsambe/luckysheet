@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function $f(e) {
         e == null && (e = "chart");
@@ -13,7 +13,7 @@ import { Ie } from "./000-runtime-header.js";
             return typeof a != "undefined" ? a : t
         })
     }
-    var If = Ie(() => { }
+    var If = lazyInit(() => { }
     );
 
 export { $f, If, kc };

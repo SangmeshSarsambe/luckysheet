@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Rc, jn } from "./080-Rc.js";
 import { Ac, No } from "./081-Ac.js";
 import { Nc, Vi, Ya, qf } from "./084-Nc.js";
@@ -31,7 +31,7 @@ import { Nc, Vi, Ya, qf } from "./084-Nc.js";
             seconds: l
         }
     }
-    var Pc, zo, jf, Uf, Gf = Ie(() => {
+    var Pc, zo, jf, Uf, Gf = lazyInit(() => {
         Nc();
         Rc();
         Ac();

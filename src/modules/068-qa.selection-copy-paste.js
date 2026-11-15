@@ -1,25 +1,25 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Dt, Mt, de, recogniseFormat } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
-import { Nt, Nt_v1, Oe, Yt, il } from "./030-Yt.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Dt, Mt, de, recogniseFormat } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
+import { getDataBySelection, Nt_v1, Oe, Yt, il } from "./030-Yt.js";
 import { dr, yl } from "./033-dr.js";
-import { Al, it, mt } from "./038-Al.js";
+import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
 import { Ur, za } from "./051-za.js";
 import { _l, gr } from "./055-_l.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { $e, mr } from "./067-mr.condition-format.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Lt, Xt, tt } from "./093-Xt.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Lt, Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
+import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
-    var wp, xt, qa = Ie(() => {
+    var wp, selection, qa = lazyInit(() => {
         Xt();
         nl();
         mr();
@@ -43,7 +43,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 let n = window.clipboardData;
                 n || e && (n = e.originalEvent.clipboardData);
                 let t = " ";
-                if (h.luckysheet_selection_range = [],
+                if (store.luckysheet_selection_range = [],
                     Lt(),
                     n)
                     return n.setData("Text", t),
@@ -83,31 +83,31 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
             copy: function (e) {
                 let n = window.clipboardData;
                 n || (n = e.originalEvent.clipboardData),
-                    h.luckysheet_selection_range = [];
+                    store.luckysheet_selection_range = [];
                 let t = []
                     , l = []
                     , a = []
                     , o = !1
                     , s = !1;
-                for (let y = 0; y < h.luckysheet_select_save.length; y++) {
-                    let v = h.luckysheet_select_save[y]
+                for (let y = 0; y < store.luckysheet_select_save.length; y++) {
+                    let v = store.luckysheet_select_save[y]
                         , k = v.row[0]
                         , b = v.row[1]
                         , w = v.column[0]
                         , x = v.column[1];
                     for (let C = k; C <= b; C++)
-                        if (1==1 || !(h.config.rowhidden != null && h.config.rowhidden[C] != null) ) {
+                        if (1==1 || !(store.config.rowhidden != null && store.config.rowhidden[C] != null) ) {
                             t.includes(C) || t.push(C),
-                                h.config.rowlen != null && C in h.config.rowlen && (o = !0);
+                                store.config.rowlen != null && C in store.config.rowlen && (o = !0);
                             for (let S = w; S <= x; S++) {
-                                if (1 == 0 && h.config.colhidden != null && h.config.colhidden[S] != null)
+                                if (1 == 0 && store.config.colhidden != null && store.config.colhidden[S] != null)
                                     continue;
                                 l.includes(S) || l.push(S);
-                                let _ = h.flowdata[C][S];
-                                L(_) == "object" && "mc" in _ && _.mc.rs != null && (s = !0)
+                                let _ = store.flowdata[C][S];
+                                typeOf(_) == "object" && "mc" in _ && _.mc.rs != null && (s = !0)
                             }
                         }
-                    h.luckysheet_selection_range.push({
+                    store.luckysheet_selection_range.push({
                         row: v.row,
                         column: v.column
                     }),
@@ -117,32 +117,32 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         })
                 }
                 Lt(),
-                    h.luckysheet_copy_save = {
-                        dataSheetIndex: h.currentSheetIndex,
+                    store.luckysheet_copy_save = {
+                        dataSheetIndex: store.currentSheetIndex,
                         copyRange: a,
                         RowlChange: o,
                         HasMC: s
                     };
                 let u = this, d;
-                h.config.borderInfo && h.config.borderInfo.length > 0 && (d = Ur());
+                store.config.borderInfo && store.config.borderInfo.length > 0 && (d = Ur());
                 let f = ""
-                    , m = we.deepCopyFlowData(h.flowdata)
+                    , m = editor.deepCopyFlowData(store.flowdata)
                     , g = "";
                 for (let y = 0; y < t.length; y++) {
                     let v = t[y];
-                    if (1 == 1 || !(h.config.rowhidden != null && h.config.rowhidden[v] != null)) {
-                        h.config == null || h.config.rowlen == null || h.config.rowlen[v.toString()] == null ? f += '<tr height="19">' : f += `<tr height="${h.config.rowlen[v.toString()]}">`;
+                    if (1 == 1 || !(store.config.rowhidden != null && store.config.rowhidden[v] != null)) {
+                        store.config == null || store.config.rowlen == null || store.config.rowlen[v.toString()] == null ? f += '<tr height="19">' : f += `<tr height="${store.config.rowlen[v.toString()]}">`;
                         for (let k = 0; k < l.length; k++) {
                             let b = l[k];
-                            if (v == t[0] && (h.config == null || h.config.columnlen == null || h.config.columnlen[b.toString()] == null ? g += '<col width="72px"></col>' : g += '<col width="' + h.config.columnlen[b.toString()] + 'px"></col>'),
-                                1 == 0 && h.config.colhidden != null && h.config.colhidden[b] != null)
+                            if (v == t[0] && (store.config == null || store.config.columnlen == null || store.config.columnlen[b.toString()] == null ? g += '<col width="72px"></col>' : g += '<col width="' + store.config.columnlen[b.toString()] + 'px"></col>'),
+                                1 == 0 && store.config.colhidden != null && store.config.colhidden[b] != null)
                                 continue;
                             let w = '<td ${span} style="${style}">';
                             if (m[v] != null && m[v][b] != null) {
                                 let x = "", C = "", S = /^(w|W)((0?)|(0\.0+))$/, _;
                                 if (m[v][b].ct != null && m[v][b].ct.fa != null && m[v][b].ct.fa.match(S) ? _ = Oe(v, b, m) : _ = Oe(v, b, m, "m"),
                                     x += be.getStyleByCell(m, v, b),
-                                    L(m[v][b]) == "object" && "mc" in m[v][b])
+                                    typeOf(m[v][b]) == "object" && "mc" in m[v][b])
                                     if ("rs" in m[v][b].mc) {
                                         if (C = 'rowspan="' + m[v][b].mc.rs + '" colspan="' + m[v][b].mc.cs + '"',
                                             d && d[v + "_" + b]) {
@@ -315,7 +315,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     }
                 }
                 if (f = `<table data-type="luckysheet_copy_action_table"><colgroup>${g}</colgroup>` + f + "</table>",
-                    h.iscopyself = !0,
+                    store.iscopyself = !0,
                     n)
                     return n.setData("Text", f),
                         !1;
@@ -334,13 +334,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
             copybyformat: function (e, n) {
                 let t = window.clipboardData;
                 t || (t = e.originalEvent && e.originalEvent.clipboardData),
-                    h.luckysheet_selection_range = [{
-                        row: h.luckysheet_select_save[0].row,
-                        column: h.luckysheet_select_save[0].column
+                    store.luckysheet_selection_range = [{
+                        row: store.luckysheet_select_save[0].row,
+                        column: store.luckysheet_select_save[0].column
                     }],
                     Lt();
                 let l = n;
-                if (h.iscopyself = !0,
+                if (store.iscopyself = !0,
                     t)
                     return t.setData("Text", l),
                         !1;
@@ -359,38 +359,38 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
             isPasteAction: !1,
             paste: function (e, n) {
                 let t = this;
-                if (h.allowEdit === !1)
+                if (store.allowEdit === !1)
                     return;
-                let a = Q().drag
+                let a = getLocale().drag
                     , o = $("#luckysheet-copy-content");
                 o.focus(),
                     o.select(),
                     setTimeout(function () {
                         let s = o.html();
-                        s.indexOf("luckysheet_copy_action_table") > -1 && h.luckysheet_copy_save.copyRange != null && h.luckysheet_copy_save.copyRange.length > 0 ? h.luckysheet_paste_iscut ? (h.luckysheet_paste_iscut = !1,
-                            t.pasteHandlerOfCutPaste(h.luckysheet_copy_save),
-                            t.clearcopy(e)) : t.pasteHandlerOfCopyPaste(h.luckysheet_copy_save) : s.indexOf("luckysheet_copy_action_image") > -1 ? Re.pasteImgItem() : n != "btn" ? t.pasteHandler(s) : de() ? alert(a.pasteMustKeybordAlert) : U.info(a.pasteMustKeybordAlertHTMLTitle, a.pasteMustKeybordAlertHTML)
+                        s.indexOf("luckysheet_copy_action_table") > -1 && store.luckysheet_copy_save.copyRange != null && store.luckysheet_copy_save.copyRange.length > 0 ? store.luckysheet_paste_iscut ? (store.luckysheet_paste_iscut = !1,
+                            t.pasteHandlerOfCutPaste(store.luckysheet_copy_save),
+                            t.clearcopy(e)) : t.pasteHandlerOfCopyPaste(store.luckysheet_copy_save) : s.indexOf("luckysheet_copy_action_image") > -1 ? Re.pasteImgItem() : n != "btn" ? t.pasteHandler(s) : de() ? alert(a.pasteMustKeybordAlert) : tooltip.info(a.pasteMustKeybordAlertHTMLTitle, a.pasteMustKeybordAlertHTML)
                     }, 10)
             },
             pasteValue: function (e, n) {
                 let t = this;
-                if (h.allowEdit === !1)
+                if (store.allowEdit === !1)
                     return;
-                let a = Q().drag
+                let a = getLocale().drag
                     , o = $("#luckysheet-copy-content");
                 o.focus(),
                     o.select(),
                     setTimeout(function () {
                         let s = o.html();
-                        s.indexOf("luckysheet_copy_action_table") > -1 && h.luckysheet_copy_save.copyRange != null && h.luckysheet_copy_save.copyRange.length > 0 ? h.luckysheet_paste_iscut ? (h.luckysheet_paste_iscut = !1,
-                            t.pasteHandlerOfCutPaste(h.luckysheet_copy_save),
-                            t.clearcopy(e)) : t.pasteHandlerOfCopyPasteValues(h.luckysheet_copy_save) : s.indexOf("luckysheet_copy_action_image") > -1 ? Re.pasteImgItem() : n != "btn" ? t.pasteHandler(s) : de() ? alert(a.pasteMustKeybordAlert) : U.info(a.pasteMustKeybordAlertHTMLTitle, a.pasteMustKeybordAlertHTML)
+                        s.indexOf("luckysheet_copy_action_table") > -1 && store.luckysheet_copy_save.copyRange != null && store.luckysheet_copy_save.copyRange.length > 0 ? store.luckysheet_paste_iscut ? (store.luckysheet_paste_iscut = !1,
+                            t.pasteHandlerOfCutPaste(store.luckysheet_copy_save),
+                            t.clearcopy(e)) : t.pasteHandlerOfCopyPasteValues(store.luckysheet_copy_save) : s.indexOf("luckysheet_copy_action_image") > -1 ? Re.pasteImgItem() : n != "btn" ? t.pasteHandler(s) : de() ? alert(a.pasteMustKeybordAlert) : tooltip.info(a.pasteMustKeybordAlertHTMLTitle, a.pasteMustKeybordAlertHTML)
                     }, 10)
             },
             pasteHandler: async function (e, n) {
-                if (!gr(h.luckysheet_select_save, h.currentSheetIndex) || h.allowEdit === !1) return;
+                if (!gr(store.luckysheet_select_save, store.currentSheetIndex) || store.allowEdit === !1) return;
 
-                const l = Q().paste;
+                const l = getLocale().paste;
 
                 // ✅ Helpers for formula/text detection from clipboard
                 function stripDirectionalMarks(s) {
@@ -422,8 +422,8 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                         // ✅ Remove from formula dependency/group tracking
                         // (pasteHandlerOfCopyPaste uses p.delFunctionGroup)
-                        if (p && typeof p.delFunctionGroup === "function") {
-                            p.delFunctionGroup(r, c);
+                        if (formula && typeof formula.delFunctionGroup === "function") {
+                            formula.delFunctionGroup(r, c);
                         }
                     }
                 }
@@ -434,26 +434,26 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 if (typeof e === "object") {
                     if (e.length === 0) return;
 
-                    let cfg = lsDeepCopyObject(h.config);
+                    let cfg = lsDeepCopyObject(store.config);
                     cfg.merge == null && (cfg.merge = {});
                     JSON.stringify(n).length > 2 && cfg.borderInfo == null && (cfg.borderInfo = []);
 
                     const rowCount = e.length;
                     const colCount = e[0].length;
 
-                    const startRow = h.luckysheet_select_save[0].row[0];
+                    const startRow = store.luckysheet_select_save[0].row[0];
                     const endRow = startRow + rowCount - 1;
-                    const startCol = h.luckysheet_select_save[0].column[0];
+                    const startCol = store.luckysheet_select_save[0].column[0];
                     const endCol = startCol + colCount - 1;
 
                     if (cfg.merge && Dt(cfg, startRow, endRow, startCol, endCol)) {
                         de()
                             ? alert(l.errorNotAllowMerged)
-                            : U.info(`<i class="fa fa-exclamation-triangle"></i>${l.warning}`, l.errorNotAllowMerged);
+                            : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${l.warning}`, l.errorNotAllowMerged);
                         return;
                     }
 
-                    let y = we.deepCopyFlowData(h.flowdata);
+                    let y = editor.deepCopyFlowData(store.flowdata);
                     let addRow = endRow - y.length + 1;
                     let addCol = endCol - y[0].length + 1;
 
@@ -465,7 +465,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                     for (let r = startRow; r <= endRow; r++) {
                         let row = [].concat(y[r]);
-                        let rowHeight = h.defaultrowlen;
+                        let rowHeight = store.defaultrowlen;
                         cfg.rowlen[r] != null && (rowHeight = cfg.rowlen[r]);
 
                         for (let c = startCol; c <= endCol; c++) {
@@ -474,7 +474,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                             clearOldFormula(row[c], r, c);
 
                             // remove old merge
-                            if (L(row[c]) === "object" && row[c]?.mc) {
+                            if (typeOf(row[c]) === "object" && row[c]?.mc) {
                                 row[c].mc.rs && delete cfg.merge[row[c].mc.r + "_" + row[c].mc.c];
                                 delete row[c].mc;
                             }
@@ -501,7 +501,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                     if (looksLikeFormulaFromText(textCandidate)) {
                                         const F = normalizeFormulaFromText(textCandidate);
                                         lsState.cellDataCache = null;
-                                        const ae = p.execfunction(F, r, c, void 0);
+                                        const ae = formula.execfunction(F, r, c, void 0);
                                         pastedCell.f = ae[2];
                                         pastedCell.v = ae[1];
                                         if (pastedCell.ct && pastedCell.ct.fa) {
@@ -521,7 +521,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                     // It already has a formula: recompute to bind it to current r,c
                                     const F = pastedCell.f.startsWith("=") ? pastedCell.f : "=" + pastedCell.f;
                                     lsState.cellDataCache = null;
-                                    const ae = p.execfunction(F, r, c, void 0);
+                                    const ae = formula.execfunction(F, r, c, void 0);
                                     pastedCell.f = ae[2];
                                     pastedCell.v = ae[1];
                                     if (pastedCell.ct && pastedCell.ct.fa) {
@@ -537,14 +537,14 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                 const F = normalizeFormulaFromText(src);
                                 let cellObj = {};
                                 lsState.cellDataCache = null;
-                                const ae = p.execfunction(F, r, c, void 0);
+                                const ae = formula.execfunction(F, r, c, void 0);
                                 cellObj.f = ae[2];
                                 cellObj.v = ae[1];
                                 cellObj.m = ae[1];
                                 pastedCell = cellObj;
                             } else {
                                 // Primitive value (text/number), keep as value
-                                pastedCell = it(src);
+                                pastedCell = generateCellValue(src);
                                 pastedCell = { v: pastedCell[2], ct: pastedCell[1], m: pastedCell[0] };
                                 // no formula props
                             }
@@ -589,10 +589,10 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         }
 
                         y[r] = row;
-                        rowHeight !== h.defaultrowlen && (cfg.rowlen[r] = rowHeight);
+                        rowHeight !== store.defaultrowlen && (cfg.rowlen[r] = rowHeight);
                     }
 
-                    h.luckysheet_select_save = [{ row: [startRow, endRow], column: [startCol, endCol] }];
+                    store.luckysheet_select_save = [{ row: [startRow, endRow], column: [startCol, endCol] }];
 
                     // ✅ NO execFunctionGroup; we have already computed cell values when a formula is pasted
 
@@ -601,9 +601,9 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         : { cfg };
 
                     // ✅ Match copy-paste style: calc = false, but formulas already evaluated
-                    Ye(y, h.luckysheet_select_save, options, true, true, false, h.flowdata);
+                    refreshGrid(y, store.luckysheet_select_save, options, true, true, false, store.flowdata);
 
-                    if (!(addRow > 0 || addCol > 0 || needRowResize)) tt();
+                    if (!(addRow > 0 || addCol > 0 || needRowResize)) showSelectionHighlight();
                     return;
                 }
 
@@ -613,8 +613,8 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 e = e.replace(/\r/g, "");
                 let rows = e.split("\n").map(r => r.split("\t")).filter(r => r.length);
 
-                let u = we.deepCopyFlowData(h.flowdata);
-                let sel = h.luckysheet_select_save.at(-1);
+                let u = editor.deepCopyFlowData(store.flowdata);
+                let sel = store.luckysheet_select_save.at(-1);
 
                 let sr = sel.row?.[0] ?? 0;
                 let sc = sel.column?.[0] ?? 0;
@@ -622,10 +622,10 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 let rc = rows.length;
                 let cc = rows[0].length;
 
-                if (h.config.merge && Dt(h.config, sr, sr + rc - 1, sc, sc + cc - 1)) {
+                if (store.config.merge && Dt(store.config, sr, sr + rc - 1, sc, sc + cc - 1)) {
                     de()
                         ? alert(l.errorNotAllowMerged)
-                        : U.info(`<i class="fa fa-exclamation-triangle"></i>${l.warning}`, l.errorNotAllowMerged);
+                        : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${l.warning}`, l.errorNotAllowMerged);
                     return;
                 }
 
@@ -650,7 +650,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                             if (!oldCell || typeof oldCell !== "object") oldCell = {};
 
                             lsState.cellDataCache = null;
-                            const ae = p.execfunction(F, sr + r, sc + c, void 0);
+                            const ae = formula.execfunction(F, sr + r, sc + c, void 0);
 
                             // ae[2] = normalized formula, ae[1] = calculated value
                             oldCell.f = ae[2];
@@ -683,7 +683,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                             }
                         }
 
-                        if (B(val)) val = oldCell?.ct?.fa === "@" ? String(val) : parseFloat(val);
+                        if (isRealNumber(val)) val = oldCell?.ct?.fa === "@" ? String(val) : parseFloat(val);
 
                         if (oldCell && typeof oldCell === "object") {
                             oldCell.v = val;
@@ -696,7 +696,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                             row[sc + c] = oldCell;
                         } else {
-                            let t = it(val);
+                            let t = generateCellValue(val);
                             row[sc + c] = { v: t[2], ct: t[1], m: t[0] };
                         }
                     }
@@ -710,18 +710,18 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 // ✅ NO execFunctionGroup; each pasted formula is computed immediately
                 const options = (addR > 0 || addC > 0) ? { RowlChange: !0 } : {};
 
-                Ye(u, h.luckysheet_select_save, options, true, true, false, h.flowdata);
-                if (!(addR > 0 || addC > 0)) tt();
+                refreshGrid(u, store.luckysheet_select_save, options, true, true, false, store.flowdata);
+                if (!(addR > 0 || addC > 0)) showSelectionHighlight();
             },
 
 
 
 
             pasteHandlerOfCutPaste: async function (e) {
-                if (!gr(h.luckysheet_select_save, h.currentSheetIndex)) return;
+                if (!gr(store.luckysheet_select_save, store.currentSheetIndex)) return;
 
-                let t = Q().paste,
-                    l = lsDeepCopyObject(h.config);
+                let t = getLocale().paste,
+                    l = lsDeepCopyObject(store.config);
                 l.merge == null && (l.merge = {});
 
                 // ---- Source (cut) meta ----
@@ -741,7 +741,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 // ---- Read source cells matrix (same logic as copy handler) ----
                 for (let se = 0; se < cutRanges.length; se++) {
-                    let ie = Nt({ row: cutRanges[se].row, column: cutRanges[se].column }, s);
+                    let ie = getDataBySelection({ row: cutRanges[se].row, column: cutRanges[se].column }, s);
 
                     if (cutRanges.length > 1) {
                         if (u == cutRanges[1].row[0] && d == cutRanges[1].row[1]) {
@@ -782,7 +782,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 // ---- Destination selection ----
                 let k = v.length,
                     b = v[0].length,
-                    w = h.luckysheet_select_save[h.luckysheet_select_save.length - 1],
+                    w = store.luckysheet_select_save[store.luckysheet_select_save.length - 1],
                     x = w.row[0],
                     C = w.row[1],
                     S = w.column[0],
@@ -796,12 +796,12 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 let R = !1;
                 if (l.merge != null && (R = Dt(l, x, C, S, _)), R) {
                     de() ? alert(t.errorNotAllowMerged)
-                        : U.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
+                        : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
                     return;
                 }
 
                 // ---- Prepare flowdata for current sheet (target) ----
-                let N = we.deepCopyFlowData(h.flowdata),
+                let N = editor.deepCopyFlowData(store.flowdata),
                     D = N.length,
                     E = N[0].length,
                     P = k + x - D,
@@ -813,11 +813,11 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 // ---- Source border + dataVerification snapshots ----
                 let O = Ur(s),
-                    V = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification),
+                    V = lsDeepCopyObject(store.luckysheetfile[sheetPosition(s)].dataVerification),
                     q = null;
 
                 // ---- Overlap handling (same sheet cut/paste) ----
-                let sameSheet = (s === h.currentSheetIndex);
+                let sameSheet = (s === store.currentSheetIndex);
 
                 function rectsOverlap(r1, r2) {
                     return !(r2.r1 > r1.r2 || r2.r2 < r1.r1 || r2.c1 > r1.c2 || r2.c2 < r1.c1);
@@ -876,13 +876,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         let srcKey = (u + (G - x)) + "_" + (f + (pe - S));
                         if (V[srcKey]) {
                             if (q == null) {
-                                q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                q = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dataVerification);
                             }
                             q[G + "_" + pe] = V[srcKey];
                         }
 
                         // Merge cleanup on target cell before applying new value
-                        if (L(le[pe]) == "object" && "mc" in le[pe]) {
+                        if (typeOf(le[pe]) == "object" && "mc" in le[pe]) {
                             if ("rs" in le[pe].mc) {
                                 delete l.merge[le[pe].mc.r + "_" + le[pe].mc.c];
                             }
@@ -900,13 +900,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         if (oe != null && oe.f != null) {
                             let Fe = oe.f;
 
-                            if (ue > 0) Fe = "=" + p.functionCopy(Fe, "down", ue);
-                            if (ue < 0) Fe = "=" + p.functionCopy(Fe, "up", Math.abs(ue));
-                            if (he > 0) Fe = "=" + p.functionCopy(Fe, "right", he);
-                            if (he < 0) Fe = "=" + p.functionCopy(Fe, "left", Math.abs(he));
+                            if (ue > 0) Fe = "=" + formula.functionCopy(Fe, "down", ue);
+                            if (ue < 0) Fe = "=" + formula.functionCopy(Fe, "up", Math.abs(ue));
+                            if (he > 0) Fe = "=" + formula.functionCopy(Fe, "right", he);
+                            if (he < 0) Fe = "=" + formula.functionCopy(Fe, "left", Math.abs(he));
 
                             lsState.cellDataCache = null;
-                            let ae = p.execfunction(Fe, G, pe, void 0);
+                            let ae = formula.execfunction(Fe, G, pe, void 0);
 
                             if (oe.spl != null) {
                                 oe.f = ae[2];
@@ -922,7 +922,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         }
 
                         if (oe && !oe.f) {
-                            p.delFunctionGroup(G, pe);
+                            formula.delFunctionGroup(G, pe);
                         }
 
                         le[pe] = lsDeepCopyObject(oe);
@@ -950,11 +950,11 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 // ---- CUT-specific: Clear source cells, borders, merges, validations ----
                 // If cutting from another sheet, operate on that sheet's stored data/config.
-                let srcFile = h.luckysheetfile[K(s)];
+                let srcFile = store.luckysheetfile[sheetPosition(s)];
                 let srcCfg = lsDeepCopyObject(srcFile.config || {});
                 srcCfg.merge == null && (srcCfg.merge = {});
 
-                let srcFlow = sameSheet ? N : we.deepCopyFlowData(srcFile.data);
+                let srcFlow = sameSheet ? N : editor.deepCopyFlowData(srcFile.data);
                 let srcDV = lsDeepCopyObject(srcFile.dataVerification);
 
                 // We will push border clearing into the *correct* config object.
@@ -978,7 +978,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                         // Remove merge definitions and mc from cell
                         let cell = rowArr[c];
-                        if (L(cell) === "object" && cell && "mc" in cell) {
+                        if (typeOf(cell) === "object" && cell && "mc" in cell) {
                             if (cell.mc && cell.mc.rs != null) {
                                 delete srcCfg.merge[cell.mc.r + "_" + cell.mc.c];
                             }
@@ -986,7 +986,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                         // Clear function groups only when operating current sheet
                         if (sameSheet) {
-                            try { p.delFunctionGroup(r, c); } catch (ex) { /* ignore */ }
+                            try { formula.delFunctionGroup(r, c); } catch (ex) { /* ignore */ }
                         }
 
                         // Clear cell
@@ -1016,7 +1016,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     if (srcCF != null && srcCF.length > 0) {
 
                         // target CF list
-                        let tgtFile = h.luckysheetfile[K(h.currentSheetIndex)];
+                        let tgtFile = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                         let tgtCF = lsDeepCopyArray(tgtFile.luckysheet_conditionformat_save);
 
                         let movedRules = [];
@@ -1083,7 +1083,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     // if CF updated above, it's already written into srcFile
                 } else {
                     // same sheet: srcFlow is N already; update DV object q must reflect deletions too
-                    if (q == null) q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                    if (q == null) q = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dataVerification);
                     // apply deletions from srcDV into q
                     // easiest: replace q fully with srcDV (since same sheet)
                     q = srcDV;
@@ -1097,13 +1097,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 if (o || P > 0 || z > 0) {
                     l = yl(N, x, C, l);
                     const se = { cfg: l, RowlChange: !0, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
 
 
                     _shiftCrossSheetReference({
                         type: "moveRange",
                         fromSheetIndex: s,                 // source sheet index
-                        toSheetIndex: h.currentSheetIndex, // destination sheet index
+                        toSheetIndex: store.currentSheetIndex, // destination sheet index
                         fromRowIndex: u,
                         fromColIndex: f,
                         rowCount: (d - u + 1),
@@ -1115,13 +1115,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 } else {
                     const se = { cfg: l, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
 
 
                     _shiftCrossSheetReference({
                         type: "moveRange",
                         fromSheetIndex: s,                 // source sheet index
-                        toSheetIndex: h.currentSheetIndex, // destination sheet index
+                        toSheetIndex: store.currentSheetIndex, // destination sheet index
                         fromRowIndex: u,
                         fromColIndex: f,
                         rowCount: (d - u + 1),
@@ -1131,13 +1131,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         partialPolicy: "keep"              // or "ref"
                     });
 
-                    tt();
+                    showSelectionHighlight();
                 }
             },
             pasteHandlerOfCopyPaste: async function (e) {
-                if (!gr(h.luckysheet_select_save, h.currentSheetIndex)) return;
-                let t = Q().paste,
-                    l = lsDeepCopyObject(h.config);
+                if (!gr(store.luckysheet_select_save, store.currentSheetIndex)) return;
+                let t = getLocale().paste,
+                    l = lsDeepCopyObject(store.config);
                 l.merge == null && (l.merge = {});
 
                 let a = e.HasMC,
@@ -1192,7 +1192,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 let k = v.length,
                     b = v[0].length,
-                    w = h.luckysheet_select_save[h.luckysheet_select_save.length - 1],
+                    w = store.luckysheet_select_save[store.luckysheet_select_save.length - 1],
                     x = w.row[0],
                     C = w.row[1],
                     S = w.column[0],
@@ -1208,13 +1208,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 let R = !1;
                 if (l.merge != null && (R = Dt(l, x, C, S, _)), R) {
                     de() ? alert(t.errorNotAllowMerged)
-                        : U.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
+                        : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
                     return;
                 }
 
                 let I = (C - x + 1) / k,
                     F = (_ - S + 1) / b,
-                    N = we.deepCopyFlowData(h.flowdata),
+                    N = editor.deepCopyFlowData(store.flowdata),
                     D = N.length,
                     E = N[0].length,
                     P = k + x - D,
@@ -1225,7 +1225,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 }
 
                 let O = Ur(s),
-                    V = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification),
+                    V = lsDeepCopyObject(store.luckysheetfile[sheetPosition(s)].dataVerification),
                     q = null,
                     Y = 0,
                     X = 0,
@@ -1281,13 +1281,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                 // Data verification
                                 if (V[u + G - Y + "_" + (f + pe - X)]) {
                                     if (q == null) {
-                                        q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                        q = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dataVerification);
                                     }
                                     q[G + "_" + pe] = V[u + G - Y + "_" + (f + pe - X)];
                                 }
 
                                 // Merge cleanup
-                                if (L(le[pe]) == "object" && "mc" in le[pe]) {
+                                if (typeOf(le[pe]) == "object" && "mc" in le[pe]) {
                                     if ("rs" in le[pe].mc) {
                                         delete l.merge[le[pe].mc.r + "_" + le[pe].mc.c];
                                     }
@@ -1303,12 +1303,12 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                 if (oe != null && oe.f != null) {
                                     let Fe = oe.f;
 
-                                    if (ue > 0) Fe = "=" + p.functionCopy(Fe, "down", ue);
-                                    if (ue < 0) Fe = "=" + p.functionCopy(Fe, "up", Math.abs(ue));
-                                    if (he > 0) Fe = "=" + p.functionCopy(Fe, "right", he);
-                                    if (he < 0) Fe = "=" + p.functionCopy(Fe, "left", Math.abs(he));
+                                    if (ue > 0) Fe = "=" + formula.functionCopy(Fe, "down", ue);
+                                    if (ue < 0) Fe = "=" + formula.functionCopy(Fe, "up", Math.abs(ue));
+                                    if (he > 0) Fe = "=" + formula.functionCopy(Fe, "right", he);
+                                    if (he < 0) Fe = "=" + formula.functionCopy(Fe, "left", Math.abs(he));
                                     lsState.cellDataCache = null;
-                                    let ae = p.execfunction(Fe, G, pe, void 0);
+                                    let ae = formula.execfunction(Fe, G, pe, void 0);
 
                                     if (oe.spl != null) {
                                         oe.f = ae[2];
@@ -1323,7 +1323,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                     }
                                 }
                                 if (oe && !oe.f) {
-                                    p.delFunctionGroup(G, pe);
+                                    formula.delFunctionGroup(G, pe);
                                 }
                                 le[pe] = lsDeepCopyObject(oe);
 
@@ -1355,8 +1355,8 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 // Conditional formatting copy for single-range paste
                 let ce = null;
                 if (e.copyRange.length == 1) {
-                    let seFile = h.luckysheetfile[K(s)],
-                        ieFile = h.luckysheetfile[K(h.currentSheetIndex)],
+                    let seFile = store.luckysheetfile[sheetPosition(s)],
+                        ieFile = store.luckysheetfile[sheetPosition(store.currentSheetIndex)],
                         ue = lsDeepCopyArray(seFile.luckysheet_conditionformat_save);
 
                     if (ue != null && ue.length > 0) {
@@ -1400,9 +1400,9 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 // 🔴 IMPORTANT: Wait for async batch formula execution to finish BEFORE applying updates
                 // This wrapper handles both Promise-returning and callback-style execfunctionGroup.
                 const args = {
-                    sheetIndex: h.currentSheetIndex,
+                    sheetIndex: store.currentSheetIndex,
                     flowdata: N,
-                    selection: h.luckysheet_select_save
+                    selection: store.luckysheet_select_save
                 };
 
 
@@ -1411,23 +1411,23 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 if (o || P > 0 || z > 0) {
                     l = yl(N, x, C, l);
                     const se = { cfg: l, RowlChange: !0, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
                 } else {
                     const se = { cfg: l, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
-                    tt();
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
+                    showSelectionHighlight();
                 }
             },
             pasteHandlerOfCopyPasteValues: async function (e) {
-                if (!gr(h.luckysheet_select_save, h.currentSheetIndex)) return;
+                if (!gr(store.luckysheet_select_save, store.currentSheetIndex)) return;
 
                 // ---- Paste special mode (default: values only)
                 // You can pass e.pasteSpecial = "values" | "all"
                 const pasteSpecial = e.pasteSpecial || "values"; // "values" => values-only
                 const valuesOnly = pasteSpecial === "values";
 
-                let t = Q().paste;
-                let l = lsDeepCopyObject(h.config);
+                let t = getLocale().paste;
+                let l = lsDeepCopyObject(store.config);
                 if (l.merge == null) l.merge = {};
 
                 const hasMC = e.HasMC;
@@ -1446,7 +1446,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 let needTranspose = false;
 
                 for (let se = 0; se < e.copyRange.length; se++) {
-                    let ie = Nt({ row: e.copyRange[se].row, column: e.copyRange[se].column }, sourceSheetIndex);
+                    let ie = getDataBySelection({ row: e.copyRange[se].row, column: e.copyRange[se].column }, sourceSheetIndex);
 
                     if (e.copyRange.length > 1) {
                         if (u === e.copyRange[1].row[0] && d === e.copyRange[1].row[1]) {
@@ -1474,7 +1474,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 // ---------------------------
                 const toValuesOnlyCell = (cell) => {
                     if (cell == null) return null;
-                    if (L(cell) !== "object") return cell;
+                    if (typeOf(cell) !== "object") return cell;
 
                     const c = lsDeepCopyObject(cell);
 
@@ -1516,7 +1516,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 const k = v.length;
                 const b = v[0].length;
 
-                const w = h.luckysheet_select_save[h.luckysheet_select_save.length - 1];
+                const w = store.luckysheet_select_save[store.luckysheet_select_save.length - 1];
                 let x = w.row[0], C = w.row[1];
                 let S = w.column[0], _ = w.column[1];
 
@@ -1538,7 +1538,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                     if (mergedConflict) {
                         de() ? alert(t.errorNotAllowMerged)
-                            : U.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
+                            : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
                         return;
                     }
                 }
@@ -1549,7 +1549,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 const I = (C - x + 1) / k;
                 const F = (_ - S + 1) / b;
 
-                let N = we.deepCopyFlowData(h.flowdata);
+                let N = editor.deepCopyFlowData(store.flowdata);
                 const D = N.length, E = N[0].length;
                 const P = k + x - D;
                 const z = b + S - E;
@@ -1560,7 +1560,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
 
                 // Only needed when copying borders/validation/etc.
                 const borderMap = valuesOnly ? null : Ur(sourceSheetIndex);
-                const srcDV = valuesOnly ? null : lsDeepCopyObject(h.luckysheetfile[K(sourceSheetIndex)].dataVerification);
+                const srcDV = valuesOnly ? null : lsDeepCopyObject(store.luckysheetfile[sheetPosition(sourceSheetIndex)].dataVerification);
 
                 let q = null;     // destination data verification changes
                 let ce = null;    // conditional formats copy (kept only in "all")
@@ -1606,20 +1606,20 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                     // Data verification
                                     if (srcDV && srcDV[u + G - Y + "_" + (f + pe - X)]) {
                                         if (q == null) {
-                                            q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                            q = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dataVerification);
                                         }
                                         q[G + "_" + pe] = srcDV[u + G - Y + "_" + (f + pe - X)];
                                     }
 
                                     // Merge cleanup in destination cell
-                                    if (L(le[pe]) === "object" && "mc" in le[pe]) {
+                                    if (typeOf(le[pe]) === "object" && "mc" in le[pe]) {
                                         if ("rs" in le[pe].mc) delete l.merge[le[pe].mc.r + "_" + le[pe].mc.c];
                                         delete le[pe].mc;
                                     }
                                 } else {
                                     // Values-only: if destination had a formula, remove it from calc chain
                                     if (le[pe] && le[pe].f) {
-                                        p.delFunctionGroup(G, pe);
+                                        formula.delFunctionGroup(G, pe);
                                     }
                                 }
 
@@ -1664,18 +1664,18 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 if (rowlChange || P > 0 || z > 0) {
                     if (!valuesOnly) l = yl(N, x, C, l); // formatting recalcs only in "all"
                     const se = { cfg: l, RowlChange: true, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
                 } else {
                     const se = { cfg: l, cdformat: ce, dataVerification: q };
-                    Ye(N, h.luckysheet_select_save, se, true, true, false, h.flowdata);
-                    tt();
+                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
+                    showSelectionHighlight();
                 }
             },
             pasteHandlerOfPaintModel: function (e) {
-                if (!gr(h.luckysheet_select_save, h.currentSheetIndex))
+                if (!gr(store.luckysheet_select_save, store.currentSheetIndex))
                     return;
-                let t = Q().paste
-                    , l = lsDeepCopyObject(h.config);
+                let t = getLocale().paste
+                    , l = lsDeepCopyObject(store.config);
                 l.merge == null && (l.merge = {});
                 let a = e.HasMC
                     , o = e.RowlChange
@@ -1684,11 +1684,11 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     , d = e.copyRange[0].row[1]
                     , f = e.copyRange[0].column[0]
                     , m = e.copyRange[0].column[1]
-                    , g = lsDeepCopyArray(Nt({
+                    , g = lsDeepCopyArray(getDataBySelection({
                         row: [u, d],
                         column: [f, m]
                     }, s))
-                    , y = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                    , y = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , v = y.row[0]
                     , k = y.row[1]
                     , b = y.column[0]
@@ -1699,7 +1699,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     let q = !1;
                     if (l.merge != null && (q = Dt(l, v, v + x - 1, b, b + C - 1)),
                         q) {
-                        de() ? alert(t.errorNotAllowMerged) : U.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
+                        de() ? alert(t.errorNotAllowMerged) : tooltip.info(`<i class="fa fa-exclamation-triangle"></i>${t.warning}`, t.errorNotAllowMerged);
                         return
                     }
                     k = v + x - 1,
@@ -1707,11 +1707,11 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 }
                 let S = Math.ceil((k - v + 1) / x)
                     , _ = Math.ceil((w - b + 1) / C)
-                    , T = we.deepCopyFlowData(h.flowdata)
+                    , T = editor.deepCopyFlowData(store.flowdata)
                     , A = T[0].length
                     , R = T.length
                     , I = Ur(s)
-                    , F = lsDeepCopyObject(h.luckysheetfile[K(s)].dataVerification)
+                    , F = lsDeepCopyObject(store.luckysheetfile[sheetPosition(s)].dataVerification)
                     , N = null
                     , D = 0
                     , E = 0
@@ -1758,9 +1758,9 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                     l.borderInfo == null && (l.borderInfo = []),
                                         l.borderInfo.push(ie)
                                 }
-                                F[u + ee - D + "_" + (f + ce - E)] && (N == null && (N = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification)),
+                                F[u + ee - D + "_" + (f + ce - E)] && (N == null && (N = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dataVerification)),
                                     N[ee + "_" + ce] = F[u + ee - D + "_" + (f + ce - E)]),
-                                    L(te[ce]) == "object" && "mc" in te[ce] && ("rs" in te[ce].mc && delete l.merge[te[ce].mc.r + "_" + te[ce].mc.c],
+                                    typeOf(te[ce]) == "object" && "mc" in te[ce] && ("rs" in te[ce].mc && delete l.merge[te[ce].mc.r + "_" + te[ce].mc.c],
                                         delete te[ce].mc);
                                 let se = null;
                                 let sev = null;
@@ -1771,7 +1771,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                                         delete se.f,
                                         delete se.spl,
                                         se.ct && se.ct.t == "inlineStr" && delete se.ct,
-                                        L(te[ce]) == "object" ? te[ce].ct && te[ce].ct.t === "inlineStr" ? delete se.ct : ["bg", "fc", "ct", "ht", "vt", "bl", "it", "cl", "un", "fs", "ff", "tb"].forEach(ue => {
+                                        typeOf(te[ce]) == "object" ? te[ce].ct && te[ce].ct.t === "inlineStr" ? delete se.ct : ["bg", "fc", "ct", "ht", "vt", "bl", "it", "cl", "un", "fs", "ff", "tb"].forEach(ue => {
                                             Reflect.deleteProperty(te[ce], ue)
                                         }
                                         ) : te[ce] = {
@@ -1800,9 +1800,9 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         }
                     }
                 let O = null
-                    , V = lsDeepCopyArray(h.luckysheetfile[K(s)].luckysheet_conditionformat_save);
+                    , V = lsDeepCopyArray(store.luckysheetfile[sheetPosition(s)].luckysheet_conditionformat_save);
                 if (V != null && V.length > 0) {
-                    O = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save);
+                    O = lsDeepCopyArray(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save);
                     for (let q = 0; q < V.length; q++) {
                         let Y = V[q].cellrange
                             , X = [];
@@ -1833,7 +1833,7 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         cdformat: O,
                         dataVerification: N
                     };
-                    Ye(T, h.luckysheet_select_save, q)
+                    refreshGrid(T, store.luckysheet_select_save, q)
                 } else {
                     k >= T.length && (k = T.length - 1),
                         l = yl(T, v, k, l);
@@ -1843,8 +1843,8 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                         cdformat: O,
                         dataVerification: N
                     };
-                    Ye(T, h.luckysheet_select_save, q),
-                        tt()
+                    refreshGrid(T, store.luckysheet_select_save, q),
+                        showSelectionHighlight()
                 }
             },
             matchcopy: function (e, n) {
@@ -1870,13 +1870,13 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     a != o)
                     return !1;
                 for (let s = 0; s < a; s++)
-                    if (!(h.config.rowhidden != null && h.config.rowhidden[s] != null)) {
+                    if (!(store.config.rowhidden != null && store.config.rowhidden[s] != null)) {
                         for (let u = 0; u < o; u++)
                             if (t[s].length != l[u].length)
                                 return !1
                     }
                 for (let s = 0; s < a; s++)
-                    if (!(h.config.rowhidden != null && h.config.rowhidden[s] != null)) {
+                    if (!(store.config.rowhidden != null && store.config.rowhidden[s] != null)) {
                         for (let u = 0; u < t[0].length; u++)
                             if (Oe(s, u, t) != Oe(s, u, l))
                                 return !1
@@ -1884,8 +1884,8 @@ import { L, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 return !0
             }
         },
-            xt = wp
+            selection = wp
     }
     );
 
-export { qa, xt };
+export { qa, selection };

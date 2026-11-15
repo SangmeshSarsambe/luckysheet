@@ -1,38 +1,38 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Mt, fe } from "./003-Mt.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Mt, isRealNull } from "./003-Mt.js";
 import { Ma, wl } from "./040-Ma.js";
-import { W } from "./053-Hl.freeze.js";
+import { freeze } from "./053-Hl.freeze.js";
 import { Be, on } from "./059-on.pivot-table.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { L, ht } from "./099-ht.js";
+import { typeOf, ht } from "./099-ht.js";
 
     function Fa(e, n, t, l, a) {
         t == null && (t = !0),
             e || (e = "down"),
             n || (n = "cell"),
             a == null && (a = !1);
-        let o = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+        let o = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
             , s = o.row == null ? 0 : o.row[0]
             , u = o.column == null ? 0 : o.column[0]
             , d = o.row == null ? 0 : o.row[0]
             , f = o.column == null ? 0 : o.column[0]
             , m = o.row == null ? 0 : o.row[1]
             , g = o.column == null ? 0 : o.column[1];
-        if (p.fucntionboxshow(s, u),
+        if (formula.fucntionboxshow(s, u),
             n == "range") {
-            var y = h.luckysheet_shiftpositon.row[0]
-                , v = h.luckysheet_shiftpositon.column[0];
-            let S = h.luckysheet_shiftpositon.row[1]
-                , _ = h.luckysheet_shiftpositon.column[1];
+            var y = store.luckysheet_shiftpositon.row[0]
+                , v = store.luckysheet_shiftpositon.column[0];
+            let S = store.luckysheet_shiftpositon.row[1]
+                , _ = store.luckysheet_shiftpositon.column[1];
             e == "down" || e == "up" ? S < m ? s = o.row == null ? 0 : o.row[1] : y > d ? s = o.row == null ? 0 : o.row[0] : S == m && y == d && (e == "down" ? s = o.row == null ? 0 : o.row[1] : s = o.row == null ? 0 : o.row[0]) : (e == "right" || e == "left") && (_ < g ? u = o.column == null ? 0 : o.column[1] : v > f ? u = o.column == null ? 0 : o.column[0] : _ == g && v == f && (e == "right" ? u = o.column == null ? 0 : o.column[1] : u = o.column == null ? 0 : o.column[0]))
         }
-        let k = h.flowdata.length
-            , b = h.flowdata[0].length
-            , w = h.flowdata
+        let k = store.flowdata.length
+            , b = store.flowdata[0].length
+            , w = store.flowdata
             , x = ""
             , C = 0;
         if (e == "up") {
@@ -48,7 +48,7 @@ import { L, ht } from "./099-ht.js";
                         T = 0;
                     for (let I = s - 1; I >= 0; I--) {
                         let F = w[I][R];
-                        if (L(F) == "object" && fe(F.v) || fe(F) ? S.push(!1) : S.push(!0),
+                        if (typeOf(F) == "object" && isRealNull(F.v) || isRealNull(F) ? S.push(!1) : S.push(!0),
                             S.length > 1) {
                             if (S[T] == !0 && S[T - 1] == !1) {
                                 _ = I;
@@ -79,7 +79,7 @@ import { L, ht } from "./099-ht.js";
                         T = 0;
                     for (let I = s + 1; I < w.length; I++) {
                         let F = w[I][R];
-                        if (L(F) == "object" && fe(F.v) || fe(F) ? S.push(!1) : S.push(!0),
+                        if (typeOf(F) == "object" && isRealNull(F.v) || isRealNull(F) ? S.push(!1) : S.push(!0),
                             S.length > 1) {
                             if (S[T] == !0 && S[T - 1] == !1) {
                                 _ = I;
@@ -110,7 +110,7 @@ import { L, ht } from "./099-ht.js";
                         T = 0;
                     for (let I = u - 1; I >= 0; I--) {
                         let F = w[R][I];
-                        if (L(F) == "object" && fe(F.v) || fe(F) ? S.push(!1) : S.push(!0),
+                        if (typeOf(F) == "object" && isRealNull(F.v) || isRealNull(F) ? S.push(!1) : S.push(!0),
                             S.length > 1) {
                             if (S[T] == !0 && S[T - 1] == !1) {
                                 _ = I;
@@ -141,7 +141,7 @@ import { L, ht } from "./099-ht.js";
                         T = 0;
                     for (let I = u + 1; I < w[0].length; I++) {
                         let F = w[R][I];
-                        if (L(F) == "object" && fe(F.v) || fe(F) ? S.push(!1) : S.push(!0),
+                        if (typeOf(F) == "object" && isRealNull(F.v) || isRealNull(F) ? S.push(!1) : S.push(!0),
                             S.length > 1) {
                             if (S[T] == !0 && S[T - 1] == !1) {
                                 _ = I;
@@ -170,13 +170,13 @@ import { L, ht } from "./099-ht.js";
     function qt(e, n, t, l) {
         l == null && (l = !0),
             e || e == "down";
-        let a = h.flowdata.length, o = h.flowdata[0].length, s, u, d, f, m, g, y, v;
+        let a = store.flowdata.length, o = store.flowdata[0].length, s, u, d, f, m, g, y, v;
         if (t == "rangeOfSelect") {
-            let _ = h.luckysheet_select_save[h.luckysheet_select_save.length - 1], T;
+            let _ = store.luckysheet_select_save[store.luckysheet_select_save.length - 1], T;
             _.row_focus == null ? T = _.row[0] : T = _.row_focus;
             let A;
             _.column_focus == null ? A = _.column[0] : A = _.column_focus;
-            let R = be.mergeborer(h.flowdata, T, A);
+            let R = be.mergeborer(store.flowdata, T, A);
             if (R) {
                 let D = R.row[2]
                     , E = R.row[3]
@@ -200,7 +200,7 @@ import { L, ht } from "./099-ht.js";
                     F = A),
                 A < 0 && (A = 0,
                     F = A);
-            let N = be.mergeborer(h.flowdata, T, A);
+            let N = be.mergeborer(store.flowdata, T, A);
             N ? (s = N.row[1],
                 u = N.row[0],
                 d = N.row[2],
@@ -208,10 +208,10 @@ import { L, ht } from "./099-ht.js";
                 m = N.column[1],
                 g = N.column[0],
                 y = N.column[2],
-                v = N.column[3]) : (s = h.visibledatarow[I],
-                    u = I - 1 == -1 ? 0 : h.visibledatarow[I - 1],
-                    m = h.visibledatacolumn[F],
-                    g = F - 1 == -1 ? 0 : h.visibledatacolumn[F - 1],
+                v = N.column[3]) : (s = store.visibledatarow[I],
+                    u = I - 1 == -1 ? 0 : store.visibledatarow[I - 1],
+                    m = store.visibledatacolumn[F],
+                    g = F - 1 == -1 ? 0 : store.visibledatacolumn[F - 1],
                     d = f = T,
                     y = v = A),
                 _.row = [d, f],
@@ -222,15 +222,15 @@ import { L, ht } from "./099-ht.js";
                     x: I,
                     y: F
                 },
-                tt(),
+                showSelectionHighlight(),
                 Be.pivotclick(d, y),
-                p.fucntionboxshow(d, y)
+                formula.fucntionboxshow(d, y)
         } else if (t == "rangeOfFormula") {
-            let _ = p.func_selectedrange, T;
+            let _ = formula.func_selectedrange, T;
             _.row_focus == null ? T = _.row[0] : T = _.row_focus;
             let A;
             _.column_focus == null ? A = _.column[0] : A = _.column_focus;
-            let R = be.mergeborer(h.flowdata, T, A);
+            let R = be.mergeborer(store.flowdata, T, A);
             if (R) {
                 let D = R.row[2]
                     , E = R.row[3]
@@ -254,7 +254,7 @@ import { L, ht } from "./099-ht.js";
                     F = A),
                 A < 0 && (A = 0,
                     F = A);
-            let N = be.mergeborer(h.flowdata, T, A);
+            let N = be.mergeborer(store.flowdata, T, A);
             N ? (s = N.row[1],
                 u = N.row[0],
                 d = N.row[2],
@@ -262,15 +262,15 @@ import { L, ht } from "./099-ht.js";
                 m = N.column[1],
                 g = N.column[0],
                 y = N.column[2],
-                v = N.column[3]) : (s = h.visibledatarow[I],
-                    u = I - 1 == -1 ? 0 : h.visibledatarow[I - 1],
+                v = N.column[3]) : (s = store.visibledatarow[I],
+                    u = I - 1 == -1 ? 0 : store.visibledatarow[I - 1],
                     d = I,
                     f = I,
-                    m = h.visibledatacolumn[F],
-                    g = F - 1 == -1 ? 0 : h.visibledatacolumn[F - 1],
+                    m = store.visibledatacolumn[F],
+                    g = F - 1 == -1 ? 0 : store.visibledatacolumn[F - 1],
                     y = F,
                     v = F),
-                p.func_selectedrange = {
+                formula.func_selectedrange = {
                     left: g,
                     width: m - g - 1,
                     top: u,
@@ -294,7 +294,7 @@ import { L, ht } from "./099-ht.js";
                     top: u,
                     height: s - u - 1
                 }).show(),
-                p.rangeSetValue({
+                formula.rangeSetValue({
                     row: [d, f],
                     column: [y, v]
                 })
@@ -311,34 +311,34 @@ import { L, ht } from "./099-ht.js";
             s - b - w + 20 > 0 ? (S = s - w + 20,
                 l && $("#luckysheet-scrollbar-y").scrollTop(S)) : u - b - 20 < 0 && (S = u - 20,
                     l && $("#luckysheet-scrollbar-y").scrollTop(S)),
-            clearTimeout(h.countfuncTimeout),
+            clearTimeout(store.countfuncTimeout),
             wl(),
-            ne.saveParam("mv", h.currentSheetIndex, h.luckysheet_select_save),
-	    W.scrollFreezen()
+            server.saveParam("mv", store.currentSheetIndex, store.luckysheet_select_save),
+	    freeze.scrollFreezen()
     }
     function aa(e, n, t) {
         t || (t = !0);
         let l, a, o, s;
         if (n == "rangeOfSelect") {
-            let v = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+            let v = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                 , k = v.row_focus
                 , b = v.column_focus
                 , w = !1
                 , x = {};
-            if (h.config.merge != null && k + "_" + b in h.config.merge && (w = !0,
-                x = h.config.merge[k + "_" + b]),
+            if (store.config.merge != null && k + "_" + b in store.config.merge && (w = !0,
+                x = store.config.merge[k + "_" + b]),
                 e == "down") {
-                if (k == h.flowdata.length - 1)
+                if (k == store.flowdata.length - 1)
                     return;
-                w ? k = pt("down", b, x.r + x.rs - 1, h.flowdata.length - 1) : k = pt("down", b, k, h.flowdata.length - 1)
+                w ? k = pt("down", b, x.r + x.rs - 1, store.flowdata.length - 1) : k = pt("down", b, k, store.flowdata.length - 1)
             } else if (e == "up") {
                 if (k == 0)
                     return;
                 w ? k = pt("up", b, 0, x.r) : k = pt("up", b, 0, k)
             } else if (e == "right") {
-                if (b == h.flowdata[0].length - 1)
+                if (b == store.flowdata[0].length - 1)
                     return;
-                w ? b = pt("right", k, x.c + x.cs - 1, h.flowdata[0].length - 1) : b = pt("right", k, b, h.flowdata[0].length - 1)
+                w ? b = pt("right", k, x.c + x.cs - 1, store.flowdata[0].length - 1) : b = pt("right", k, b, store.flowdata[0].length - 1)
             } else if (e == "left") {
                 if (b == 0)
                     return;
@@ -346,40 +346,40 @@ import { L, ht } from "./099-ht.js";
             }
             let C = [k, k]
                 , S = [b, b];
-            l = h.visibledatarow[k],
-                a = k - 1 == -1 ? 0 : h.visibledatarow[k - 1],
-                o = h.visibledatacolumn[b],
-                s = b - 1 == -1 ? 0 : h.visibledatacolumn[b - 1];
+            l = store.visibledatarow[k],
+                a = k - 1 == -1 ? 0 : store.visibledatarow[k - 1],
+                o = store.visibledatacolumn[b],
+                s = b - 1 == -1 ? 0 : store.visibledatacolumn[b - 1];
             let _ = be.mergeMoveMain(S, C, v, a, l - a - 1, s, o - s - 1);
             _ != null && (S = _[0],
                 C = _[1]),
-                h.luckysheet_select_save = [{
+                store.luckysheet_select_save = [{
                     row: C,
                     column: S
                 }],
-                tt(),
+                showSelectionHighlight(),
                 Be.pivotclick(k, b),
-                p.fucntionboxshow(k, b)
+                formula.fucntionboxshow(k, b)
         } else if (n == "rangeOfFormula") {
-            let v = p.func_selectedrange
+            let v = formula.func_selectedrange
                 , k = v.row_focus
                 , b = v.column_focus
                 , w = !1
                 , x = {};
-            if (h.config.merge != null && k + "_" + b in h.config.merge && (w = !0,
-                x = h.config.merge[k + "_" + b]),
+            if (store.config.merge != null && k + "_" + b in store.config.merge && (w = !0,
+                x = store.config.merge[k + "_" + b]),
                 e == "down") {
-                if (k == h.flowdata.length - 1)
+                if (k == store.flowdata.length - 1)
                     return;
-                w ? k = pt("down", b, x.r + x.rs - 1, h.flowdata.length - 1) : k = pt("down", b, k, h.flowdata.length - 1)
+                w ? k = pt("down", b, x.r + x.rs - 1, store.flowdata.length - 1) : k = pt("down", b, k, store.flowdata.length - 1)
             } else if (e == "up") {
                 if (k == 0)
                     return;
                 w ? k = pt("up", b, 0, x.r) : k = pt("up", b, 0, k)
             } else if (e == "right") {
-                if (b == h.flowdata[0].length - 1)
+                if (b == store.flowdata[0].length - 1)
                     return;
-                w ? b = pt("right", k, x.c + x.cs - 1, h.flowdata[0].length - 1) : b = pt("right", k, b, h.flowdata[0].length - 1)
+                w ? b = pt("right", k, x.c + x.cs - 1, store.flowdata[0].length - 1) : b = pt("right", k, b, store.flowdata[0].length - 1)
             } else if (e == "left") {
                 if (b == 0)
                     return;
@@ -387,10 +387,10 @@ import { L, ht } from "./099-ht.js";
             }
             let C = [k, k]
                 , S = [b, b];
-            l = h.visibledatarow[k],
-                a = k - 1 == -1 ? 0 : h.visibledatarow[k - 1],
-                o = h.visibledatacolumn[b],
-                s = b - 1 == -1 ? 0 : h.visibledatacolumn[b - 1];
+            l = store.visibledatarow[k],
+                a = k - 1 == -1 ? 0 : store.visibledatarow[k - 1],
+                o = store.visibledatacolumn[b],
+                s = b - 1 == -1 ? 0 : store.visibledatacolumn[b - 1];
             let _ = a
                 , T = l - a - 1
                 , A = s
@@ -402,7 +402,7 @@ import { L, ht } from "./099-ht.js";
                 T = I[3],
                 A = I[4],
                 R = I[5]),
-                p.func_selectedrange = {
+                formula.func_selectedrange = {
                     left: A,
                     width: R,
                     top: _,
@@ -422,7 +422,7 @@ import { L, ht } from "./099-ht.js";
                     top: _,
                     height: T
                 }).show(),
-                p.rangeSetValue({
+                formula.rangeSetValue({
                     row: C,
                     column: S
                 })
@@ -439,24 +439,24 @@ import { L, ht } from "./099-ht.js";
             l - d - f + 20 > 0 ? (y = l - f + 20,
                 t && $("#luckysheet-scrollbar-y").scrollTop(y)) : a - d - 20 < 0 && (y = a - 20,
                     t && $("#luckysheet-scrollbar-y").scrollTop(y)),
-            clearTimeout(h.countfuncTimeout),
+            clearTimeout(store.countfuncTimeout),
             wl(),
-	    W.scrollFreezen()
+	    freeze.scrollFreezen()
     }
     function Pn(e, n, t, l) {
         l == null && (l = !0),
             e || e == "down";
         let a, o, s, u;
         if (t == "rangeOfSelect") {
-            let k = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+            let k = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                 , b = k.row[0]
                 , w = k.row[1]
                 , x = k.column[0]
                 , C = k.column[1]
                 , S = k.row_focus
                 , _ = k.column_focus
-                , T = h.flowdata.length
-                , A = h.flowdata[0].length;
+                , T = store.flowdata.length
+                , A = store.flowdata[0].length;
             if (e == "down") {
                 if (Ol(S, x, C)) {
                     let N = tr(S, x, C)
@@ -492,26 +492,26 @@ import { L, ht } from "./099-ht.js";
             }
             let R = [b, w]
                 , I = [x, C];
-            a = h.visibledatarow[w],
-                o = b - 1 == -1 ? 0 : h.visibledatarow[b - 1],
-                s = h.visibledatacolumn[C],
-                u = x - 1 == -1 ? 0 : h.visibledatacolumn[x - 1];
+            a = store.visibledatarow[w],
+                o = b - 1 == -1 ? 0 : store.visibledatarow[b - 1],
+                s = store.visibledatacolumn[C],
+                u = x - 1 == -1 ? 0 : store.visibledatacolumn[x - 1];
             let F = be.mergeMoveMain(I, R, k, o, a - o - 1, u, s - u - 1);
             F != null && (I = F[0],
                 R = F[1]),
                 k.row = R,
                 k.column = I,
-                tt()
+                showSelectionHighlight()
         } else if (t == "rangeOfFormula") {
-            let k = p.func_selectedrange
+            let k = formula.func_selectedrange
                 , b = k.row[0]
                 , w = k.row[1]
                 , x = k.column[0]
                 , C = k.column[1]
                 , S = k.row_focus
                 , _ = k.column_focus
-                , T = h.flowdata.length
-                , A = h.flowdata[0].length;
+                , T = store.flowdata.length
+                , A = store.flowdata[0].length;
             if (e == "down") {
                 if (Ol(S, x, C)) {
                     let z = tr(S, x, C)
@@ -547,10 +547,10 @@ import { L, ht } from "./099-ht.js";
             }
             let R = [b, w]
                 , I = [x, C];
-            a = h.visibledatarow[w],
-                o = b - 1 == -1 ? 0 : h.visibledatarow[b - 1],
-                s = h.visibledatacolumn[C],
-                u = x - 1 == -1 ? 0 : h.visibledatacolumn[x - 1];
+            a = store.visibledatarow[w],
+                o = b - 1 == -1 ? 0 : store.visibledatarow[b - 1],
+                s = store.visibledatacolumn[C],
+                u = x - 1 == -1 ? 0 : store.visibledatacolumn[x - 1];
             let F = o
                 , N = a - o - 1
                 , D = u
@@ -562,7 +562,7 @@ import { L, ht } from "./099-ht.js";
                 N = P[3],
                 D = P[4],
                 E = P[5]),
-                p.func_selectedrange = {
+                formula.func_selectedrange = {
                     left: D,
                     width: E,
                     top: F,
@@ -582,7 +582,7 @@ import { L, ht } from "./099-ht.js";
                     top: F,
                     height: N
                 }).show(),
-                p.rangeSetValue({
+                formula.rangeSetValue({
                     row: R,
                     column: I
                 })
@@ -599,15 +599,15 @@ import { L, ht } from "./099-ht.js";
             a - f - m + 20 > 0 ? (v = a - m + 20,
                 l && $("#luckysheet-scrollbar-y").scrollTop(v)) : o - f - 20 < 0 && (v = o - 20,
                     l && $("#luckysheet-scrollbar-y").scrollTop(v)),
-            clearTimeout(h.countfuncTimeout),
+            clearTimeout(store.countfuncTimeout),
             wl(),
-	    W.scrollFreezen()
+	    freeze.scrollFreezen()
     }
     function an(e, n, t) {
         t || (t = !0);
         let l, a, o, s;
         if (n == "rangeOfSelect") {
-            let v = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+            let v = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                 , k = v.row_focus
                 , b = v.column_focus
                 , w = v.row[0]
@@ -615,15 +615,15 @@ import { L, ht } from "./099-ht.js";
                 , C = v.column[0]
                 , S = v.column[1];
             if (e == "down") {
-                if (x == h.flowdata.length - 1)
+                if (x == store.flowdata.length - 1)
                     return;
                 if (Ol(k, C, S)) {
                     let R = tr(k, C, S)
                         , I = R[0]
                         , F = R[1];
-                    I > w && F == x ? w = pt("down", b, w, x) : x = pt("down", b, x, h.flowdata.length - 1)
+                    I > w && F == x ? w = pt("down", b, w, x) : x = pt("down", b, x, store.flowdata.length - 1)
                 } else
-                    k > w && k == x ? w = pt("down", b, w, x) : x = pt("down", b, x, h.flowdata.length - 1)
+                    k > w && k == x ? w = pt("down", b, w, x) : x = pt("down", b, x, store.flowdata.length - 1)
             } else if (e == "up") {
                 if (w == 0)
                     return;
@@ -634,15 +634,15 @@ import { L, ht } from "./099-ht.js";
                 } else
                     k < x && k == w ? x = pt("up", b, w, x) : w = pt("up", b, 0, w)
             } else if (e == "right") {
-                if (S == h.flowdata[0].length - 1)
+                if (S == store.flowdata[0].length - 1)
                     return;
                 if (Bl(b, w, x)) {
                     let R = lr(b, w, x)
                         , I = R[0]
                         , F = R[1];
-                    I > C && F == S ? C = pt("right", k, C, S) : S = pt("right", k, S, h.flowdata[0].length - 1)
+                    I > C && F == S ? C = pt("right", k, C, S) : S = pt("right", k, S, store.flowdata[0].length - 1)
                 } else
-                    b > C && b == S ? C = pt("right", k, C, S) : S = pt("right", k, S, h.flowdata[0].length - 1)
+                    b > C && b == S ? C = pt("right", k, C, S) : S = pt("right", k, S, store.flowdata[0].length - 1)
             } else if (e == "left") {
                 if (C == 0)
                     return;
@@ -655,18 +655,18 @@ import { L, ht } from "./099-ht.js";
             }
             let _ = [w, x]
                 , T = [C, S];
-            l = h.visibledatarow[x],
-                a = w - 1 == -1 ? 0 : h.visibledatarow[w - 1],
-                o = h.visibledatacolumn[S],
-                s = C - 1 == -1 ? 0 : h.visibledatacolumn[C - 1];
+            l = store.visibledatarow[x],
+                a = w - 1 == -1 ? 0 : store.visibledatarow[w - 1],
+                o = store.visibledatacolumn[S],
+                s = C - 1 == -1 ? 0 : store.visibledatacolumn[C - 1];
             let A = be.mergeMoveMain(T, _, v, a, l - a - 1, s, o - s - 1);
             A != null && (T = A[0],
                 _ = A[1]),
                 v.row = _,
                 v.column = T,
-                tt()
+                showSelectionHighlight()
         } else if (n == "rangeOfFormula") {
-            let v = p.func_selectedrange
+            let v = formula.func_selectedrange
                 , k = v.row_focus
                 , b = v.column_focus
                 , w = v.row[0]
@@ -674,15 +674,15 @@ import { L, ht } from "./099-ht.js";
                 , C = v.column[0]
                 , S = v.column[1];
             if (e == "down") {
-                if (x == h.flowdata.length - 1)
+                if (x == store.flowdata.length - 1)
                     return;
                 if (Ol(k, C, S)) {
                     let D = tr(k, C, S)
                         , E = D[0]
                         , P = D[1];
-                    E > w && P == x ? w = pt("down", b, w, x) : x = pt("down", b, x, h.flowdata.length - 1)
+                    E > w && P == x ? w = pt("down", b, w, x) : x = pt("down", b, x, store.flowdata.length - 1)
                 } else
-                    k > w && k == x ? w = pt("down", b, w, x) : x = pt("down", b, x, h.flowdata.length - 1)
+                    k > w && k == x ? w = pt("down", b, w, x) : x = pt("down", b, x, store.flowdata.length - 1)
             } else if (e == "up") {
                 if (w == 0)
                     return;
@@ -693,15 +693,15 @@ import { L, ht } from "./099-ht.js";
                 } else
                     k < x && k == w ? x = pt("up", b, w, x) : w = pt("up", b, 0, w)
             } else if (e == "right") {
-                if (S == h.flowdata[0].length - 1)
+                if (S == store.flowdata[0].length - 1)
                     return;
                 if (Bl(b, w, x)) {
                     let D = lr(b, w, x)
                         , E = D[0]
                         , P = D[1];
-                    E > C && P == S ? C = pt("right", k, C, S) : S = pt("right", k, S, h.flowdata[0].length - 1)
+                    E > C && P == S ? C = pt("right", k, C, S) : S = pt("right", k, S, store.flowdata[0].length - 1)
                 } else
-                    b > C && b == S ? C = pt("right", k, C, S) : S = pt("right", k, S, h.flowdata[0].length - 1)
+                    b > C && b == S ? C = pt("right", k, C, S) : S = pt("right", k, S, store.flowdata[0].length - 1)
             } else if (e == "left") {
                 if (C == 0)
                     return;
@@ -714,10 +714,10 @@ import { L, ht } from "./099-ht.js";
             }
             let _ = [w, x]
                 , T = [C, S];
-            l = h.visibledatarow[x],
-                a = w - 1 == -1 ? 0 : h.visibledatarow[w - 1],
-                o = h.visibledatacolumn[S],
-                s = C - 1 == -1 ? 0 : h.visibledatacolumn[C - 1];
+            l = store.visibledatarow[x],
+                a = w - 1 == -1 ? 0 : store.visibledatarow[w - 1],
+                o = store.visibledatacolumn[S],
+                s = C - 1 == -1 ? 0 : store.visibledatacolumn[C - 1];
             let A = a
                 , R = l - a - 1
                 , I = s
@@ -729,7 +729,7 @@ import { L, ht } from "./099-ht.js";
                 R = N[3],
                 I = N[4],
                 F = N[5]),
-                p.func_selectedrange = {
+                formula.func_selectedrange = {
                     left: I,
                     width: F,
                     top: A,
@@ -749,7 +749,7 @@ import { L, ht } from "./099-ht.js";
                     top: A,
                     height: R
                 }).show(),
-                p.rangeSetValue({
+                formula.rangeSetValue({
                     row: _,
                     column: T
                 })
@@ -766,15 +766,15 @@ import { L, ht } from "./099-ht.js";
             l - d - f + 20 > 0 ? (y = l - f + 20,
                 t && $("#luckysheet-scrollbar-y").scrollTop(y)) : a - d - 20 < 0 && (y = a - 20,
                     t && $("#luckysheet-scrollbar-y").scrollTop(y)),
-            clearTimeout(h.countfuncTimeout),
+            clearTimeout(store.countfuncTimeout),
             wl(),
-	    W.scrollFreezen()
+	    freeze.scrollFreezen()
     }
     function Ol(e, n, t) {
         let l = !1;
         for (let a = n; a <= t; a++) {
-            let o = h.flowdata[e][a];
-            if (L(o) == "object" && "mc" in o) {
+            let o = store.flowdata[e][a];
+            if (typeOf(o) == "object" && "mc" in o) {
                 l = !0;
                 break
             }
@@ -784,8 +784,8 @@ import { L, ht } from "./099-ht.js";
     function Bl(e, n, t) {
         let l = !1;
         for (let a = n; a <= t; a++) {
-            let o = h.flowdata[a][e];
-            if (L(o) == "object" && "mc" in o) {
+            let o = store.flowdata[a][e];
+            if (typeOf(o) == "object" && "mc" in o) {
                 l = !0;
                 break
             }
@@ -794,14 +794,14 @@ import { L, ht } from "./099-ht.js";
     }
     function tr(e, n, t) {
         let l = 0
-            , a = h.flowdata.length - 1
+            , a = store.flowdata.length - 1
             , o = null;
         if (e > l)
             for (let u = e; u >= l; u--) {
                 for (let d = n; d <= t; d++) {
-                    let f = h.flowdata[u][d];
-                    if (L(f) == "object" && "mc" in f) {
-                        let m = h.config.merge[f.mc.r + "_" + f.mc.c];
+                    let f = store.flowdata[u][d];
+                    if (typeOf(f) == "object" && "mc" in f) {
+                        let m = store.config.merge[f.mc.r + "_" + f.mc.c];
                         (o == null || m.r < o) && (o = m.r)
                     }
                 }
@@ -816,9 +816,9 @@ import { L, ht } from "./099-ht.js";
         if (e < a)
             for (let u = e; u <= a; u++) {
                 for (let d = n; d <= t; d++) {
-                    let f = h.flowdata[u][d];
-                    if (L(f) == "object" && "mc" in f) {
-                        let m = h.config.merge[f.mc.r + "_" + f.mc.c];
+                    let f = store.flowdata[u][d];
+                    if (typeOf(f) == "object" && "mc" in f) {
+                        let m = store.config.merge[f.mc.r + "_" + f.mc.c];
                         (s == null || m.r + m.rs - 1 > s) && (s = m.r + m.rs - 1)
                     }
                 }
@@ -833,14 +833,14 @@ import { L, ht } from "./099-ht.js";
     }
     function lr(e, n, t) {
         let l = 0
-            , a = h.flowdata[0].length - 1
+            , a = store.flowdata[0].length - 1
             , o = null;
         if (e > l)
             for (let u = e; u >= l; u--) {
                 for (let d = n; d <= t; d++) {
-                    let f = h.flowdata[d][u];
-                    if (L(f) == "object" && "mc" in f) {
-                        let m = h.config.merge[f.mc.r + "_" + f.mc.c];
+                    let f = store.flowdata[d][u];
+                    if (typeOf(f) == "object" && "mc" in f) {
+                        let m = store.config.merge[f.mc.r + "_" + f.mc.c];
                         (o == null || m.c < o) && (o = m.c)
                     }
                 }
@@ -855,9 +855,9 @@ import { L, ht } from "./099-ht.js";
         if (e < a)
             for (let u = e; u <= a; u++) {
                 for (let d = n; d <= t; d++) {
-                    let f = h.flowdata[d][u];
-                    if (L(f) == "object" && "mc" in f) {
-                        let m = h.config.merge[f.mc.r + "_" + f.mc.c];
+                    let f = store.flowdata[d][u];
+                    if (typeOf(f) == "object" && "mc" in f) {
+                        let m = store.config.merge[f.mc.r + "_" + f.mc.c];
                         (s == null || m.c + m.cs - 1 > s) && (s = m.c + m.cs - 1)
                     }
                 }
@@ -873,14 +873,14 @@ import { L, ht } from "./099-ht.js";
     function pt(e, n, t, l) {
         let a = null, o;
         if (e == "down") {
-            let s = h.flowdata[t][n];
-            L(s) == "object" && fe(s.v) || fe(s) ? o = !0 : o = !1,
+            let s = store.flowdata[t][n];
+            typeOf(s) == "object" && isRealNull(s.v) || isRealNull(s) ? o = !0 : o = !1,
                 console.log(o, "stNull");
             let u = []
                 , d = 0;
             for (let f = t + 1; f <= l; f++) {
-                let m = h.flowdata[f][n];
-                if (L(m) == "object" && fe(m.v) || fe(m) ? u.push(!0) : u.push(!1),
+                let m = store.flowdata[f][n];
+                if (typeOf(m) == "object" && isRealNull(m.v) || isRealNull(m) ? u.push(!0) : u.push(!1),
                     u.length == 1 && o == !0 && u[d] == !1) {
                     a = t + d + 1;
                     break
@@ -902,13 +902,13 @@ import { L, ht } from "./099-ht.js";
                     d++
             }
         } else if (e == "up") {
-            let s = h.flowdata[l][n];
-            L(s) == "object" && fe(s.v) || fe(s) ? o = !0 : o = !1;
+            let s = store.flowdata[l][n];
+            typeOf(s) == "object" && isRealNull(s.v) || isRealNull(s) ? o = !0 : o = !1;
             let u = []
                 , d = 0;
             for (let f = l - 1; f >= t; f--) {
-                let m = h.flowdata[f][n];
-                if (L(m) == "object" && fe(m.v) || fe(m) ? u.push(!0) : u.push(!1),
+                let m = store.flowdata[f][n];
+                if (typeOf(m) == "object" && isRealNull(m.v) || isRealNull(m) ? u.push(!0) : u.push(!1),
                     u.length == 1 && o && u[d] == !1) {
                     a = l - (d + 1);
                     break
@@ -930,13 +930,13 @@ import { L, ht } from "./099-ht.js";
                     d++
             }
         } else if (e == "right") {
-            let s = h.flowdata[n][t];
-            L(s) == "object" && fe(s.v) || fe(s) ? o = !0 : o = !1;
+            let s = store.flowdata[n][t];
+            typeOf(s) == "object" && isRealNull(s.v) || isRealNull(s) ? o = !0 : o = !1;
             let u = []
                 , d = 0;
             for (let f = t + 1; f <= l; f++) {
-                let m = h.flowdata[n][f];
-                if (L(m) == "object" && fe(m.v) || fe(m) ? u.push(!0) : u.push(!1),
+                let m = store.flowdata[n][f];
+                if (typeOf(m) == "object" && isRealNull(m.v) || isRealNull(m) ? u.push(!0) : u.push(!1),
                     u.length == 1 && o && u[d] == !1) {
                     a = t + d + 1;
                     break
@@ -958,13 +958,13 @@ import { L, ht } from "./099-ht.js";
                     d++
             }
         } else if (e == "left") {
-            let s = h.flowdata[n][l];
-            L(s) == "object" && fe(s.v) || fe(s) ? o = !0 : o = !1;
+            let s = store.flowdata[n][l];
+            typeOf(s) == "object" && isRealNull(s.v) || isRealNull(s) ? o = !0 : o = !1;
             let u = []
                 , d = 0;
             for (let f = l - 1; f >= t; f--) {
-                let m = h.flowdata[n][f];
-                if (L(m) == "object" && fe(m.v) || fe(m) ? u.push(!0) : u.push(!1),
+                let m = store.flowdata[n][f];
+                if (typeOf(m) == "object" && isRealNull(m.v) || isRealNull(m) ? u.push(!0) : u.push(!1),
                     u.length == 1 && o && u[d] == !1) {
                     a = l - (d + 1);
                     break
@@ -988,7 +988,7 @@ import { L, ht } from "./099-ht.js";
         }
         return a
     }
-    var Ea = Ie(() => {
+    var Ea = lazyInit(() => {
         ht();
         Ht();
         Mt();

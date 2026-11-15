@@ -1,26 +1,26 @@
-import { Ie } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Au, Du, at, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Md, mn } from "./028-mn.js";
-import { Je, Pl } from "./049-Pl.js";
+import { methods, Pl } from "./049-Pl.js";
 import { $t, rr } from "./054-rr.js";
 import { _l, _o } from "./055-_l.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr, tl } from "./069-Hr.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Uc, pa } from "./092-pa.js";
 import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
 
     function Tm() {
         if (!ru) {
             ru = !0;
-            let t = Q()
+            let t = getLocale()
                 , l = t.toolbar;
             $("#luckysheetsheetconfigcolorur").spectrum({
                 showPalette: !0,
@@ -46,19 +46,19 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                     fl.find(".luckysheet-sheets-item-color").length > 0 && (s = fl.find(".luckysheet-sheets-item-color").css("background-color")),
                         fl.find(".luckysheet-sheets-item-color").remove(),
                         fl.append('<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + a + ';"></div>');
-                    let u = K(h.currentSheetIndex);
-                    if (h.luckysheetfile[u].color = a,
-                        ne.saveParam("all", h.currentSheetIndex, a, {
+                    let u = sheetPosition(store.currentSheetIndex);
+                    if (store.luckysheetfile[u].color = a,
+                        server.saveParam("all", store.currentSheetIndex, a, {
                             k: "color"
                         }),
-                        h.clearjfundo) {
+                        store.clearjfundo) {
                         let d = {};
                         d.type = "sheetColor",
-                            d.sheetIndex = h.currentSheetIndex,
+                            d.sheetIndex = store.currentSheetIndex,
                             d.oldcolor = s,
                             d.color = a,
-                            h.jfundo.length = 0,
-                            h.jfredo.push(d)
+                            store.jfundo.length = 0,
+                            store.jfredo.push(d)
                     }
                 }
             }),
@@ -66,38 +66,38 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                     let a = null;
                     fl.find(".luckysheet-sheets-item-color").length > 0 && (a = fl.find(".luckysheet-sheets-item-color").css("background-color")),
                         fl.find(".luckysheet-sheets-item-color").remove();
-                    let o = K(h.currentSheetIndex);
-                    if (h.luckysheetfile[o].color = null,
-                        ne.saveParam("all", h.currentSheetIndex, null, {
+                    let o = sheetPosition(store.currentSheetIndex);
+                    if (store.luckysheetfile[o].color = null,
+                        server.saveParam("all", store.currentSheetIndex, null, {
                             k: "color"
                         }),
-                        h.clearjfundo) {
+                        store.clearjfundo) {
                         let s = {};
                         s.type = "sheetColor",
-                            s.sheetIndex = h.currentSheetIndex,
+                            s.sheetIndex = store.currentSheetIndex,
                             s.oldcolor = a,
                             s.color = null,
-                            h.jfundo.length = 0,
-                            h.jfredo.push(s)
+                            store.jfundo.length = 0,
+                            store.jfredo.push(s)
                     }
                 })
         }
-        let e = K(h.currentSheetIndex);
-        h.luckysheetfile[e].color != null && h.luckysheetfile[e].color.length > 0 && $("#luckysheetsheetconfigcolorur").spectrum("set", h.luckysheetfile[e].color),
+        let e = sheetPosition(store.currentSheetIndex);
+        store.luckysheetfile[e].color != null && store.luckysheetfile[e].color.length > 0 && $("#luckysheetsheetconfigcolorur").spectrum("set", store.luckysheetfile[e].color),
             $("#luckysheetsheetconfigcolorur").parent().find("span, div, button, input, a").addClass("luckysheet-mousedown-cancel");
-        let n = me.sheetRightClickConfig;
+        let n = settings.sheetRightClickConfig;
         Object.values(n).every(t => !t) || setTimeout(function () {
             dl($("#luckysheet-rightclick-sheet-menu"), fl.offset().left + fl.width(), fl.offset().top - 18, "leftbottom")
         }, 1)
     }
     function Ey() {
-        let e = ve.getSheetByIndex();
+        let e = sheetManage.getSheetByIndex();
         _o(e),
-            e.isPivotTable && (h.luckysheetcurrentisPivotTable = !1,
+            e.isPivotTable && (store.luckysheetcurrentisPivotTable = !1,
                 $("#luckysheet-modal-dialog-slider-pivot").hide())
     }
     function $m() {
-        let n = Q().sheetconfig;
+        let n = getLocale().sheetconfig;
         ru = !1,
             $("#luckysheet-sheet-area").on("mousedown", "div.luckysheet-sheets-item", function (f) {
                 if (de())
@@ -112,18 +112,18 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                 }
                     , 0),
                     y.hasClass("luckysheet-sheets-item-active") && y.find(".luckysheet-sheets-item-name").attr("contenteditable") == "false" && (_m = setTimeout(function () {
-                        h.luckysheet_sheet_move_status = !0,
-                            h.luckysheet_sheet_move_data = {},
-                            h.luckysheet_sheet_move_data.widthlist = [],
+                        store.luckysheet_sheet_move_status = !0,
+                            store.luckysheet_sheet_move_data = {},
+                            store.luckysheet_sheet_move_data.widthlist = [],
                             $("#luckysheet-sheet-area div.luckysheet-sheets-item:visible").each(function (b) {
-                                b == 0 ? h.luckysheet_sheet_move_data.widthlist.push(parseInt($(this).outerWidth())) : h.luckysheet_sheet_move_data.widthlist.push(parseInt($(this).outerWidth()) + h.luckysheet_sheet_move_data.widthlist[b - 1])
+                                b == 0 ? store.luckysheet_sheet_move_data.widthlist.push(parseInt($(this).outerWidth())) : store.luckysheet_sheet_move_data.widthlist.push(parseInt($(this).outerWidth()) + store.luckysheet_sheet_move_data.widthlist[b - 1])
                             }),
-                            h.luckysheet_sheet_move_data.curindex = $("#luckysheet-sheet-area div.luckysheet-sheets-item").index(y);
+                            store.luckysheet_sheet_move_data.curindex = $("#luckysheet-sheet-area div.luckysheet-sheets-item").index(y);
                         let v = f.pageX;
-                        h.luckysheet_sheet_move_data.curleft = v - y.offset().left,
-                            h.luckysheet_sheet_move_data.pageX = v,
-                            h.luckysheet_sheet_move_data.activeobject = y,
-                            h.luckysheet_sheet_move_data.cursorobject = g;
+                        store.luckysheet_sheet_move_data.curleft = v - y.offset().left,
+                            store.luckysheet_sheet_move_data.pageX = v,
+                            store.luckysheet_sheet_move_data.activeobject = y,
+                            store.luckysheet_sheet_move_data.cursorobject = g;
                         let k = y.clone().css("visibility", "hidden").attr("id", "luckysheet-sheets-item-clone");
                         y.after(k),
                             y.css({
@@ -140,10 +140,10 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                 let m = $(this)
                     , g = $(f.target);
                 Sm(m, g, f),
-                    ne.keepHighLightBox()
+                    server.keepHighLightBox()
             });
         let t = function (f) {
-            h.allowEdit !== !1 && (f.attr("contenteditable", "true").addClass("luckysheet-mousedown-cancel").data("oldtxt", f.text()),
+            store.allowEdit !== !1 && (f.attr("contenteditable", "true").addClass("luckysheet-mousedown-cancel").data("oldtxt", f.text()),
                 setTimeout(function () {
                     Md(f.get(0))
                 }, 1))
@@ -155,9 +155,9 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
         $("#luckysheet-sheet-area").on("compositionstart", "span.luckysheet-sheets-item-name", () => l = !1),
             $("#luckysheet-sheet-area").on("compositionend", "span.luckysheet-sheets-item-name", () => l = !0),
             $("#luckysheet-sheet-area").on("input", "span.luckysheet-sheets-item-name", function () {
-                if (h.allowEdit === !1 || h.limitSheetNameLength === !1)
+                if (store.allowEdit === !1 || store.limitSheetNameLength === !1)
                     return;
-                let f = h.defaultSheetNameMaxLength;
+                let f = store.defaultSheetNameMaxLength;
                 f !== 0 && setTimeout(() => {
                     l && $(this).text().length >= f && setTimeout(() => {
                         $(this).text($(this).text().substring(0, f));
@@ -170,45 +170,45 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                     , 0)
             }),
             $("#luckysheet-sheet-area").on("blur", "span.luckysheet-sheets-item-name", function (f) {
-                if (h.allowEdit === !1)
+                if (store.allowEdit === !1)
                     return;
                 let m = $(this)
                     , g = m.text()
                     , y = m.data("oldtxt");
                 if ($(this).text().length === 0) {
-                    U.info("", n.sheetNamecannotIsEmptyError),
+                    tooltip.info("", n.sheetNamecannotIsEmptyError),
                         m.text(y).attr("contenteditable", "false");
                     return
                 }
                 if (g.length > 31 || g.charAt(0) == "'" || g.charAt(g.length - 1) == "'" || /[：\:\\\/？\?\*\[\]]+/.test(g) || /[^a-zA-Z0-9 _]/.test(g)) {
-                    U.info("", n.sheetNameSpecCharError),
+                    tooltip.info("", n.sheetNameSpecCharError),
                         m.text(y).attr("contenteditable", "false");
                     return
                 }
-                let v = K(h.currentSheetIndex);
-                for (let k = 0; k < h.luckysheetfile.length; k++)
-                    if (v != k && h.luckysheetfile[k].name == g) {
-                        de() ? alert(n.tipNameRepeat) : U.info("", n.tipNameRepeat),
+                let v = sheetPosition(store.currentSheetIndex);
+                for (let k = 0; k < store.luckysheetfile.length; k++)
+                    if (v != k && store.luckysheetfile[k].name == g) {
+                        de() ? alert(n.tipNameRepeat) : tooltip.info("", n.tipNameRepeat),
                             m.text(y).attr("contenteditable", "false");
                         return
                     }
-                if (ve.sheetArrowShowAndHide(),
-                    h.luckysheetfile[v].name = g,
-                    ne.saveParam("all", h.currentSheetIndex, g, {
+                if (sheetManage.sheetArrowShowAndHide(),
+                    store.luckysheetfile[v].name = g,
+                    server.saveParam("all", store.currentSheetIndex, g, {
                         k: "name"
                     }),
                     m.attr("contenteditable", "false").removeClass("luckysheet-mousedown-cancel"),
-                    h.clearjfundo) {
+                    store.clearjfundo) {
                     let k = {};
                     k.type = "sheetName",
-                        k.sheetIndex = h.currentSheetIndex,
+                        k.sheetIndex = store.currentSheetIndex,
                         k.oldtxt = y,
                         k.txt = g,
-                        h.jfundo.length = 0,
-                        h.jfredo.push(k)
+                        store.jfundo.length = 0,
+                        store.jfredo.push(k)
                 }
-                Je.createHookFunction("sheetEditNameAfter", {
-                    i: h.luckysheetfile[v].index,
+                methods.createHookFunction("sheetEditNameAfter", {
+                    i: store.luckysheetfile[v].index,
                     oldName: y,
                     newName: g
                 })
@@ -216,20 +216,20 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
 
             }),
             $("#luckysheet-sheet-area").on("keydown", "span.luckysheet-sheets-item-name", function (f) {
-                if (h.allowEdit === !1)
+                if (store.allowEdit === !1)
                     return;
                 let m = f.keyCode
                     , g = $(this);
                 if (m == at.ENTER) {
-                    let y = K(h.currentSheetIndex);
-                    Cm = h.luckysheetfile[y].name || Cm,
-                        h.luckysheetfile[y].name = g.text(),
+                    let y = sheetPosition(store.currentSheetIndex);
+                    Cm = store.luckysheetfile[y].name || Cm,
+                        store.luckysheetfile[y].name = g.text(),
                         g.attr("contenteditable", "false")
                 }
             }),
             $("#luckysheetsheetconfigrename").click(function () {
                 var f = fl.find("span.luckysheet-sheets-item-name");
-                !Je.createHookFunction("sheetEditNameBefore", {
+                !methods.createHookFunction("sheetEditNameBefore", {
                     i: fl.data("index"),
                     name: f.text()
                 }) || (t(fl.find("span.luckysheet-sheets-item-name")),
@@ -243,46 +243,46 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
             }),
             $("#luckysheetsheetconfigmoveleft").click(function () {
                 fl.prevAll(":visible").length > 0 && (fl.insertBefore(fl.prevAll(":visible").eq(0)),
-                    ve.reOrderAllSheet()),
+                    sheetManage.reOrderAllSheet()),
                     $("#luckysheet-input-box").removeAttr("style"),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide()
             }),
             $("#luckysheetsheetconfigmoveright").click(function () {
                 fl.nextAll(":visible").length > 0 && (fl.insertAfter(fl.nextAll(":visible").eq(0)),
-                    ve.reOrderAllSheet()),
+                    sheetManage.reOrderAllSheet()),
                     $("#luckysheet-input-box").removeAttr("style"),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide()
             }),
             $("#luckysheetsheetconfigdelete").click(function (f) {
                 if ($("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide(),
                     $("#luckysheet-sheet-container-c .luckysheet-sheets-item:visible").length <= 1) {
-                    de() ? alert(n.noMoreSheet) : U.info(n.noMoreSheet, "");
+                    de() ? alert(n.noMoreSheet) : tooltip.info(n.noMoreSheet, "");
                     return
                 }
-                let m = K(h.currentSheetIndex);
-                U.confirm(n.confirmDelete + "\u3010" + h.luckysheetfile[m].name + "\u3011\uFF1F", "<span style='color:#9e9e9e;font-size:12px;'>" + n.redoDelete + "</span>", function () {
-                    ve.deleteSheet(fl.data("index"))
+                let m = sheetPosition(store.currentSheetIndex);
+                tooltip.confirm(n.confirmDelete + "\u3010" + store.luckysheetfile[m].name + "\u3011\uFF1F", "<span style='color:#9e9e9e;font-size:12px;'>" + n.redoDelete + "</span>", function () {
+                    sheetManage.deleteSheet(fl.data("index"))
                 }, null),
                     $("#luckysheet-input-box").removeAttr("style")
             }),
             $("#luckysheetsheetconfigcopy").click(function (f) {
-                ve.copySheet(fl.data("index"), f),
+                sheetManage.copySheet(fl.data("index"), f),
                     $("#luckysheet-input-box").removeAttr("style"),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide()
             }),
             $("#luckysheetsheetconfighide").click(function () {
                 if ($("#luckysheet-sheet-area div.luckysheet-sheets-item:visible").length == 1) {
-                    de() ? alert(n.noHide) : U.info("", n.noHide);
+                    de() ? alert(n.noHide) : tooltip.info("", n.noHide);
                     return
                 }
-                ve.setSheetHide(fl.data("index")),
+                sheetManage.setSheetHide(fl.data("index")),
                     $("#luckysheet-input-box").removeAttr("style"),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide()
             }),
             $("#luckysheet-sheets-add").click(function (f) {
-                parseInt($("#luckysheet-input-box").css("top")) > 0 && p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1]),
-                    ve.addNewSheet(f),
-                    ve.locationSheet(),
+                parseInt($("#luckysheet-input-box").css("top")) > 0 && formula.updatecell(store.luckysheetCellUpdate[0], store.luckysheetCellUpdate[1]),
+                    sheetManage.addNewSheet(f),
+                    sheetManage.locationSheet(),
                     $("#luckysheet-input-box").removeAttr("style")
             });
         let a = null
@@ -317,11 +317,11 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
             });
         let d = !0;
         $("#luckysheet-sheets-m").click(function (f) {
-            parseInt($("#luckysheet-input-box").css("top")) > 0 && p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1]),
+            parseInt($("#luckysheet-input-box").css("top")) > 0 && formula.updatecell(store.luckysheetCellUpdate[0], store.luckysheetCellUpdate[1]),
                 $("#luckysheet-sheet-list").html("");
             let m = "";
-            for (let k = 0; k < h.luckysheetfile.length; k++) {
-                let b = h.luckysheetfile[k]
+            for (let k = 0; k < store.luckysheetfile.length; k++) {
+                let b = store.luckysheetfile[k]
                     , w = ""
                     , x = "";
                 b.status == 1 && (w = '<i class="fa fa-check" aria-hidden="true"></i>'),
@@ -335,7 +335,7 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                         style: x
                     })
             }
-            d ? ($("#" + h.container).append(xe(Au, {
+            d ? ($("#" + store.container).append(xe(Au, {
                 item: m
             })),
                 $("#luckysheet-sheet-list").on("click", ".luckysheet-cols-menuitem", function (k) {
@@ -345,13 +345,13 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                     }
                     let b = $(this)
                         , w = b.data("index");
-                    b.data("index") != h.currentSheetIndex && (ve.setSheetShow(w),
-                        ve.locationSheet()),
-                        ne.keepHighLightBox()
+                    b.data("index") != store.currentSheetIndex && (sheetManage.setSheetShow(w),
+                        sheetManage.locationSheet()),
+                        server.keepHighLightBox()
                 }),
                 d = !1) : $("#luckysheet-sheet-list").html(m);
             let g = $("#luckysheet-sheet-list")
-                , y = $(this).offset().left - $("#" + h.container).offset().left
+                , y = $(this).offset().left - $("#" + store.container).offset().left
                 , v = $(this).height() + $("#luckysheet-sta-content").height() + 12;
             g.css({
                 left: y + "px",
@@ -359,9 +359,9 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
             }).show(),
                 $("#luckysheet-input-box").removeAttr("style")
         }),
-            me.pager && Uc(me.pager)
+            settings.pager && Uc(settings.pager)
     }
-    var ru, fl, _m, Cm, Sm, Im = Ie(() => {
+    var ru, fl, _m, Cm, Sm, Im = lazyInit(() => {
         gl();
         Jt();
         jt();
@@ -389,22 +389,22 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                 return
             }
             clearTimeout(_m),
-                !(n.hasClass("luckysheet-sheets-item-name") && n.attr("contenteditable") == "true") && (p.rangestart || p.rangedrag_column_start || p.rangedrag_row_start || p.israngeseleciton() ? setTimeout(function () {
-                    p.setCaretPosition(p.rangeSetValueTo.get(0), 0, p.rangeSetValueTo.text().length),
-                        p.createRangeHightlight(),
-                        $("#luckysheet-input-box-index").find(".luckysheet-input-box-index-sheettxt").remove().end().prepend("<span class='luckysheet-input-box-index-sheettxt'>" + ve.getSheetName(p.rangetosheet) + "!</span>").show(),
+                !(n.hasClass("luckysheet-sheets-item-name") && n.attr("contenteditable") == "true") && (formula.rangestart || formula.rangedrag_column_start || formula.rangedrag_row_start || formula.israngeseleciton() ? setTimeout(function () {
+                    formula.setCaretPosition(formula.rangeSetValueTo.get(0), 0, formula.rangeSetValueTo.text().length),
+                        formula.createRangeHightlight(),
+                        $("#luckysheet-input-box-index").find(".luckysheet-input-box-index-sheettxt").remove().end().prepend("<span class='luckysheet-input-box-index-sheettxt'>" + sheetManage.getSheetName(formula.rangetosheet) + "!</span>").show(),
                         $("#luckysheet-input-box-index").css({
                             left: $("#luckysheet-input-box").css("left"),
                             top: parseInt($("#luckysheet-input-box").css("top")) - 20 + "px",
                             "z-index": $("#luckysheet-input-box").css("z-index")
                         })
-                }, 1) : (parseInt($("#luckysheet-input-box").css("top")) > 0 && p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1]),
+                }, 1) : (parseInt($("#luckysheet-input-box").css("top")) > 0 && formula.updatecell(store.luckysheetCellUpdate[0], store.luckysheetCellUpdate[1]),
                     $("#luckysheet-input-box").removeAttr("style"),
                     $("#luckysheet-formula-functionrange .luckysheet-formula-functionrange-highlight").remove()),
                     $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
                     e.addClass("luckysheet-sheets-item-active"),
                     tl(t),
-                    ve.changeSheet(e.data("index")),
+                    sheetManage.changeSheet(e.data("index")),
                     $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide(),
                     (n.hasClass("luckysheet-sheets-item-menu") || n.hasClass("fa-sort-desc") || t.which == "3") && (fl = n.closest(".luckysheet-sheets-item"),
                         Tm()),

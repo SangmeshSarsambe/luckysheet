@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var du, fu = Ie(() => {
+    var du, fu = lazyInit(() => {
         du = {
             container: "luckysheet",
             loading: {},

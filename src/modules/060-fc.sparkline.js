@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Ze } from "./002-Ze.store.js";
 
-    var yf, dp, Di, uc, hc, dc, To, vf, fp, mp, Mi, Ir, kf, pp, gp, Kl, fc = Ie(() => {
+    var yf, dp, Di, uc, hc, dc, To, vf, fp, mp, Mi, Ir, kf, pp, gp, Kl, fc = lazyInit(() => {
         Ze();
         yf = function () {
             let e, n;

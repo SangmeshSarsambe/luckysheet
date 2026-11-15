@@ -26,9 +26,9 @@
         , R1 = e => ri(e, "__esModule", {
             value: !0
         });
-    var Ie = (e, n) => () => (e && (n = e(e = 0)),
+    var lazyInit = (e, n) => () => (e && (n = e(e = 0)),
         n)
-        , kl = (e, n) => () => (n || e((n = {
+        , lazyCommonJs = (e, n) => () => (n || e((n = {
             exports: {}
         }).exports, n),
             n.exports)
@@ -56,4 +56,4 @@
             enumerable: !0
         })), e);
 
-export { A1, Ie, Ml, cu, je, kl };
+export { A1, lazyInit, Ml, cu, je, lazyCommonJs };

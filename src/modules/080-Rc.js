@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var Eo, jn, Rc = Ie(() => {
+    var Eo, jn, Rc = lazyInit(() => {
         Eo = ["onChange", "onClose", "onDayCreate", "onDestroy", "onKeyDown", "onMonthChange", "onOpen", "onParseConfig", "onReady", "onValueUpdate", "onYearChange", "onPreCalendarPosition"],
             jn = {
                 _disable: [],

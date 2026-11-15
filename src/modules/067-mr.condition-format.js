@@ -1,23 +1,23 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Mt, de, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Mt, de, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt, ya } from "./012-jt.js";
-import { Et, K, bt } from "./013-Et.store-getters.js";
+import { Et, sheetPosition, rangeToAddress } from "./013-Et.store-getters.js";
 import { lsDeepCopyArray } from "./026-Kt.flowdata-control.js";
 import { Oe, Yt } from "./030-Yt.js";
 import { yn } from "./035-yn.js";
-import { Al, it } from "./038-Al.js";
+import { Al, generateCellValue } from "./038-Al.js";
 import { $r, _l } from "./055-_l.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Lt, Xt } from "./093-Xt.js";
-import { L, ht, lt, xe } from "./099-ht.js";
+import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
 
-    var So, bp, $e, mr = Ie(() => {
+    var So, bp, $e, mr = lazyInit(() => {
         Et();
         ht();
         Ht();
@@ -38,7 +38,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 fileClone: [],
                 editorRule: null,
                 ruleTypeHtml: function () {
-                    let e = Q().conditionformat;
+                    let e = getLocale().conditionformat;
                     return `<div class="ruleTypeBox">
                     <div class="ruleTypeItem">
                         <span class="icon iconfont luckysheet-iconfont-youjiantou"></span>
@@ -67,7 +67,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 </div>`
                 },
                 textCellColorHtml: function () {
-                    let e = Q().conditionformat;
+                    let e = getLocale().conditionformat;
                     return `<div id="textCellColor">
                     <div class="colorbox">
                         <input id="checkTextColor" type="checkbox" checked="checked">
@@ -135,7 +135,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 }],
                 init: function () {
                     let e = this
-                        , n = Q().conditionformat;
+                        , n = getLocale().conditionformat;
                     $(document).off("change.CFchooseSheet").on("change.CFchooseSheet", "#luckysheet-administerRule-dialog .chooseSheet", function () {
                         let t = $("#luckysheet-administerRule-dialog .chooseSheet option:selected").val();
                         e.getConditionRuleList(t)
@@ -144,24 +144,24 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             $(this).addClass("on").siblings().removeClass("on")
                         }),
                         $(document).off("click.CFadministerRuleConfirm").on("click.CFadministerRuleConfirm", "#luckysheet-administerRule-dialog-confirm", function () {
-                            if (!$r(h.currentSheetIndex))
+                            if (!$r(store.currentSheetIndex))
                                 return;
-                            let t = lsDeepCopyArray(h.luckysheetfile)
+                            let t = lsDeepCopyArray(store.luckysheetfile)
                                 , l = e.getHistoryRules(t)
                                 , a = lsDeepCopyArray(e.fileClone);
                             for (let u = 0; u < a.length; u++) {
                                 let d = a[u].index;
-                                h.luckysheetfile[K(d)].luckysheet_conditionformat_save = a[K(d)].luckysheet_conditionformat_save
+                                store.luckysheetfile[sheetPosition(d)].luckysheet_conditionformat_save = a[sheetPosition(d)].luckysheet_conditionformat_save
                             }
-                            let o = lsDeepCopyArray(h.luckysheetfile)
+                            let o = lsDeepCopyArray(store.luckysheetfile)
                                 , s = e.getCurrentRules(o);
                             if (e.ref(l, s),
                                 $("#luckysheet-modal-dialog-mask").hide(),
                                 $("#luckysheet-administerRule-dialog").hide(),
-                                ne.allowUpdate) {
-                                let u = lsDeepCopyArray(h.luckysheetfile);
+                                server.allowUpdate) {
+                                let u = lsDeepCopyArray(store.luckysheetfile);
                                 for (let d = 0; d < u.length; d++)
-                                    ne.saveParam("all", u[d].index, u[d].luckysheet_conditionformat_save, {
+                                    server.saveParam("all", u[d].index, u[d].luckysheet_conditionformat_save, {
                                         k: "luckysheet_conditionformat_save"
                                     })
                             }
@@ -174,7 +174,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         $(document).off("click.CFadministerRuleFa").on("click.CFadministerRuleFa", "#luckysheet-administerRule-dialog .item .fa-table", function () {
                             $(this).parents("#luckysheet-administerRule-dialog").hide();
                             let t = $("#luckysheet-administerRule-dialog .chooseSheet select option:selected").val();
-                            t != h.currentSheetIndex && ve.changeSheetExec(t);
+                            t != store.currentSheetIndex && sheetManage.changeSheetExec(t);
                             let l = $(this).siblings("input").val().trim()
                                 , a = $(this).parents(".item").attr("data-item");
                             e.multiRangeDialog(a, l),
@@ -186,10 +186,10 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         , d = o[s].row[1]
                                         , f = o[s].column[0]
                                         , m = o[s].column[1]
-                                        , g = h.visibledatarow[d]
-                                        , y = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
-                                        , v = h.visibledatacolumn[m]
-                                        , k = f - 1 == -1 ? 0 : h.visibledatacolumn[f - 1];
+                                        , g = store.visibledatarow[d]
+                                        , y = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
+                                        , v = store.visibledatacolumn[m]
+                                        , k = f - 1 == -1 ? 0 : store.visibledatacolumn[f - 1];
                                     e.selectRange.push({
                                         left: k,
                                         width: v - k - 1,
@@ -213,7 +213,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                 , l = $(this).parents("#luckysheet-multiRange-dialog").find("input").val();
                             $("#luckysheet-administerRule-dialog .item[data-item=" + t + "] input").val(l);
                             let a = $("#luckysheet-administerRule-dialog .chooseSheet option:selected").val();
-                            e.fileClone[K(a)].luckysheet_conditionformat_save[t].cellrange = e.getRangeByTxt(l),
+                            e.fileClone[sheetPosition(a)].luckysheet_conditionformat_save[t].cellrange = e.getRangeByTxt(l),
                                 $("#luckysheet-modal-dialog-mask").show(),
                                 $("#luckysheet-administerRule-dialog").show(),
                                 Lt([])
@@ -230,15 +230,15 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         $(document).off("click.CFnewConditionRule").on("click.CFnewConditionRule", "#newConditionRule", function () {
                             let t = $("#luckysheet-administerRule-dialog .chooseSheet option:selected").val();
                             if (!!$r(t)) {
-                                if (h.luckysheet_select_save.length == 0) {
-                                    de() ? alert(n.pleaseSelectRange) : U.info(n.pleaseSelectRange, "");
+                                if (store.luckysheet_select_save.length == 0) {
+                                    de() ? alert(n.pleaseSelectRange) : tooltip.info(n.pleaseSelectRange, "");
                                     return
                                 }
                                 e.newConditionRuleDialog(1)
                             }
                         }),
                         $(document).off("click.CFnewConditionRuleConfirm").on("click.CFnewConditionRuleConfirm", "#luckysheet-newConditionRule-dialog-confirm", function () {
-                            if (!$r(h.currentSheetIndex))
+                            if (!$r(store.currentSheetIndex))
                                 return;
                             let t = $("#luckysheet-newConditionRule-dialog .ruleTypeItem.on").index(), l = $("#luckysheet-newConditionRule-dialog #type1 option:selected").val(), a = $("#luckysheet-newConditionRule-dialog ." + l + "Box #type2 option:selected").val(), o, s;
                             if (t == 0) {
@@ -247,7 +247,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     a == "gradient" ? o = [d, "#ffffff"] : a == "solid" && (o = [d]),
                                         s = {
                                             type: "dataBar",
-                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(store.luckysheet_select_save),
                                             format: o
                                         }
                                 } else if (l == "colorGradation") {
@@ -257,7 +257,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     a == "threeColor" ? o = [d, f, m] : a == "twoColor" && (o = [d, m]),
                                         s = {
                                             type: "colorGradation",
-                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(store.luckysheet_select_save),
                                             format: o
                                         }
                                 } else if (l == "icons") {
@@ -271,7 +271,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     },
                                         s = {
                                             type: "icons",
-                                            cellrange: lsDeepCopyArray(h.luckysheet_select_save),
+                                            cellrange: lsDeepCopyArray(store.luckysheet_select_save),
                                             format: o
                                         }
                                 }
@@ -295,7 +295,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , S = b[0].column[0]
                                                     , _ = b[0].column[1];
                                                 if (x == C && S == _)
-                                                    v = Oe(x, S, h.flowdata),
+                                                    v = Oe(x, S, store.flowdata),
                                                         f.push({
                                                             row: b[0].row,
                                                             column: b[0].column
@@ -321,7 +321,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , S = w[0].column[0]
                                                     , _ = w[0].column[1];
                                                 if (x == C && S == _)
-                                                    k = Oe(x, S, h.flowdata),
+                                                    k = Oe(x, S, store.flowdata),
                                                         f.push({
                                                             row: w[0].row,
                                                             column: w[0].column
@@ -349,7 +349,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , x = k[0].column[0]
                                                     , C = k[0].column[1];
                                                 if (b == w && x == C)
-                                                    v = Oe(b, x, h.flowdata),
+                                                    v = Oe(b, x, store.flowdata),
                                                         f.push({
                                                             row: k[0].row,
                                                             column: k[0].column
@@ -379,7 +379,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 , x = k[0].column[0]
                                                 , C = k[0].column[1];
                                             if (b == w && x == C)
-                                                v = Oe(b, x, h.flowdata),
+                                                v = Oe(b, x, store.flowdata),
                                                     f.push({
                                                         row: k[0].row,
                                                         column: k[0].column
@@ -438,7 +438,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     },
                                     s = {
                                         type: "default",
-                                        cellrange: lsDeepCopyArray(h.luckysheet_select_save),
+                                        cellrange: lsDeepCopyArray(store.luckysheet_select_save),
                                         format: o,
                                         conditionName: d,
                                         conditionRange: f,
@@ -449,22 +449,22 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             let u = $(this).attr("data-source");
                             if (u == 0) {
                                 $("#luckysheet-modal-dialog-mask").hide();
-                                let d = lsDeepCopyArray(h.luckysheetfile)
+                                let d = lsDeepCopyArray(store.luckysheetfile)
                                     , f = e.getHistoryRules(d)
-                                    , m = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save;
+                                    , m = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save;
                                 m.push(s),
-                                    h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = m;
-                                let g = lsDeepCopyArray(h.luckysheetfile)
+                                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save = m;
+                                let g = lsDeepCopyArray(store.luckysheetfile)
                                     , y = e.getCurrentRules(g);
                                 e.ref(f, y),
-                                    ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, m, {
+                                    server.allowUpdate && server.saveParam("all", store.currentSheetIndex, m, {
                                         k: "luckysheet_conditionformat_save"
                                     }),
                                     window.markConditionalFormatDirty()
                             } else if (u == 1) {
-                                let d = e.fileClone[K(h.currentSheetIndex)].luckysheet_conditionformat_save ? e.fileClone[K(h.currentSheetIndex)].luckysheet_conditionformat_save : [];
+                                let d = e.fileClone[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save ? e.fileClone[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save : [];
                                 d.push(s),
-                                    e.fileClone[K(h.currentSheetIndex)].luckysheet_conditionformat_save = d,
+                                    e.fileClone[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save = d,
                                     e.administerRuleDialog()
                             }
                         }),
@@ -485,7 +485,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                 , a = {
                                     sheetIndex: t,
                                     itemIndex: l,
-                                    data: e.fileClone[K(t)].luckysheet_conditionformat_save[l]
+                                    data: e.fileClone[sheetPosition(t)].luckysheet_conditionformat_save[l]
                                 };
                             e.editorRule = a,
                                 e.editorConditionRuleDialog()
@@ -546,7 +546,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , T = x[0].column[0]
                                                     , A = x[0].column[1];
                                                 if (S == _ && T == A)
-                                                    b = Oe(S, T, h.flowdata),
+                                                    b = Oe(S, T, store.flowdata),
                                                         g.push({
                                                             row: x[0].row,
                                                             column: x[0].column
@@ -572,7 +572,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , T = C[0].column[0]
                                                     , A = C[0].column[1];
                                                 if (S == _ && T == A)
-                                                    w = Oe(S, T, h.flowdata),
+                                                    w = Oe(S, T, store.flowdata),
                                                         g.push({
                                                             row: C[0].row,
                                                             column: C[0].column
@@ -600,7 +600,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     , S = w[0].column[0]
                                                     , _ = w[0].column[1];
                                                 if (x == C && S == _)
-                                                    b = Oe(x, S, h.flowdata),
+                                                    b = Oe(x, S, store.flowdata),
                                                         g.push({
                                                             row: w[0].row,
                                                             column: w[0].column
@@ -630,7 +630,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 , S = w[0].column[0]
                                                 , _ = w[0].column[1];
                                             if (x == C && S == _)
-                                                b = Oe(x, S, h.flowdata),
+                                                b = Oe(x, S, store.flowdata),
                                                     g.push({
                                                         row: w[0].row,
                                                         column: w[0].column
@@ -699,10 +699,10 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             }
                             let d = e.editorRule.sheetIndex
                                 , f = e.editorRule.itemIndex;
-                            e.fileClone[K(d)].luckysheet_conditionformat_save[f] = u,
+                            e.fileClone[sheetPosition(d)].luckysheet_conditionformat_save[f] = u,
                                 $("#luckysheet-editorConditionRule-dialog").hide(),
                                 e.administerRuleDialog(),
-                                window.markConditionalFormatDirty(K(d))
+                                window.markConditionalFormatDirty(sheetPosition(d))
                         }),
                         $(document).off("click.CFeditorConditionRuleClose").on("click.CFeditorConditionRuleClose", "#luckysheet-editorConditionRule-dialog-close", function () {
                             $("#luckysheet-editorConditionRule-dialog").hide(),
@@ -749,12 +749,12 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             if (!$r(t))
                                 return;
                             let l = $("#luckysheet-administerRule-dialog .ruleList .listBox .item.on").attr("data-item");
-                            e.fileClone[K(t)].luckysheet_conditionformat_save.splice(l, 1),
+                            e.fileClone[sheetPosition(t)].luckysheet_conditionformat_save.splice(l, 1),
                                 e.administerRuleDialog(),
-                                window.markConditionalFormatDirty(K(t))
+                                window.markConditionalFormatDirty(sheetPosition(t))
                         }),
                         $(document).off("click.CFdefault").on("click.CFdefault", "#luckysheet-conditionformat-dialog-confirm", function () {
-                            if (!$r(h.currentSheetIndex))
+                            if (!$r(store.currentSheetIndex))
                                 return;
                             let t = $("#luckysheet-conditionformat-dialog .box").attr("data-itemvalue")
                                 , l = []
@@ -771,7 +771,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         , x = k[0].column[0]
                                         , C = k[0].column[1];
                                     if (b == w && x == C)
-                                        v = Oe(b, x, h.flowdata),
+                                        v = Oe(b, x, store.flowdata),
                                             l.push({
                                                 row: k[0].row,
                                                 column: k[0].column
@@ -800,7 +800,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         , S = b[0].column[0]
                                         , _ = b[0].column[1];
                                     if (x == C && S == _)
-                                        v = Oe(x, S, h.flowdata),
+                                        v = Oe(x, S, store.flowdata),
                                             l.push({
                                                 row: b[0].row,
                                                 column: b[0].column
@@ -826,7 +826,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         , S = w[0].column[0]
                                         , _ = w[0].column[1];
                                     if (x == C && S == _)
-                                        k = Oe(x, S, h.flowdata),
+                                        k = Oe(x, S, store.flowdata),
                                             l.push({
                                                 row: w[0].row,
                                                 column: w[0].column
@@ -864,11 +864,11 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             $("#checkTextColor").is(":checked") ? o = $("#textcolorshow").spectrum("get").toHexString() : o = null;
                             let s;
                             $("#checkCellColor").is(":checked") ? s = $("#cellcolorshow").spectrum("get").toHexString() : s = null;
-                            let u = lsDeepCopyArray(h.luckysheetfile)
+                            let u = lsDeepCopyArray(store.luckysheetfile)
                                 , d = e.getHistoryRules(u)
                                 , f = {
                                     type: "default",
-                                    cellrange: lsDeepCopyArray(h.luckysheet_select_save),
+                                    cellrange: lsDeepCopyArray(store.luckysheet_select_save),
                                     format: {
                                         textColor: o,
                                         cellColor: s
@@ -877,15 +877,15 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     conditionRange: l,
                                     conditionValue: a
                                 }
-                                , m = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save;
+                                , m = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save == null ? [] : store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save;
                             m.push(f),
-                                h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = m;
-                            let g = lsDeepCopyArray(h.luckysheetfile)
+                                store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save = m;
+                            let g = lsDeepCopyArray(store.luckysheetfile)
                                 , y = e.getCurrentRules(g);
                             e.ref(d, y),
                                 $("#luckysheet-modal-dialog-mask").hide(),
                                 $("#luckysheet-conditionformat-dialog").hide(),
-                                ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, m, {
+                                server.allowUpdate && server.saveParam("all", store.currentSheetIndex, m, {
                                     k: "luckysheet_conditionformat_save"
                                 }),
                                 window.markConditionalFormatDirty()
@@ -893,8 +893,8 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         $(document).off("click.CFicons").on("click.CFicons", "#luckysheet-CFicons-dialog .item", function () {
                             if ($("#luckysheet-modal-dialog-mask").hide(),
                                 $("#luckysheet-CFicons-dialog").hide(),
-                                h.luckysheet_select_save.length > 0) {
-                                let t = lsDeepCopyArray(h.luckysheet_select_save)
+                                store.luckysheet_select_save.length > 0) {
+                                let t = lsDeepCopyArray(store.luckysheet_select_save)
                                     , l = {
                                         len: $(this).attr("data-len"),
                                         leftMin: $(this).attr("data-leftMin"),
@@ -965,7 +965,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 singleRangeDialog: function (e, n) {
                     $("#luckysheet-modal-dialog-mask").hide(),
                         $("#luckysheet-singleRange-dialog").remove();
-                    let t = Q().conditionformat;
+                    let t = getLocale().conditionformat;
                     $("body").append(xe(ft, {
                         id: "luckysheet-singleRange-dialog",
                         addclass: "luckysheet-singleRange-dialog",
@@ -991,7 +991,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     let t = this;
                     $("#luckysheet-modal-dialog-mask").hide(),
                         $("#luckysheet-multiRange-dialog").remove();
-                    let l = Q().conditionformat;
+                    let l = getLocale().conditionformat;
                     $("body").append(xe(ft, {
                         id: "luckysheet-multiRange-dialog",
                         addclass: "luckysheet-multiRange-dialog",
@@ -1022,10 +1022,10 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                 , a = e[t].row[1]
                                 , o = e[t].column[0]
                                 , s = e[t].column[1];
-                            n.push(bt(h.currentSheetIndex, {
+                            n.push(rangeToAddress(store.currentSheetIndex, {
                                 row: [l, a],
                                 column: [o, s]
-                            }, h.currentSheetIndex))
+                            }, store.currentSheetIndex))
                         }
                         return n.join(",")
                     }
@@ -1036,18 +1036,18 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         e.indexOf(",") != -1) {
                         let t = e.split(",");
                         for (let l = 0; l < t.length; l++)
-                            if (p.iscelldata(t[l]))
-                                n.push(p.getcellrange(t[l]));
+                            if (formula.iscelldata(t[l]))
+                                n.push(formula.getcellrange(t[l]));
                             else {
                                 n = [];
                                 break
                             }
                     } else
-                        p.iscelldata(e) && n.push(p.getcellrange(e));
+                        formula.iscelldata(e) && n.push(formula.getcellrange(e));
                     return n
                 },
                 colorSelectInit: function () {
-                    let e = Q().conditionformat;
+                    let e = getLocale().conditionformat;
                     $(".luckysheet-conditionformat-config-color").spectrum({
                         showPalette: !0,
                         showPaletteOnly: !0,
@@ -1066,7 +1066,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         togglePaletteOnly: !0,
                         clearText: e.clearColorSelect,
                         noColorSelectedText: "\u6CA1\u6709\u989C\u8272\u88AB\u9009\u62E9",
-                        localStorageKey: "spectrum.textcolor" + ne.gridKey,
+                        localStorageKey: "spectrum.textcolor" + server.gridKey,
                         palette: [["#000", "#444", "#666", "#999", "#ccc", "#eee", "#f3f3f3", "#fff"], ["#f00", "#f90", "#ff0", "#0f0", "#0ff", "#00f", "#90f", "#f0f"], ["#f4cccc", "#fce5cd", "#fff2cc", "#d9ead3", "#d0e0e3", "#cfe2f3", "#d9d2e9", "#ead1dc"], ["#ea9999", "#f9cb9c", "#ffe599", "#b6d7a8", "#a2c4c9", "#9fc5e8", "#b4a7d6", "#d5a6bd"], ["#e06666", "#f6b26b", "#ffd966", "#93c47d", "#76a5af", "#6fa8dc", "#8e7cc3", "#c27ba0"], ["#c00", "#e69138", "#f1c232", "#6aa84f", "#45818e", "#3d85c6", "#674ea7", "#a64d79"], ["#900", "#b45f06", "#bf9000", "#38761d", "#134f5c", "#0b5394", "#351c75", "#741b47"], ["#600", "#783f04", "#7f6000", "#274e13", "#0c343d", "#073763", "#20124d", "#4c1130"]],
                         change: function (n) {
                             n != null && (n = n.toHexString())
@@ -1077,7 +1077,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     let t = this;
                     $("#luckysheet-modal-dialog-mask").show(),
                         $("#luckysheet-conditionformat-dialog").remove();
-                    let l = Q().conditionformat;
+                    let l = getLocale().conditionformat;
                     $("body").append(xe(ft, {
                         id: "luckysheet-conditionformat-dialog",
                         addclass: "luckysheet-conditionformat-dialog",
@@ -1100,12 +1100,12 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     }).show(),
                         t.init(),
                         t.colorSelectInit(),
-                        e == Q().conditionformat.conditionformat_occurrenceDate && t.daterangeInit("luckysheet-conditionformat-dialog")
+                        e == getLocale().conditionformat.conditionformat_occurrenceDate && t.daterangeInit("luckysheet-conditionformat-dialog")
                 },
                 CFiconsDialog: function () {
                     $("#luckysheet-modal-dialog-mask").show(),
                         $("#luckysheet-CFicons-dialog").remove();
-                    let e = Q().conditionformat
+                    let e = getLocale().conditionformat
                         , n = `<div class="box">
                             <div style="margin-bottom: 10px;">${e.pleaseSelectIcon}</div>
                             <div class="title">${e.direction}</div>
@@ -1184,13 +1184,13 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 administerRuleDialog: function () {
                     $("#luckysheet-modal-dialog-mask").show(),
                         $("#luckysheet-administerRule-dialog").remove();
-                    let e = Q().conditionformat
+                    let e = getLocale().conditionformat
                         , n = "";
-                    for (let g = 0; g < h.luckysheetfile.length; g++)
-                        h.luckysheetfile[g].status == "1" ? n += `<option value="${h.luckysheetfile[g].index}" selected="selected">
-                                ${e.currentSheet}\uFF1A${h.luckysheetfile[g].name}
-                            </option>` : n += `<option value="${h.luckysheetfile[g].index}">
-                                ${e.sheet}\uFF1A${h.luckysheetfile[g].name}
+                    for (let g = 0; g < store.luckysheetfile.length; g++)
+                        store.luckysheetfile[g].status == "1" ? n += `<option value="${store.luckysheetfile[g].index}" selected="selected">
+                                ${e.currentSheet}\uFF1A${store.luckysheetfile[g].name}
+                            </option>` : n += `<option value="${store.luckysheetfile[g].index}">
+                                ${e.sheet}\uFF1A${store.luckysheetfile[g].name}
                             </option>`;
                     let t = `<div class="chooseSheet">
                             <label>${e.showRules}\uFF1A</label>
@@ -1237,9 +1237,9 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 getConditionRuleList: function (e) {
                     let n = this;
                     $("#luckysheet-administerRule-dialog .ruleList .listBox").empty();
-                    let t = n.fileClone[K(e)].luckysheet_conditionformat_save;
+                    let t = n.fileClone[sheetPosition(e)].luckysheet_conditionformat_save;
                     if (t != null && t.length > 0) {
-                        let l = Q().conditionformat;
+                        let l = getLocale().conditionformat;
                         for (let a = 0; a < t.length; a++) {
                             let o = t[a].type, s = t[a].format, u = t[a].cellrange, d, f = "";
                             o == "dataBar" ? (d = l.dataBar,
@@ -1254,7 +1254,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     , k = u[y].row[1]
                                     , b = u[y].column[0]
                                     , w = u[y].column[1];
-                                m.push(lt(b) + (v + 1) + ":" + lt(w) + (k + 1))
+                                m.push(columnIndexToLetters(b) + (v + 1) + ":" + columnIndexToLetters(w) + (k + 1))
                             }
                             let g = '<div class="item" data-item="' + a + '"><div class="ruleName" title="' + d + '">' + d + '</div><div class="format">' + f + '</div><div class="ruleRange"><input class="formulaInputFocus" readonly="true" value="' + m.join(",") + '"/><i class="fa fa-table" aria-hidden="true" title="' + l.selectRange + '"></i></div></div>';
                             $("#luckysheet-administerRule-dialog .ruleList .listBox").prepend(g)
@@ -1277,7 +1277,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         d.lineTo(46, 18),
                                         d.lineTo(46, 0),
                                         d.lineTo(0, 0),
-                                        d.lineWidth = h.devicePixelRatio,
+                                        d.lineWidth = store.devicePixelRatio,
                                         d.strokeStyle = u[0],
                                         d.stroke(),
                                         d.closePath()
@@ -1290,7 +1290,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                         d.lineTo(46, 18),
                                         d.lineTo(46, 0),
                                         d.lineTo(0, 0),
-                                        d.lineWidth = h.devicePixelRatio,
+                                        d.lineWidth = store.devicePixelRatio,
                                         d.strokeStyle = u[0],
                                         d.stroke(),
                                         d.closePath());
@@ -1318,15 +1318,15 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 },
                 getConditionRuleName: function (e, n, t) {
                     let l;
-                    n[0] != null ? l = lt(n[0].column[0]) + (n[0].row[0] + 1) : l = t[0];
-                    let a = Q().conditionformat;
+                    n[0] != null ? l = columnIndexToLetters(n[0].column[0]) + (n[0].row[0] + 1) : l = t[0];
+                    let a = getLocale().conditionformat;
                     if (e == "greaterThan")
                         return a.cellValue + " > " + l;
                     if (e == "lessThan")
                         return a.cellValue + " < " + l;
                     if (e == "betweenness") {
                         let o;
-                        return n[1] != null ? o = lt(n[1].column[0]) + (n[1].row[0] + 1) : o = t[1],
+                        return n[1] != null ? o = columnIndexToLetters(n[1].column[0]) + (n[1].row[0] + 1) : o = t[1],
                             a.cellValue + " " + a.between + " " + l + " " + a.in + " " + o + " " + a.between2
                     } else {
                         if (e == "equal")
@@ -1361,7 +1361,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 },
                 newConditionRuleDialog: function (e) {
                     let n = this
-                        , t = Q().conditionformat
+                        , t = getLocale().conditionformat
                         , l = n.getRuleExplain(0);
                     $("#luckysheet-modal-dialog-mask").show(),
                         $("#luckysheet-administerRule-dialog").hide(),
@@ -1392,7 +1392,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 },
                 editorConditionRuleDialog: function () {
                     let e = this
-                        , n = Q().conditionformat
+                        , n = getLocale().conditionformat
                         , t = e.editorRule.data;
                     if (t == null)
                         return;
@@ -1465,29 +1465,29 @@ import { L, ht, lt, xe } from "./099-ht.js";
                         if (u == "number") {
                             $("#luckysheet-editorConditionRule-dialog .numberBox #type2").val(o);
                             let x;
-                            if (t.conditionRange[0] != null ? x = bt(h.currentSheetIndex, {
+                            if (t.conditionRange[0] != null ? x = rangeToAddress(store.currentSheetIndex, {
                                 row: t.conditionRange[0].row,
                                 column: t.conditionRange[0].column
-                            }, h.currentSheetIndex) : x = t.conditionValue[0],
+                            }, store.currentSheetIndex) : x = t.conditionValue[0],
                                 $("#luckysheet-editorConditionRule-dialog .numberBox #conditionVal input").val(x),
                                 o == "betweenness") {
                                 $("#luckysheet-editorConditionRule-dialog .numberBox .txt").show(),
                                     $("#luckysheet-editorConditionRule-dialog .numberBox #conditionVal2").show();
                                 let C;
-                                t.conditionRange[1] != null ? C = bt(h.currentSheetIndex, {
+                                t.conditionRange[1] != null ? C = rangeToAddress(store.currentSheetIndex, {
                                     row: t.conditionRange[1].row,
                                     column: t.conditionRange[1].column
-                                }, h.currentSheetIndex) : C = t.conditionValue[1],
+                                }, store.currentSheetIndex) : C = t.conditionValue[1],
                                     $("#luckysheet-editorConditionRule-dialog .numberBox #conditionVal2 input").val(C)
                             } else
                                 $("#luckysheet-editorConditionRule-dialog .numberBox .txt").hide(),
                                     $("#luckysheet-editorConditionRule-dialog .numberBox #conditionVal2").hide()
                         } else if (u == "text") {
                             let x;
-                            t.conditionRange[0] != null ? x = bt(h.currentSheetIndex, {
+                            t.conditionRange[0] != null ? x = rangeToAddress(store.currentSheetIndex, {
                                 row: t.conditionRange[0].row,
                                 column: t.conditionRange[0].column
-                            }, h.currentSheetIndex) : x = t.conditionValue[0],
+                            }, store.currentSheetIndex) : x = t.conditionValue[0],
                                 $("#luckysheet-editorConditionRule-dialog .textBox #conditionVal input").val(x)
                         } else if (u == "date") {
                             e.daterangeInit("luckysheet-editorConditionRule-dialog");
@@ -1512,7 +1512,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             addclass: "",
                             title: e,
                             content: n,
-                            botton: `<button id="luckysheet-conditionformat-info-dialog-close" class="btn btn-default">${Q().conditionformat.close}</button>`,
+                            botton: `<button id="luckysheet-conditionformat-info-dialog-close" class="btn btn-default">${getLocale().conditionformat.close}</button>`,
                             style: "z-index:100003"
                         }));
                     let t = $("#luckysheet-conditionformat-info-dialog").find(".luckysheet-modal-dialog-content").css("min-width", 300).end()
@@ -1528,7 +1528,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     }).show()
                 },
                 getRuleExplain: function (e) {
-                    let n = Q().conditionformat, t = this.textCellColorHtml(), l;
+                    let n = getLocale().conditionformat, t = this.textCellColorHtml(), l;
                     switch (e) {
                         case 0:
                             l = `<div class="title">${n.ruleTypeItem1}\uFF1A</div>
@@ -1701,7 +1701,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     return l
                 },
                 daterangeInit: function (e) {
-                    let n = Q().conditionformat;
+                    let n = getLocale().conditionformat;
                     $(".ranges_1 ul").remove(),
                         $("#" + e).find("#daterange-btn").flatpickr({
                             mode: "range",
@@ -2037,7 +2037,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 },
                 getCFPartRange: function (e, n, t) {
                     let l = []
-                        , a = h.luckysheetfile[K(e)].luckysheet_conditionformat_save;
+                        , a = store.luckysheetfile[sheetPosition(e)].luckysheet_conditionformat_save;
                     if (a != null && a.length > 0) {
                         e: for (let o = 0; o < a.length; o++) {
                             let s = a[o].cellrange;
@@ -2060,13 +2060,13 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     return t != null && e + "_" + n in t ? t[e + "_" + n] : null
                 },
                 getComputeMap: function (e) {
-                    let n = K(h.currentSheetIndex);
-                    e != null && (n = K(e));
+                    let n = sheetPosition(store.currentSheetIndex);
+                    e != null && (n = sheetPosition(e));
                     if (!_cfComputeDirty[n] && _cfComputeCache[n] != null) {
                         return _cfComputeCache[n];
                     }
-                    let t = h.luckysheetfile[n].luckysheet_conditionformat_save
-                        , l = h.luckysheetfile[n].data;
+                    let t = store.luckysheetfile[n].luckysheet_conditionformat_save
+                        , l = store.luckysheetfile[n].data;
                     if (l == null) {
                         _cfComputeCache[n] = null;
                         _cfComputeDirty[n] = false;
@@ -2095,7 +2095,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                             if (n[g] == null || n[g][y] == null)
                                                 continue;
                                             let v = n[g][y];
-                                            L(v) == "object" && v.ct != null && v.ct.t == "n" && v.v != null && ((d == null || parseInt(v.v) > d) && (d = parseInt(v.v)),
+                                            typeOf(v) == "object" && v.ct != null && v.ct.t == "n" && v.v != null && ((d == null || parseInt(v.v) > d) && (d = parseInt(v.v)),
                                                 (f == null || parseInt(v.v) < f) && (f = parseInt(v.v)))
                                         }
                                 if (d != null && f != null)
@@ -2108,7 +2108,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[v] == null || n[v][k] == null)
                                                         continue;
                                                     let b = n[v][k];
-                                                    if (L(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null) {
+                                                    if (typeOf(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null) {
                                                         if (parseInt(b.v) < 0) {
                                                             let w = Math.round(Math.abs(parseInt(b.v)) / Math.abs(f) * 100) / 100;
                                                             v + "_" + k in l ? l[v + "_" + k].dataBar = {
@@ -2153,7 +2153,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[y] == null || n[y][v] == null)
                                                         continue;
                                                     let k = n[y][v];
-                                                    if (L(k) == "object" && k.ct != null && k.ct.t == "n" && k.v != null) {
+                                                    if (typeOf(k) == "object" && k.ct != null && k.ct.t == "n" && k.v != null) {
                                                         let b;
                                                         d == 0 ? b = 1 : b = Math.round(parseInt(k.v) / d * 100) / 100,
                                                             y + "_" + v in l ? l[y + "_" + v].dataBar = {
@@ -2183,7 +2183,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                             if (n[v] == null || n[v][k] == null)
                                                 continue;
                                             let b = n[v][k];
-                                            L(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null && (g++,
+                                            typeOf(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null && (g++,
                                                 m += parseInt(b.v),
                                                 (d == null || parseInt(b.v) > d) && (d = parseInt(b.v)),
                                                 (f == null || parseInt(b.v) < f) && (f = parseInt(b.v)))
@@ -2197,7 +2197,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[k] == null || n[k][b] == null)
                                                         continue;
                                                     let w = n[k][b];
-                                                    L(w) == "object" && w.ct != null && w.ct.t == "n" && w.v != null && (parseInt(w.v) == f ? k + "_" + b in l ? l[k + "_" + b].cellColor = u[2] : l[k + "_" + b] = {
+                                                    typeOf(w) == "object" && w.ct != null && w.ct.t == "n" && w.v != null && (parseInt(w.v) == f ? k + "_" + b in l ? l[k + "_" + b].cellColor = u[2] : l[k + "_" + b] = {
                                                         cellColor: u[2]
                                                     } : parseInt(w.v) > f && parseInt(w.v) < y ? k + "_" + b in l ? l[k + "_" + b].cellColor = t.getcolorGradation(u[2], u[1], f, y, parseInt(w.v)) : l[k + "_" + b] = {
                                                         cellColor: t.getcolorGradation(u[2], u[1], f, y, parseInt(w.v))
@@ -2216,7 +2216,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[v] == null || n[v][k] == null)
                                                         continue;
                                                     let b = n[v][k];
-                                                    L(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null && (parseInt(b.v) == f ? v + "_" + k in l ? l[v + "_" + k].cellColor = u[1] : l[v + "_" + k] = {
+                                                    typeOf(b) == "object" && b.ct != null && b.ct.t == "n" && b.v != null && (parseInt(b.v) == f ? v + "_" + k in l ? l[v + "_" + k].cellColor = u[1] : l[v + "_" + k] = {
                                                         cellColor: u[1]
                                                     } : parseInt(b.v) > f && parseInt(b.v) < d ? v + "_" + k in l ? l[v + "_" + k].cellColor = t.getcolorGradation(u[1], u[0], f, d, parseInt(b.v)) : l[v + "_" + k] = {
                                                         cellColor: t.getcolorGradation(u[1], u[0], f, d, parseInt(b.v))
@@ -2237,7 +2237,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                             if (n[k] == null || n[k][b] == null)
                                                 continue;
                                             let w = n[k][b];
-                                            L(w) == "object" && w.ct != null && w.ct.t == "n" && w.v != null && ((g == null || parseInt(w.v) > g) && (g = parseInt(w.v)),
+                                            typeOf(w) == "object" && w.ct != null && w.ct.t == "n" && w.v != null && ((g == null || parseInt(w.v) > g) && (g = parseInt(w.v)),
                                                 (y == null || parseInt(w.v) < y) && (y = parseInt(w.v)))
                                         }
                                 if (g != null && y != null) {
@@ -2256,7 +2256,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[S] == null || n[S][_] == null)
                                                         continue;
                                                     let T = n[S][_];
-                                                    L(T) == "object" && T.ct != null && T.ct.t == "n" && T.v != null && (parseInt(T.v) >= b[0] && parseInt(T.v) <= b[1] ? S + "_" + _ in l ? l[S + "_" + _].icons = {
+                                                    typeOf(T) == "object" && T.ct != null && T.ct.t == "n" && T.v != null && (parseInt(T.v) >= b[0] && parseInt(T.v) <= b[1] ? S + "_" + _ in l ? l[S + "_" + _].icons = {
                                                         left: f + 2,
                                                         top: m
                                                     } : l[S + "_" + _] = {
@@ -2300,7 +2300,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[_] == null || n[_][T] == null)
                                                         continue;
                                                     let A = n[_][T];
-                                                    L(A) == "object" && A.ct != null && A.ct.t == "n" && A.v != null && (parseInt(A.v) >= b[0] && parseInt(A.v) <= b[1] ? _ + "_" + T in l ? l[_ + "_" + T].icons = {
+                                                    typeOf(A) == "object" && A.ct != null && A.ct.t == "n" && A.v != null && (parseInt(A.v) >= b[0] && parseInt(A.v) <= b[1] ? _ + "_" + T in l ? l[_ + "_" + T].icons = {
                                                         left: f + 3,
                                                         top: m
                                                     } : l[_ + "_" + T] = {
@@ -2359,7 +2359,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                     if (n[T] == null || n[T][A] == null)
                                                         continue;
                                                     let R = n[T][A];
-                                                    L(R) == "object" && R.ct != null && R.ct.t == "n" && R.v != null && (parseInt(R.v) >= b[0] && parseInt(R.v) <= b[1] ? T + "_" + A in l ? l[T + "_" + A].icons = {
+                                                    typeOf(R) == "object" && R.ct != null && R.ct.t == "n" && R.v != null && (parseInt(R.v) >= b[0] && parseInt(R.v) <= b[1] ? T + "_" + A in l ? l[T + "_" + A].icons = {
                                                         left: f + 4,
                                                         top: m
                                                     } : l[T + "_" + A] = {
@@ -2416,7 +2416,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 if (n[k] == null || n[k][b] == null)
                                                     continue;
                                                 let w = n[k][b];
-                                                L(w) != "object" || fe(w.v) || (d == "greaterThan" && w.v > f ? k + "_" + b in l ? (l[k + "_" + b].textColor = g,
+                                                typeOf(w) != "object" || isRealNull(w.v) || (d == "greaterThan" && w.v > f ? k + "_" + b in l ? (l[k + "_" + b].textColor = g,
                                                     l[k + "_" + b].cellColor = y) : l[k + "_" + b] = {
                                                         textColor: g,
                                                         cellColor: y
@@ -2444,7 +2444,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 if (n[w] == null || n[w][x] == null)
                                                     continue;
                                                 let C = n[w][x];
-                                                L(C) != "object" || fe(C.v) || C.v >= b && C.v <= k && (w + "_" + x in l ? (l[w + "_" + x].textColor = g,
+                                                typeOf(C) != "object" || isRealNull(C.v) || C.v >= b && C.v <= k && (w + "_" + x in l ? (l[w + "_" + x].textColor = g,
                                                     l[w + "_" + x].cellColor = y) : l[w + "_" + x] = {
                                                         textColor: g,
                                                         cellColor: y
@@ -2453,12 +2453,12 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     } else if (d == "occurrenceDate") {
                                         let k, b;
                                         if (f.toString().indexOf("-") == -1)
-                                            k = it(f)[2],
-                                                b = it(f)[2];
+                                            k = generateCellValue(f)[2],
+                                                b = generateCellValue(f)[2];
                                         else {
                                             let w = f.toString().split("-");
-                                            k = it(w[1].trim())[2],
-                                                b = it(w[0].trim())[2]
+                                            k = generateCellValue(w[1].trim())[2],
+                                                b = generateCellValue(w[0].trim())[2]
                                         }
                                         for (let w = s[v].row[0]; w <= s[v].row[1]; w++)
                                             for (let x = s[v].column[0]; x <= s[v].column[1]; x++)
@@ -2560,7 +2560,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 if (n[b] == null || n[b][w] == null)
                                                     continue;
                                                 let x = n[b][w];
-                                                if (L(x) != "object" || fe(x.v))
+                                                if (typeOf(x) != "object" || isRealNull(x.v))
                                                     continue;
                                                 let C = k.test(x.v);
                                                 (m == 1 && C || m == 0 && !C) && (b + "_" + w in l ? (l[b + "_" + w].textColor = g,
@@ -2578,7 +2578,7 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 if (k < 1)
                                                     continue;
                                                 let x = n[k - 1][b];
-                                                x != null && (L(w) != "object" || fe(w.v) || ($.inArray(f, [0, "asc", "0"]) > -1 && w.v > x.v || $.inArray(f, [1, "1", "desc"]) > -1 && w.v < x.v) && (k + "_" + b in l ? (l[k + "_" + b].textColor = g,
+                                                x != null && (typeOf(w) != "object" || isRealNull(w.v) || ($.inArray(f, [0, "asc", "0"]) > -1 && w.v > x.v || $.inArray(f, [1, "1", "desc"]) > -1 && w.v < x.v) && (k + "_" + b in l ? (l[k + "_" + b].textColor = g,
                                                     l[k + "_" + b].cellColor = y) : l[k + "_" + b] = {
                                                         textColor: g,
                                                         cellColor: y
@@ -2596,9 +2596,9 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                                 let T = C
                                                     , A = S - k
                                                     , R = _ - w;
-                                                A > 0 && (T = "=" + p.functionCopy(T, "down", A)),
-                                                    R > 0 && (T = "=" + p.functionCopy(T, "right", R));
-                                                let F = p.execfunction(T)[1];
+                                                A > 0 && (T = "=" + formula.functionCopy(T, "down", A)),
+                                                    R > 0 && (T = "=" + formula.functionCopy(T, "right", R));
+                                                let F = formula.execfunction(T)[1];
                                                 typeof F != "boolean" && (F = !!Number(F)),
                                                     !!F && (S + "_" + _ in l ? (l[S + "_" + _].textColor = g,
                                                         l[S + "_" + _].cellColor = y) : l[S + "_" + _] = {
@@ -2609,13 +2609,13 @@ import { L, ht, lt, xe } from "./099-ht.js";
                                     }
                             }
                         }
-                    return h.conditionFormatCells = l,
+                    return store.conditionFormatCells = l,
                         l
                 },
                 updateItem: function (e, n, t) {
-                    if (!$r(h.currentSheetIndex))
+                    if (!$r(store.currentSheetIndex))
                         return;
-                    let l = this, a = K(h.currentSheetIndex), o = lsDeepCopyArray(h.luckysheetfile), s = l.getHistoryRules(o), u;
+                    let l = this, a = sheetPosition(store.currentSheetIndex), o = lsDeepCopyArray(store.luckysheetfile), s = l.getHistoryRules(o), u;
                     if (e == "delSheet")
                         u = [];
                     else {
@@ -2624,14 +2624,14 @@ import { L, ht, lt, xe } from "./099-ht.js";
                             cellrange: n,
                             format: t
                         };
-                        u = h.luckysheetfile[a].luckysheet_conditionformat_save == null ? [] : h.luckysheetfile[a].luckysheet_conditionformat_save,
+                        u = store.luckysheetfile[a].luckysheet_conditionformat_save == null ? [] : store.luckysheetfile[a].luckysheet_conditionformat_save,
                             u.push(m)
                     }
-                    h.luckysheetfile[a].luckysheet_conditionformat_save = u;
-                    let d = lsDeepCopyArray(h.luckysheetfile)
+                    store.luckysheetfile[a].luckysheet_conditionformat_save = u;
+                    let d = lsDeepCopyArray(store.luckysheetfile)
                         , f = l.getCurrentRules(d);
                     l.ref(s, f),
-                        ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, u, {
+                        server.allowUpdate && server.saveParam("all", store.currentSheetIndex, u, {
                             k: "luckysheet_conditionformat_save"
                         }),
                         window.markConditionalFormatDirty()
@@ -2655,18 +2655,18 @@ import { L, ht, lt, xe } from "./099-ht.js";
                     return n
                 },
                 ref: function (e, n) {
-                    if (h.clearjfundo) {
-                        h.jfundo.length = 0;
+                    if (store.clearjfundo) {
+                        store.jfundo.length = 0;
                         let t = {};
                         t.type = "updateCF",
                             t.data = {
                                 historyRules: e,
                                 currentRules: n
                             },
-                            h.jfredo.push(t)
+                            store.jfredo.push(t)
                     }
                     setTimeout(function () {
-                        He()
+                        redrawGrid()
                     }, 1)
                 }
             },
@@ -2678,9 +2678,9 @@ import { L, ht, lt, xe } from "./099-ht.js";
                 _cfComputeDirty = window.__cfComputeDirty || (window.__cfComputeDirty = {});
             }
             window.markConditionalFormatDirty = function (sheetIndex) {
-                if (sheetIndex == null) sheetIndex = h.currentSheetIndex;
+                if (sheetIndex == null) sheetIndex = store.currentSheetIndex;
  		if (typeof sheetIndex === "string") {
-                    var num = K(sheetIndex);
+                    var num = sheetPosition(sheetIndex);
                     if (num != null) sheetIndex = num;
                 }
                 _cfComputeDirty[sheetIndex] = true;

@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var ys = kl((Hv, mh) => {
+    var ys = lazyCommonJs((Hv, mh) => {
         "use strict";
         function m0() {
             for (var e, n = [], t = 0; t < 256; t++) {

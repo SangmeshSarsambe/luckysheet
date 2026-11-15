@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function jl(e, n, t) {
         if (t === !0)
@@ -45,7 +45,7 @@ import { Ie } from "./000-runtime-header.js";
             return e.target
         }
     }
-    var Vf = Ie(() => { }
+    var Vf = lazyInit(() => { }
     );
 
 export { Bi, Fc, Oi, Vf, Wt, jl, sr };

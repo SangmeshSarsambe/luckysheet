@@ -1,4 +1,4 @@
-import { Ie, Ml } from "./000-runtime-header.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
 import { Cn, Mt } from "./003-Mt.js";
 import { yn } from "./035-yn.js";
 
@@ -41,7 +41,7 @@ import { yn } from "./035-yn.js";
         return Pt(e) ? n = "date" : !isNaN(parseFloat(e)) && !Cn(e) && (n = "num"),
             n
     }
-    var Gs, zr = Ie(() => {
+    var Gs, zr = lazyInit(() => {
         Mt();
         Gs = Ml(yn())
     }

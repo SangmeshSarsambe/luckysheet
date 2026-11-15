@@ -1,19 +1,19 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Qr, Sn } from "./014-Sn.store-setters.js";
 import { lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { Xl, nt } from "./032-Xl.js";
-import { Je, Pl } from "./049-Pl.js";
+import { methods, Pl } from "./049-Pl.js";
 import { $t, rr } from "./054-rr.js";
 import { It, _l } from "./055-_l.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { ht, xe } from "./099-ht.js";
 
-    var Ys, Re, Vr = Ie(() => {
+    var Ys, Re, Vr = lazyInit(() => {
         Xl();
         Jt();
         rr();
@@ -67,13 +67,13 @@ import { ht, xe } from "./099-ht.js";
             cropChangeObj: null,
             copyImgItemObj: null,
             insertImg: function (e) {
-                let n = h.toJsonOptions && h.toJsonOptions.uploadImage;
+                let n = store.toJsonOptions && store.toJsonOptions.uploadImage;
                 if (typeof n == "function")
                     n(e).then(t => {
                         Ys._insertImg(t)
                     }
                     ).catch(t => {
-                        U.info('<i class="fa fa-exclamation-triangle"></i>', "\u56FE\u7247\u4E0A\u4F20\u5931\u8D25")
+                        tooltip.info('<i class="fa fa-exclamation-triangle"></i>', "\u56FE\u7247\u4E0A\u4F20\u5931\u8D25")
                     }
                     );
                 else {
@@ -88,11 +88,11 @@ import { ht, xe } from "./099-ht.js";
             },
             _insertImg: function (e) {
                 let n = this
-                    , t = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                    , t = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , l = t.row_focus || 0
                     , a = t.column_focus || 0
-                    , o = a == 0 ? 0 : h.visibledatacolumn[a - 1]
-                    , s = l == 0 ? 0 : h.visibledatarow[l - 1]
+                    , o = a == 0 ? 0 : store.visibledatacolumn[a - 1]
+                    , s = l == 0 ? 0 : store.visibledatarow[l - 1]
                     , u = new Image;
                 u.onload = function () {
                     let f = u.width
@@ -107,7 +107,7 @@ import { ht, xe } from "./099-ht.js";
                     n.addImgItem(g)
                 }
                     ;
-                let d = h.toJsonOptions && h.toJsonOptions.imageUrlHandle;
+                let d = store.toJsonOptions && store.toJsonOptions.imageUrlHandle;
                 u.src = typeof d == "function" ? d(e) : e
             },
             generateRandomId: function (e) {
@@ -121,7 +121,7 @@ import { ht, xe } from "./099-ht.js";
             },
             modelHtml: function (e, n) {
                 let t = this
-                    , l = h.toJsonOptions && h.toJsonOptions.imageUrlHandle
+                    , l = store.toJsonOptions && store.toJsonOptions.imageUrlHandle
                     , a = typeof l == "function" ? l(n.src) : n.src
                     , o = t.getImgItemParam(n)
                     , s = o.width
@@ -132,13 +132,13 @@ import { ht, xe } from "./099-ht.js";
                     , g = n.border.width;
                 return `<div id="${e}" class="luckysheet-modal-dialog luckysheet-modal-dialog-image" style="width:${s}px;height:${u}px;padding:0;position:${m};left:${d}px;top:${f}px;z-index:200;">
                     <div class="luckysheet-modal-dialog-content" style="width:100%;height:100%;overflow:hidden;position:relative;">
-                        <img src="${a}" style="position:absolute;width:${n.default.width * h.zoomRatio}px;height:${n.default.height * h.zoomRatio}px;left:${-n.crop.offsetLeft * h.zoomRatio}px;top:${-n.crop.offsetTop * h.zoomRatio}px;" />
+                        <img src="${a}" style="position:absolute;width:${n.default.width * store.zoomRatio}px;height:${n.default.height * store.zoomRatio}px;left:${-n.crop.offsetLeft * store.zoomRatio}px;top:${-n.crop.offsetTop * store.zoomRatio}px;" />
                     </div>
-                    <div class="luckysheet-modal-dialog-border" style="border:${g}px ${n.border.style} ${n.border.color};border-radius:${n.border.radius * h.zoomRatio}px;position:absolute;left:${-g}px;right:${-g}px;top:${-g}px;bottom:${-g}px;"></div>
+                    <div class="luckysheet-modal-dialog-border" style="border:${g}px ${n.border.style} ${n.border.color};border-radius:${n.border.radius * store.zoomRatio}px;position:absolute;left:${-g}px;right:${-g}px;top:${-g}px;bottom:${-g}px;"></div>
                 </div>`
             },
             getSliderHtml: function () {
-                let e = Q().imageText;
+                let e = getLocale().imageText;
                 return `<div id="luckysheet-modal-dialog-slider-imageCtrl" class="luckysheet-modal-dialog-slider luckysheet-modal-dialog-slider-imageCtrl" style="display:block;">
                     <div class="luckysheet-modal-dialog-slider-title">
                         <span>${e.imageSetting}</span>
@@ -218,7 +218,7 @@ import { ht, xe } from "./099-ht.js";
                     e.init()
             },
             colorSelectDialog: function (e) {
-                let n = Q()
+                let n = getLocale()
                     , t = n.button
                     , l = n.toolbar
                     , a = n.imageCtrl;
@@ -268,7 +268,7 @@ import { ht, xe } from "./099-ht.js";
                         togglePaletteOnly: !0,
                         clearText: l.clearText,
                         noColorSelectedText: l.noColorSelectedText,
-                        localStorageKey: "spectrum.textcolor" + ne.gridKey,
+                        localStorageKey: "spectrum.textcolor" + server.gridKey,
                         palette: [["#000", "#444", "#666", "#999", "#ccc", "#eee", "#f3f3f3", "#fff"], ["#f00", "#f90", "#ff0", "#0f0", "#0ff", "#00f", "#90f", "#f0f"], ["#f4cccc", "#fce5cd", "#fff2cc", "#d9ead3", "#d0e0e3", "#cfe2f3", "#d9d2e9", "#ead1dc"], ["#ea9999", "#f9cb9c", "#ffe599", "#b6d7a8", "#a2c4c9", "#9fc5e8", "#b4a7d6", "#d5a6bd"], ["#e06666", "#f6b26b", "#ffd966", "#93c47d", "#76a5af", "#6fa8dc", "#8e7cc3", "#c27ba0"], ["#c00", "#e69138", "#f1c232", "#6aa84f", "#45818e", "#3d85c6", "#674ea7", "#a64d79"], ["#900", "#b45f06", "#bf9000", "#38761d", "#134f5c", "#0b5394", "#351c75", "#741b47"], ["#600", "#783f04", "#7f6000", "#274e13", "#0c343d", "#073763", "#20124d", "#4c1130"]],
                         move: function (y) {
                             y != null ? y = y.toHexString() : y = "#000",
@@ -310,7 +310,7 @@ import { ht, xe } from "./099-ht.js";
                             e.configChange("border-color", t)
                     }),
                     $("#luckysheet-image-showBoxs").off("mousedown.active").on("mousedown.active", ".luckysheet-modal-dialog-image", function (n) {
-                        if (!It(h.currentSheetIndex, "editObjects", !1))
+                        if (!It(store.currentSheetIndex, "editObjects", !1))
                             return;
                         $(this).hide();
                         let t = $(this).attr("id");
@@ -330,28 +330,28 @@ import { ht, xe } from "./099-ht.js";
                             top: d,
                             position: f
                         });
-                        let m = h.toJsonOptions && h.toJsonOptions.imageUrlHandle
+                        let m = store.toJsonOptions && store.toJsonOptions.imageUrlHandle
                             , g = typeof m == "function" ? m(l.src) : l.src;
                         $("#luckysheet-modal-dialog-activeImage .luckysheet-modal-dialog-content").css({
                             "background-image": "url(" + g + ")",
-                            "background-size": l.default.width * h.zoomRatio + "px " + l.default.height * h.zoomRatio + "px",
-                            "background-position": -l.crop.offsetLeft * h.zoomRatio + "px " + -l.crop.offsetTop * h.zoomRatio + "px"
+                            "background-size": l.default.width * store.zoomRatio + "px " + l.default.height * store.zoomRatio + "px",
+                            "background-position": -l.crop.offsetLeft * store.zoomRatio + "px " + -l.crop.offsetTop * store.zoomRatio + "px"
                         }),
                             $("#luckysheet-modal-dialog-activeImage .luckysheet-modal-dialog-border").css({
-                                "border-width": l.border.width * h.zoomRatio,
+                                "border-width": l.border.width * store.zoomRatio,
                                 "border-style": l.border.style,
                                 "border-color": l.border.color,
-                                "border-radius": l.border.radius * h.zoomRatio,
-                                left: -l.border.width * h.zoomRatio,
-                                right: -l.border.width * h.zoomRatio,
-                                top: -l.border.width * h.zoomRatio,
-                                bottom: -l.border.width * h.zoomRatio
+                                "border-radius": l.border.radius * store.zoomRatio,
+                                left: -l.border.width * store.zoomRatio,
+                                right: -l.border.width * store.zoomRatio,
+                                top: -l.border.width * store.zoomRatio,
+                                bottom: -l.border.width * store.zoomRatio
                             }),
                             e.sliderHtmlShow(),
                             n.stopPropagation()
                     }),
                     $("#luckysheet-modal-dialog-activeImage").off("mousedown.move").on("mousedown.move", ".luckysheet-modal-dialog-content", function (n) {
-                        if (!It(h.currentSheetIndex, "editObjects", !1))
+                        if (!It(store.currentSheetIndex, "editObjects", !1))
                             return;
                         $("#luckysheet-modal-dialog-slider-imageCtrl").is(":visible") || e.sliderHtmlShow(),
                             e.move = !0,
@@ -363,7 +363,7 @@ import { ht, xe } from "./099-ht.js";
                             n.stopPropagation()
                     }),
                     $("#luckysheet-modal-dialog-activeImage").off("mousedown.resize").on("mousedown.resize", ".luckysheet-modal-dialog-resize-item", function (n) {
-                        if (!It(h.currentSheetIndex, "editObjects", !1))
+                        if (!It(store.currentSheetIndex, "editObjects", !1))
                             return;
                         e.currentWinW = $("#luckysheet-cell-main")[0].scrollWidth,
                             e.currentWinH = $("#luckysheet-cell-main")[0].scrollHeight,
@@ -458,23 +458,23 @@ import { ht, xe } from "./099-ht.js";
             },
             getImgItemParam(e) {
                 let n = e.isFixedPos
-                    , t = e.default.width * h.zoomRatio
-                    , l = e.default.height * h.zoomRatio
-                    , a = e.default.left * h.zoomRatio
-                    , o = e.default.top * h.zoomRatio;
-                (e.crop.width != t || e.crop.height != l) && (t = e.crop.width * h.zoomRatio,
-                    l = e.crop.height * h.zoomRatio,
-                    a += e.crop.offsetLeft * h.zoomRatio,
-                    o += e.crop.offsetTop * h.zoomRatio);
+                    , t = e.default.width * store.zoomRatio
+                    , l = e.default.height * store.zoomRatio
+                    , a = e.default.left * store.zoomRatio
+                    , o = e.default.top * store.zoomRatio;
+                (e.crop.width != t || e.crop.height != l) && (t = e.crop.width * store.zoomRatio,
+                    l = e.crop.height * store.zoomRatio,
+                    a += e.crop.offsetLeft * store.zoomRatio,
+                    o += e.crop.offsetTop * store.zoomRatio);
                 let s = "absolute";
                 if (n) {
                     s = "fixed",
                         a = e.fixedLeft + e.crop.offsetLeft,
                         o = e.fixedTop + e.crop.offsetTop;
-                    let u = h.rowHeaderWidth
-                        , d = h.infobarHeight + h.toolbarHeight + h.calculatebarHeight + h.columnHeaderHeight;
-                    a = (a - u) * h.zoomRatio + u,
-                        o = (o - d) * h.zoomRatio + d
+                    let u = store.rowHeaderWidth
+                        , d = store.infobarHeight + store.toolbarHeight + store.calculatebarHeight + store.columnHeaderHeight;
+                    a = (a - u) * store.zoomRatio + u,
+                        o = (o - d) * store.zoomRatio + d
                 }
                 return {
                     width: t,
@@ -504,20 +504,20 @@ import { ht, xe } from "./099-ht.js";
                     position: u
                 }),
                     $("#" + e.currentImgId + " img").css({
-                        width: n.default.width * h.zoomRatio,
-                        height: n.default.height * h.zoomRatio,
-                        left: -n.crop.offsetLeft * h.zoomRatio,
-                        top: -n.crop.offsetTop * h.zoomRatio
+                        width: n.default.width * store.zoomRatio,
+                        height: n.default.height * store.zoomRatio,
+                        left: -n.crop.offsetLeft * store.zoomRatio,
+                        top: -n.crop.offsetTop * store.zoomRatio
                     }),
                     $("#" + e.currentImgId + " .luckysheet-modal-dialog-border").css({
-                        "border-width": n.border.width * h.zoomRatio,
+                        "border-width": n.border.width * store.zoomRatio,
                         "border-style": n.border.style,
                         "border-color": n.border.color,
-                        "border-radius": n.border.radius * h.zoomRatio,
-                        left: -n.border.width * h.zoomRatio,
-                        right: -n.border.width * h.zoomRatio,
-                        top: -n.border.width * h.zoomRatio,
-                        bottom: -n.border.width * h.zoomRatio
+                        "border-radius": n.border.radius * store.zoomRatio,
+                        left: -n.border.width * store.zoomRatio,
+                        right: -n.border.width * store.zoomRatio,
+                        top: -n.border.width * store.zoomRatio,
+                        bottom: -n.border.width * store.zoomRatio
                     }),
                     e.currentImgId = null
             },
@@ -539,8 +539,8 @@ import { ht, xe } from "./099-ht.js";
                     o.crop.height = l;
                 let s = $("#luckysheet-cell-main").scrollTop()
                     , u = $("#luckysheet-cell-main").scrollLeft();
-                o.fixedLeft = e.left - u + h.rowHeaderWidth,
-                    o.fixedTop = e.top - s + h.infobarHeight + h.toolbarHeight + h.calculatebarHeight + h.columnHeaderHeight;
+                o.fixedLeft = e.left - u + store.rowHeaderWidth,
+                    o.fixedTop = e.top - s + store.infobarHeight + store.toolbarHeight + store.calculatebarHeight + store.columnHeaderHeight;
                 let d = n.generateRandomId()
                     , f = n.modelHtml(d, o);
                 $("#luckysheet-image-showBoxs .img-list").append(f),
@@ -553,7 +553,7 @@ import { ht, xe } from "./099-ht.js";
                 e.move = !1;
                 let n = $("#luckysheet-modal-dialog-activeImage")[0]
                     , t = e.images[e.currentImgId];
-                var l = h.zoomRatio;
+                var l = store.zoomRatio;
                 t.isFixedPos ? (t.fixedLeft = (n.offsetLeft - t.crop.offsetLeft) / l,
                     t.fixedTop = (n.offsetTop - t.crop.offsetTop) / l) : (t.default.left = (n.offsetLeft - t.crop.offsetLeft) / l,
                         t.default.top = (n.offsetTop - t.crop.offsetTop) / l),
@@ -562,7 +562,7 @@ import { ht, xe } from "./099-ht.js";
             resizeImgItem: function () {
                 let e = this;
                 e.resize = null;
-                var n = h.zoomRatio;
+                var n = store.zoomRatio;
                 let t = $("#luckysheet-modal-dialog-activeImage")[0]
                     , l = e.images[e.currentImgId]
                     , a = t.clientWidth / l.crop.width
@@ -581,7 +581,7 @@ import { ht, xe } from "./099-ht.js";
             croppingEnter: function () {
                 let e = this;
                 if (e.cropping = !0,
-                    !It(h.currentSheetIndex, "editObjects", !1))
+                    !It(store.currentSheetIndex, "editObjects", !1))
                     return;
                 $("#luckysheet-modal-dialog-activeImage").hide(),
                     $("#luckysheet-modal-dialog-slider-imageCtrl").hide();
@@ -599,7 +599,7 @@ import { ht, xe } from "./099-ht.js";
                     top: s,
                     position: u
                 });
-                let d = h.toJsonOptions && h.toJsonOptions.imageUrlHandle
+                let d = store.toJsonOptions && store.toJsonOptions.imageUrlHandle
                     , f = typeof d == "function" ? d(n.src) : n.src;
                 $("#luckysheet-modal-dialog-cropping .cropping-mask").css({
                     width: n.default.width,
@@ -642,7 +642,7 @@ import { ht, xe } from "./099-ht.js";
                     top: s,
                     position: u
                 });
-                let d = h.toJsonOptions && h.toJsonOptions.imageUrlHandle
+                let d = store.toJsonOptions && store.toJsonOptions.imageUrlHandle
                     , f = typeof d == "function" ? d(n.src) : n.src;
                 $("#luckysheet-modal-dialog-activeImage .luckysheet-modal-dialog-content").css({
                     "background-image": "url(" + f + ")",
@@ -682,7 +682,7 @@ import { ht, xe } from "./099-ht.js";
                     top: s,
                     position: u
                 });
-                let d = h.toJsonOptions && h.toJsonOptions.imageUrlHandle
+                let d = store.toJsonOptions && store.toJsonOptions.imageUrlHandle
                     , f = typeof d == "function" ? d(n.src) : n.src;
                 $("#luckysheet-modal-dialog-activeImage .luckysheet-modal-dialog-content").css({
                     "background-image": "url(" + f + ")",
@@ -694,13 +694,13 @@ import { ht, xe } from "./099-ht.js";
             removeImgItem: function () {
                 let e = this
                     , n = e.images[e.currentImgId];
-                !Je.createHookFunction("imageDeleteBefore", n) || ($("#luckysheet-modal-dialog-activeImage").hide(),
+                !methods.createHookFunction("imageDeleteBefore", n) || ($("#luckysheet-modal-dialog-activeImage").hide(),
                     $("#luckysheet-modal-dialog-cropping").hide(),
                     $("#luckysheet-modal-dialog-slider-imageCtrl").hide(),
                     $("#" + e.currentImgId).remove(),
                     delete e.images[e.currentImgId],
                     e.currentImgId = null,
-                    Je.createHookFunction("imageDeleteAfter", n),
+                    methods.createHookFunction("imageDeleteAfter", n),
                     e.ref())
             },
             copyImgItem: function (e) {
@@ -727,17 +727,17 @@ import { ht, xe } from "./099-ht.js";
             pasteImgItem: function () {
                 let e = this;
                 e.images == null && (e.images = {});
-                let n = h.luckysheet_select_save[0].row_focus || 0
-                    , t = h.luckysheet_select_save[0].column_focus || 0
-                    , l = t == 0 ? 0 : h.visibledatacolumn[t - 1]
-                    , a = n == 0 ? 0 : h.visibledatarow[n - 1]
+                let n = store.luckysheet_select_save[0].row_focus || 0
+                    , t = store.luckysheet_select_save[0].column_focus || 0
+                    , l = t == 0 ? 0 : store.visibledatacolumn[t - 1]
+                    , a = n == 0 ? 0 : store.visibledatarow[n - 1]
                     , o = lsDeepCopyObject(e.copyImgItemObj);
                 o.default.left = l - o.crop.offsetLeft,
                     o.default.top = a - o.crop.offsetTop;
                 let s = $("#luckysheet-cell-main").scrollTop()
                     , u = $("#luckysheet-cell-main").scrollLeft();
-                o.fixedLeft = o.default.left - u + h.rowHeaderWidth,
-                    o.fixedTop = o.default.top - s + h.infobarHeight + h.toolbarHeight + h.calculatebarHeight + h.columnHeaderHeight;
+                o.fixedLeft = o.default.left - u + store.rowHeaderWidth,
+                    o.fixedTop = o.default.top - s + store.infobarHeight + store.toolbarHeight + store.calculatebarHeight + store.columnHeaderHeight;
                 let d = e.generateRandomId()
                     , f = e.modelHtml(d, o);
                 $("#luckysheet-image-showBoxs .img-list").append(f),
@@ -762,8 +762,8 @@ import { ht, xe } from "./099-ht.js";
                 let l = this
                     , a = lsDeepCopyObject(l.images);
                 if (e == "row") {
-                    let o = h.visibledatarow[n]
-                        , s = n - 1 == -1 ? 0 : h.visibledatarow[n - 1]
+                    let o = store.visibledatarow[n]
+                        , s = n - 1 == -1 ? 0 : store.visibledatarow[n - 1]
                         , u = t - (o - s - 1);
                     for (let d in a) {
                         let f = a[d]
@@ -801,8 +801,8 @@ import { ht, xe } from "./099-ht.js";
                             g == "2" && (m.top >= o ? f.default.top = m.top + u - f.crop.offsetTop : m.top > o + u && (f.default.top = o + u - f.crop.offsetTop))
                     }
                 } else if (e == "column") {
-                    let o = h.visibledatacolumn[n]
-                        , s = n - 1 == -1 ? 0 : h.visibledatacolumn[n - 1]
+                    let o = store.visibledatacolumn[n]
+                        , s = n - 1 == -1 ? 0 : store.visibledatacolumn[n - 1]
                         , u = t - (o - s - 1);
                     for (let d in a) {
                         let f = a[d]
@@ -844,17 +844,17 @@ import { ht, xe } from "./099-ht.js";
             },
             ref: function () {
                 let e = this
-                    , n = h.luckysheetfile[K(h.currentSheetIndex)]
+                    , n = store.luckysheetfile[sheetPosition(store.currentSheetIndex)]
                     , t = e.images;
-                h.clearjfundo && (h.jfundo.length = 0,
-                    h.jfredo.push({
+                store.clearjfundo && (store.jfundo.length = 0,
+                    store.jfredo.push({
                         type: "imageCtrl",
-                        sheetIndex: h.currentSheetIndex,
+                        sheetIndex: store.currentSheetIndex,
                         images: n.images == null ? null : lsDeepCopyObject(n.images),
                         curImages: t
                     })),
                     n.images = lsDeepCopyObject(t),
-                    ne.saveParam("all", h.currentSheetIndex, n.images, {
+                    server.saveParam("all", store.currentSheetIndex, n.images, {
                         k: "images"
                     })
             }

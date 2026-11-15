@@ -1,5 +1,5 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 
     function xr(e) {
         let n;
@@ -31,7 +31,7 @@ import { Ze, h } from "./002-Ze.store.js";
             $("#luckysheet-cols-menu-btn").hide(),
             $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu, #luckysheet-user-menu").hide(),
             $("body > .luckysheet-filter-menu, body > .luckysheet-filter-submenu, body > .luckysheet-cols-menu").hide(),
-            h.luckysheet_cols_menu_status = !1)
+            store.luckysheet_cols_menu_status = !1)
     }
     function Md(e) {
         if (window.getSelection) {
@@ -84,7 +84,7 @@ import { Ze, h } from "./002-Ze.store.js";
     function po(e) {
         return e === document.body ? !1 : document.body.contains(e)
     }
-    var mn = Ie(() => {
+    var mn = lazyInit(() => {
         Ze()
     }
     );

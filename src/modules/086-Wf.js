@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var Wf = Ie(() => {
+    var Wf = lazyInit(() => {
         "use strict";
         typeof Object.assign != "function" && (Object.assign = function (e, ...n) {
             if (!e)

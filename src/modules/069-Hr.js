@@ -1,5 +1,5 @@
-import { Ie } from "./000-runtime-header.js";
-import { qa, xt } from "./068-qa.selection-copy-paste.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { qa, selection } from "./068-qa.selection-copy-paste.js";
 import { be, nl } from "./098-nl.menu-button.js";
 
     function tl(e) {
@@ -13,11 +13,11 @@ import { be, nl } from "./098-nl.menu-button.js";
             $("#luckysheet-selection-copy .luckysheet-selection-copy").hide(),
             $("#luckysheet-cols-menu-btn").hide(),
             $("#luckysheet-row-count-show, #luckysheet-column-count-show").hide(),
-            e || xt.clearcopy(e),
+            e || selection.clearcopy(e),
             $("#luckysheet-dropCell-icon").is(":visible") && e && $("#luckysheet-dropCell-icon").remove(),
             be.luckysheetPaintModelOn && !e && be.cancelPaintModel()
     }
-    var Hr = Ie(() => {
+    var Hr = lazyInit(() => {
         qa();
         nl()
     }

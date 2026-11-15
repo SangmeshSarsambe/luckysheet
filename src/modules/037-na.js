@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var na = kl((Kd, vo) => {
+    var na = lazyCommonJs((Kd, vo) => {
         (function (e, n) {
             typeof define == "function" && define.amd ? define(n) : typeof vo == "object" && vo.exports ? vo.exports = n() : e.numeral = n()
         }

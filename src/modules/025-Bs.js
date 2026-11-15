@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function Ra(e) {
         $("#luckysheet-cell-loading").find("span").text(e).end().show()
@@ -6,7 +6,7 @@ import { Ie } from "./000-runtime-header.js";
     function wi() {
         $("#luckysheet-cell-loading").hide()
     }
-    var Bs = Ie(() => { }
+    var Bs = lazyInit(() => { }
     );
 
 export { Bs, Ra, wi };

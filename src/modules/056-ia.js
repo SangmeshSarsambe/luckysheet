@@ -1,37 +1,37 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, de, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Kt, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, de, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Kt, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { dr, yl } from "./033-dr.js";
 import { Pt, sl, zr } from "./036-zr.js";
 import { na } from "./037-na.js";
 import { It, _l } from "./055-_l.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { U, el } from "./066-el.dialogs.js";
-import { L, ht } from "./099-ht.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { typeOf, ht } from "./099-ht.js";
 
     function Br(e, n, t) {
         t == null && (t = !0);
         let l = function (o, s) {
             let u = o[n]
                 , d = s[n];
-            if (L(o[n]) == "object" && (u = o[n].v),
-                L(s[n]) == "object" && (d = s[n].v),
-                fe(u))
+            if (typeOf(o[n]) == "object" && (u = o[n].v),
+                typeOf(s[n]) == "object" && (d = s[n].v),
+                isRealNull(u))
                 return 1;
-            if (fe(d))
+            if (isRealNull(d))
                 return -1;
             if (Pt(u) && Pt(d))
                 return sl(u, d);
-            if (B(u) && B(d))
+            if (isRealNumber(u) && isRealNumber(d))
                 return (0,
                     wn.default)(u).value() - (0,
                         wn.default)(d).value();
-            if (!B(u) && !B(d))
+            if (!isRealNumber(u) && !isRealNumber(d))
                 return u.localeCompare(d, "zh");
-            if (B(u)) {
-                if (!B(d))
+            if (isRealNumber(u)) {
+                if (!isRealNumber(d))
                     return -1
             } else
                 return 1
@@ -39,22 +39,22 @@ import { L, ht } from "./099-ht.js";
             , a = function (o, s) {
                 let u = o[n]
                     , d = s[n];
-                if (L(o[n]) == "object" && (u = o[n].v),
-                    L(s[n]) == "object" && (d = s[n].v),
-                    fe(u))
+                if (typeOf(o[n]) == "object" && (u = o[n].v),
+                    typeOf(s[n]) == "object" && (d = s[n].v),
+                    isRealNull(u))
                     return 1;
-                if (fe(d))
+                if (isRealNull(d))
                     return -1;
                 if (Pt(u) && Pt(d))
                     return sl(d, u);
-                if (B(u) && B(d))
+                if (isRealNumber(u) && isRealNumber(d))
                     return (0,
                         wn.default)(d).value() - (0,
                             wn.default)(u).value();
-                if (!B(u) && !B(d))
+                if (!isRealNumber(u) && !isRealNumber(d))
                     return d.localeCompare(u, "zh");
-                if (B(u)) {
-                    if (!B(d))
+                if (isRealNumber(u)) {
+                    if (!isRealNumber(d))
                         return 1
                 } else
                     return -1
@@ -66,20 +66,20 @@ import { L, ht } from "./099-ht.js";
         let t = function (a, o) {
             let s = a
                 , u = o;
-            if (L(a) == "object" && (s = a.v),
-                L(o) == "object" && (u = o.v),
+            if (typeOf(a) == "object" && (s = a.v),
+                typeOf(o) == "object" && (u = o.v),
                 s == null && (s = ""),
                 u == null && (u = ""),
                 Pt(s) && Pt(u))
                 return sl(s, u);
-            if (B(s) && B(u))
+            if (isRealNumber(s) && isRealNumber(u))
                 return (0,
                     wn.default)(s).value() - (0,
                         wn.default)(u).value();
-            if (!B(s) && !B(u))
+            if (!isRealNumber(s) && !isRealNumber(u))
                 return s.localeCompare(u, "zh");
-            if (B(s)) {
-                if (!B(u))
+            if (isRealNumber(s)) {
+                if (!isRealNumber(u))
                     return -1
             } else
                 return 1
@@ -87,20 +87,20 @@ import { L, ht } from "./099-ht.js";
             , l = function (a, o) {
                 let s = a
                     , u = o;
-                if (L(a) == "object" && (s = a.v),
-                    L(o) == "object" && (u = o.v),
+                if (typeOf(a) == "object" && (s = a.v),
+                    typeOf(o) == "object" && (u = o.v),
                     s == null && (s = ""),
                     u == null && (u = ""),
                     Pt(s) && Pt(u))
                     return sl(u, s);
-                if (B(s) && B(u))
+                if (isRealNumber(s) && isRealNumber(u))
                     return (0,
                         wn.default)(u).value() - (0,
                             wn.default)(s).value();
-                if (!B(s) && !B(u))
+                if (!isRealNumber(s) && !isRealNumber(u))
                     return u.localeCompare(s, "zh");
-                if (B(s)) {
-                    if (!B(u))
+                if (isRealNumber(s)) {
+                    if (!isRealNumber(u))
                         return 1
                 } else
                     return -1
@@ -108,19 +108,19 @@ import { L, ht } from "./099-ht.js";
         return n ? e.sort(t) : e.sort(l)
     }
     function oc(e) {
-        if (!It(h.currentSheetIndex, "sort"))
+        if (!It(store.currentSheetIndex, "sort"))
             return;
-        let t = Q().sort;
-        if (h.luckysheet_select_save.length > 1) {
-            de() ? alert(t.noRangeError) : U.info(t.noRangeError, "");
+        let t = getLocale().sort;
+        if (store.luckysheet_select_save.length > 1) {
+            de() ? alert(t.noRangeError) : tooltip.info(t.noRangeError, "");
             return
         }
         e == null && (e = !0);
-        let l = we.deepCopyFlowData(h.flowdata), a = h.luckysheet_select_save[0].row[0], o = h.luckysheet_select_save[0].row[1], s = h.luckysheet_select_save[0].column[0], u = h.luckysheet_select_save[0].column[1], d, f;
+        let l = editor.deepCopyFlowData(store.flowdata), a = store.luckysheet_select_save[0].row[0], o = store.luckysheet_select_save[0].row[1], s = store.luckysheet_select_save[0].column[0], u = store.luckysheet_select_save[0].column[1], d, f;
         for (let v = a; v <= o; v++)
             if (l[v] != null && l[v][s] != null) {
                 let k = l[v][s];
-                if (k.mc != null || fe(k.v))
+                if (k.mc != null || isRealNull(k.v))
                     continue;
                 if (d == null && /[\u4e00-\u9fa5]+/g.test(k.v)) {
                     d = v + 1,
@@ -146,7 +146,7 @@ import { L, ht } from "./099-ht.js";
             g.push(k)
         }
         if (m) {
-            de() ? alert(t.mergeError) : U.info(t.mergeError, "");
+            de() ? alert(t.mergeError) : tooltip.info(t.mergeError, "");
             return
         }
         g = Br(g, 0, e);
@@ -154,33 +154,33 @@ import { L, ht } from "./099-ht.js";
             for (let k = s; k <= u; k++)
                 l[v][k] = g[v - d][k - s];
         let y = {};
-        if (h.config.rowlen != null) {
-            let v = lsDeepCopyObject(h.config);
+        if (store.config.rowlen != null) {
+            let v = lsDeepCopyObject(store.config);
             v = yl(l, d, f, v),
                 y = {
                     cfg: v,
                     RowlChange: !0
                 }
         }
-        Ye(l, [{
+        refreshGrid(l, [{
             row: [d, f],
             column: [s, u]
         }], y)
     }
     function sc(e, n) {
-        if (!It(h.currentSheetIndex, "sort"))
+        if (!It(store.currentSheetIndex, "sort"))
             return;
         n == null && (n = !0);
-        let l = Q().sort, a = we.deepCopyFlowData(h.flowdata), o = 0, s = a.length - 1, u = 0, d = a[0].length - 1, f, m;
+        let l = getLocale().sort, a = editor.deepCopyFlowData(store.flowdata), o = 0, s = a.length - 1, u = 0, d = a[0].length - 1, f, m;
         for (let k = o; k <= s; k++)
             if (!(a[k][e] != null && a[k][e].mc != null)) {
-                if (a[k][e] != null && !fe(a[k][e].v) && /[\u4e00-\u9fa5]+/g.test(a[k][e].v) && f == null) {
+                if (a[k][e] != null && !isRealNull(a[k][e].v) && /[\u4e00-\u9fa5]+/g.test(a[k][e].v) && f == null) {
                     f = k + 1,
                         m = k + 1;
                     continue
                 }
                 f == null && (f = k),
-                    a[k][e] != null && !fe(a[k][e].v) && (m = k)
+                    a[k][e] != null && !isRealNull(a[k][e].v) && (m = k)
             }
         if (f == null || f > s)
             return;
@@ -198,7 +198,7 @@ import { L, ht } from "./099-ht.js";
             y.push(b)
         }
         if (g) {
-            de() ? alert(l.columnSortMergeError) : U.info(l.columnSortMergeError, "");
+            de() ? alert(l.columnSortMergeError) : tooltip.info(l.columnSortMergeError, "");
             return
         }
         y = Br(y, e, n);
@@ -206,20 +206,20 @@ import { L, ht } from "./099-ht.js";
             for (let b = u; b <= d; b++)
                 a[k][b] = y[k - f][b - u];
         let v = {};
-        if (h.config.rowlen != null) {
-            let k = lsDeepCopyObject(h.config);
+        if (store.config.rowlen != null) {
+            let k = lsDeepCopyObject(store.config);
             k = yl(a, f, m, k),
                 v = {
                     cfg: k,
                     RowlChange: !0
                 }
         }
-        Ye(a, [{
+        refreshGrid(a, [{
             row: [f, m],
             column: [u, d]
         }], v)
     }
-    var wn, ia = Ie(() => {
+    var wn, ia = lazyInit(() => {
         ht();
         Mt();
         zr();

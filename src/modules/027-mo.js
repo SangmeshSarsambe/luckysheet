@@ -1,30 +1,30 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { L, ht } from "./099-ht.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { typeOf, ht } from "./099-ht.js";
 
     function xi(e) {
         let n = {};
-        if (L(e) == "array")
+        if (typeOf(e) == "array")
             for (let t = 0; t < e.length; t++) {
                 let l = e[t].r
                     , a = e[t].c
                     , o = e[t].f;
-                if (l < h.flowdata.length && h.flowdata[l][a] != null  && h.flowdata[l][a].f != null && h.flowdata[l][a].f == o) {
+                if (l < store.flowdata.length && store.flowdata[l][a] != null  && store.flowdata[l][a].f != null && store.flowdata[l][a].f == o) {
                     l + "_" + a in n && (n = N2(n, l, a));
                     let s = e[t].data
                         , u = s.length
                         , d = 1;
-                    if (L(s[0]) == "array" && (d = s[0].length),
+                    if (typeOf(s[0]) == "array" && (d = s[0].length),
                         P2({
                             row: [l, l + u - 1],
                             column: [a, a + d - 1]
-                        }, h.flowdata))
+                        }, store.flowdata))
                         for (let f = 0; f < u; f++)
                             for (let m = 0; m < d; m++) {
                                 let g = l + f
                                     , y = a + m;
-                                L(s[0]) == "array" ? n[g + "_" + y] = {
+                                typeOf(s[0]) == "array" ? n[g + "_" + y] = {
                                     v: s[f][m],
                                     r: l,
                                     c: a
@@ -66,19 +66,19 @@ import { L, ht } from "./099-ht.js";
         return s
     }
     function Dd(e, n) {
-        let t = h.luckysheetfile[K(h.currentSheetIndex)].dynamicArray == null ? [] : h.luckysheetfile[K(h.currentSheetIndex)].dynamicArray
+        let t = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dynamicArray == null ? [] : store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dynamicArray
             , l = xi(t);
         if (e + "_" + n in l && l[e + "_" + n].v != "#SPILL!") {
-            let a = l[e + "_" + n].r, o = l[e + "_" + n].c, s = h.flowdata[a][o].f, u, d;
+            let a = l[e + "_" + n].r, o = l[e + "_" + n].c, s = store.flowdata[a][o].f, u, d;
             for (let b = 0; b < t.length; b++)
                 t[b].f == s && (u = t[b].data.length,
-                    L(t[b].data[0]) == "array" ? d = t[b].data[0].length : d = 1);
+                    typeOf(t[b].data[0]) == "array" ? d = t[b].data[0].length : d = 1);
             let f = a + u - 1
                 , m = o + d - 1
-                , g = h.visibledatarow[f]
-                , y = a - 1 == -1 ? 0 : h.visibledatarow[a - 1]
-                , v = h.visibledatacolumn[m]
-                , k = o - 1 == -1 ? 0 : h.visibledatacolumn[o - 1];
+                , g = store.visibledatarow[f]
+                , y = a - 1 == -1 ? 0 : store.visibledatarow[a - 1]
+                , v = store.visibledatacolumn[m]
+                , k = o - 1 == -1 ? 0 : store.visibledatacolumn[o - 1];
             $("#luckysheet-dynamicArray-hightShow").css({
                 left: k,
                 width: v - k - 1,
@@ -89,7 +89,7 @@ import { L, ht } from "./099-ht.js";
         } else
             $("#luckysheet-dynamicArray-hightShow").hide()
     }
-    var mo = Ie(() => {
+    var mo = lazyInit(() => {
         ht();
         Et();
         Ze()

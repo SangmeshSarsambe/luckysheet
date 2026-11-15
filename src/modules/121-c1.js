@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Et } from "./013-Et.store-getters.js";
-import { Je, Pl } from "./049-Pl.js";
+import { methods, Pl } from "./049-Pl.js";
 import { Go, pa } from "./092-pa.js";
 import { Ko, ht } from "./099-ht.js";
 
@@ -19,24 +19,24 @@ import { Ko, ht } from "./099-ht.js";
             }
                 , 10)
     }
-    var i1, o1, s1, c1 = Ie(() => {
+    var i1, o1, s1, c1 = lazyInit(() => {
         ht();
         Ze();
         Pl();
         Et();
         pa();
         s1 = function () {
-            Ko(h, "jfredo", (e, n, t, l) => {
-                n !== "length" && Je.createHookFunction("updated", t),
-                    Ky(h.jfredo.length)
+            Ko(store, "jfredo", (e, n, t, l) => {
+                n !== "length" && methods.createHookFunction("updated", t),
+                    Ky(store.jfredo.length)
             }
             ),
-                Ko(h, "jfundo", (e, n, t, l) => {
-                    Zy(h.jfundo.length)
+                Ko(store, "jfundo", (e, n, t, l) => {
+                    Zy(store.jfundo.length)
                 }
                 ),
-                Ko(h, "asyncLoad", (e, n, t, l) => {
-                    n === "length" && t === 0 && Je.createHookFunction("workbookCreateAfter", Go())
+                Ko(store, "asyncLoad", (e, n, t, l) => {
+                    n === "length" && t === 0 && methods.createHookFunction("workbookCreateAfter", Go())
                 }
                 )
         }

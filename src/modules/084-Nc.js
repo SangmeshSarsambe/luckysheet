@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Mc, or, ql } from "./082-Mc.js";
 
-    var Ec, Hi, qf, Vi, Ya, Nc = Ie(() => {
+    var Ec, Hi, qf, Vi, Ya, Nc = lazyInit(() => {
         Mc();
         Ec = () => { }
             ,

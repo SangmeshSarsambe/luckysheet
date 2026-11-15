@@ -1,12 +1,12 @@
-import { Ie } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { L, Tn, ht } from "./099-ht.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { typeOf, Tn, ht } from "./099-ht.js";
 
     function xu() {
-        let e = Q().toolbar
-            , n = Q().fontarray
-            , t = Q().defaultFmt
+        let e = getLocale().toolbar
+            , n = getLocale().fontarray
+            , t = getLocale().defaultFmt
             , l = {
                 undo: `<div class="luckysheet-toolbar-button luckysheet-inline-block disabled" data-tips="${e.undo}"
         id="luckysheet-icon-undo" role="button" style="user-select: none;">
@@ -236,7 +236,7 @@ import { L, Tn, ht } from "./099-ht.js";
                     style="user-select: none;">
                         <div class="luckysheet-color-menu-button-indicator" style="border-bottom-color: rgb(0, 0, 0); user-select: none;">
                             <div class="luckysheet-icon luckysheet-inline-block " style="user-select: none;">
-                                <div class="text-color-bar" style="background-color:${me.defaultTextColor}"></div>
+                                <div class="text-color-bar" style="background-color:${settings.defaultTextColor}"></div>
                                 <div aria-hidden="true" class="luckysheet-icon-img-container luckysheet-icon-img luckysheet-icon-text-color iconfont luckysheet-iconfont-wenbenyanse"
                                 style="user-select: none;">
                                 </div>
@@ -269,7 +269,7 @@ import { L, Tn, ht } from "./099-ht.js";
                     style="user-select: none;">
                         <div class="luckysheet-color-menu-button-indicator" style="border-bottom-color: rgb(255, 255, 255); user-select: none;">
                             <div class="luckysheet-icon luckysheet-inline-block " style="user-select: none;">
-                                <div class="text-color-bar" style="background-color:${me.defaultCellColor}"></div>
+                                <div class="text-color-bar" style="background-color:${settings.defaultCellColor}"></div>
                                 <div aria-hidden="true" class="luckysheet-icon-img-container luckysheet-icon-img luckysheet-icon-cell-color iconfont luckysheet-iconfont-tianchong"
                                 style="user-select: none;">
                                 </div>
@@ -775,10 +775,10 @@ import { L, Tn, ht } from "./099-ht.js";
             </div>
         </div>`
             }
-            , a = me.showtoolbar
-            , o = me.showtoolbarConfig
+            , a = settings.showtoolbar
+            , o = settings.showtoolbarConfig
             , s = ['<div class="luckysheet-toolbar-left-theme"></div>'];
-        if (L(o) === "array") {
+        if (typeOf(o) === "array") {
             if (!a)
                 return "";
             let d = 0;
@@ -814,7 +814,7 @@ import { L, Tn, ht } from "./099-ht.js";
         }
         return s.join("")
     }
-    var Mr, ns, as = Ie(() => {
+    var Mr, ns, as = lazyInit(() => {
         vt();
         Sl();
         ht();

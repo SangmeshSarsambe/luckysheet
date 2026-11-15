@@ -1,29 +1,29 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Jl, Ul, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Ad } from "./024-Ad.vendor-pako-9.js";
 import { Bs, Ra, wi } from "./025-Bs.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { yn } from "./035-yn.js";
 import { Pa } from "./043-Pa.js";
 import { Dl, kn } from "./044-kn.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
-import { Je, Pl } from "./049-Pl.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
+import { methods, Pl } from "./049-Pl.js";
 import { Ve, jr } from "./050-jr.postil.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { Cl, Ha } from "./062-Ha.hyperlink.js";
-import { Ct, Gt, He } from "./063-Gt.refresh-undo.js";
+import { Ct, Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
 import { Cf, Tf } from "./064-Tf.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { Vn, Xt } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { L, fa, ht, xe } from "./099-ht.js";
+import { typeOf, fa, ht, xe } from "./099-ht.js";
 
-    var yc, Ei, da, ne, Jt = Ie(() => {
+    var yc, Ei, da, server, Jt = lazyInit(() => {
         yc = Ml(Ad());
         Bs();
         Gt();
@@ -110,7 +110,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                             o.op = l.op) : e == "f" ? (o.op = l.op,
                                 o.pos = l.pos) : e == "s" || (e == "sh" ? (o.op = l.op,
                                     l.cur != null && (o.cur = l.cur)) : (e == "cg" || e == "all") && (o.k = l.k));
-                let s = me.imageUpdateMethodConfig;
+                let s = settings.imageUpdateMethodConfig;
                 if (JSON.stringify(s) !== "{}")
                     if (o.k != "images") {
                         let u = yc.default.gzip(encodeURIComponent(JSON.stringify(o)), {
@@ -141,7 +141,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                     e.updateUrl.indexOf("?") > -1 && (n = e.updateUrl + "&t=111&g=" + encodeURIComponent(e.gridKey)),
                         e.websocket = new WebSocket(n),
                         e.websocket.onopen = function () {
-                            console.info(Q().websocket.success),
+                            console.info(getLocale().websocket.success),
                                 wi(),
                                 e.wxErrorCount = 0,
                                 e.retryTimer = setInterval(function () {
@@ -150,22 +150,22 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         }
                         ,
                         e.websocket.onmessage = function (t) {
-                            h.result = t;
+                            store.result = t;
                             let l = new Function("return " + t.data)();
-                            Je.createHookFunction("cooperativeMessage", l),
+                            methods.createHookFunction("cooperativeMessage", l),
                                 console.info(l);
                             let a = l.type
                                 , { message: o, id: s } = l;
                             if (o === "\u7528\u6237\u9000\u51FA" && ($("#luckysheet-multipleRange-show-" + s).hide(),
-                                h.cooperativeEdit.changeCollaborationSize = h.cooperativeEdit.changeCollaborationSize.filter(u => u.id != s),
-                                h.cooperativeEdit.checkoutData = h.cooperativeEdit.checkoutData.filter(u => u.id != s)),
+                                store.cooperativeEdit.changeCollaborationSize = store.cooperativeEdit.changeCollaborationSize.filter(u => u.id != s),
+                                store.cooperativeEdit.checkoutData = store.cooperativeEdit.checkoutData.filter(u => u.id != s)),
                                 a == 1) {
                                 let u = l.data.v.index
-                                    , d = h.luckysheetfile.filter(f => f.index === u)[0];
+                                    , d = store.luckysheetfile.filter(f => f.index === u)[0];
                                 d !== null && setTimeout(() => {
                                     let f = l.data.i;
                                     d.index = f,
-                                        h.currentSheetIndex = f,
+                                        store.currentSheetIndex = f,
                                         $(`#luckysheet-sheets-item${u}`).attr("data-index", f),
                                         $(`#luckysheet-sheets-item${u}`).prop("id", `luckysheet-sheets-item${f}`),
                                         $(`#luckysheet-datavisual-selection-set-${u}`).prop("id", `luckysheet-datavisual-selection-set-${f}`)
@@ -183,67 +183,67 @@ import { L, fa, ht, xe } from "./099-ht.js";
                                     , m = f.t
                                     , g = f.i
                                     , y = f.v;
-                                h.cooperativeEdit.changeCollaborationSize.length === 0 && h.cooperativeEdit.changeCollaborationSize.push({
+                                store.cooperativeEdit.changeCollaborationSize.length === 0 && store.cooperativeEdit.changeCollaborationSize.push({
                                     id: u,
                                     v: f.v[0],
                                     i: g
                                 }),
-                                    h.cooperativeEdit.changeCollaborationSize.some(x => x.id == u) ? h.cooperativeEdit.changeCollaborationSize.forEach(x => {
+                                    store.cooperativeEdit.changeCollaborationSize.some(x => x.id == u) ? store.cooperativeEdit.changeCollaborationSize.forEach(x => {
                                         x.id == u && (x.v = f.v[0] || f.range[0],
                                             x.i = g)
                                     }
-                                    ) : h.cooperativeEdit.changeCollaborationSize.push({
+                                    ) : store.cooperativeEdit.changeCollaborationSize.push({
                                         id: u,
                                         v: f.v[0],
                                         i: g
                                     }),
-                                    L(y) != "array" && L(y) !== "object" && (y = JSON.parse(y));
+                                    typeOf(y) != "array" && typeOf(y) !== "object" && (y = JSON.parse(y));
                                 let k = 0
                                     , b = 0;
-                                if (g == h.currentSheetIndex ? L(y) === "object" && y.op === "enterEdit" ? (k = y.range[y.range.length - 1].row[0],
+                                if (g == store.currentSheetIndex ? typeOf(y) === "object" && y.op === "enterEdit" ? (k = y.range[y.range.length - 1].row[0],
                                     b = y.range[y.range.length - 1].column[0],
                                     e.multipleRangeShow(u, d, k, b, y.op)) : (k = y[y.length - 1].row[0],
                                         b = y[y.length - 1].column[0],
-                                        e.multipleRangeShow(u, d, k, b)) : L(y) === "object" && y.op === "enterEdit" ? (k = y.range[y.range.length - 1].row[0],
+                                        e.multipleRangeShow(u, d, k, b)) : typeOf(y) === "object" && y.op === "enterEdit" ? (k = y.range[y.range.length - 1].row[0],
                                             b = y.range[y.range.length - 1].column[0]) : (k = y[y.length - 1].row[0],
                                                 b = y[y.length - 1].column[0]),
-                                    h.cooperativeEdit.checkoutData.length === 0 && (y.op ? h.cooperativeEdit.checkoutData.push({
+                                    store.cooperativeEdit.checkoutData.length === 0 && (y.op ? store.cooperativeEdit.checkoutData.push({
                                         id: u,
                                         username: d,
                                         r: k,
                                         c: b,
                                         op: y.op,
                                         index: g
-                                    }) : h.cooperativeEdit.checkoutData.push({
+                                    }) : store.cooperativeEdit.checkoutData.push({
                                         id: u,
                                         username: d,
                                         r: k,
                                         c: b,
                                         index: g
                                     })),
-                                    h.cooperativeEdit.checkoutData.some(x => x.id == u) ? h.cooperativeEdit.checkoutData.forEach(x => {
+                                    store.cooperativeEdit.checkoutData.some(x => x.id == u) ? store.cooperativeEdit.checkoutData.forEach(x => {
                                         x.id == u && (x.username = d,
                                             x.r = k,
                                             x.c = b,
                                             x.index = g,
                                             y.op === "enterEdit" && (x.op = y.op))
                                     }
-                                    ) : y.op === "enterEdit" ? h.cooperativeEdit.checkoutData.push({
+                                    ) : y.op === "enterEdit" ? store.cooperativeEdit.checkoutData.push({
                                         id: u,
                                         username: d,
                                         r: k,
                                         c: b,
                                         op: y.op,
                                         index: g
-                                    }) : h.cooperativeEdit.checkoutData.push({
+                                    }) : store.cooperativeEdit.checkoutData.push({
                                         id: u,
                                         username: d,
                                         r: k,
                                         c: b,
                                         index: g
                                     }),
-                                    h.cooperativeEdit.checkoutData.forEach(x => {
-                                        x.index != h.currentSheetIndex && ($("#luckysheet-multipleRange-show-" + x.id).hide(),
+                                    store.cooperativeEdit.checkoutData.forEach(x => {
+                                        x.index != store.currentSheetIndex && ($("#luckysheet-multipleRange-show-" + x.id).hide(),
                                             x.op == "")
                                     }
                                     ),
@@ -263,23 +263,23 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         ,
                         e.websocket.onerror = function () {
                             e.wxErrorCount++,
-                                e.wxErrorCount > 3 ? Ra(Q().websocket.refresh) : (Ra(Q().websocket.wait),
+                                e.wxErrorCount > 3 ? Ra(getLocale().websocket.refresh) : (Ra(getLocale().websocket.wait),
                                     e.openWebSocket())
                         }
                         ,
                         e.websocket.onclose = function (t) {
-                            console.info(Q().websocket.close),
+                            console.info(getLocale().websocket.close),
                                 t.code === 1e3 ? (clearInterval(e.retryTimer),
-                                    e.retryTimer = null) : alert(Q().websocket.contact)
+                                    e.retryTimer = null) : alert(getLocale().websocket.contact)
                         }
                 } else
-                    alert(Q().websocket.support)
+                    alert(getLocale().websocket.support)
             },
             wsUpdateMsg: function (e) {
                 let n = e.t
                     , t = e.i
                     , l = e.v
-                    , a = h.luckysheetfile[K(t)];
+                    , a = store.luckysheetfile[sheetPosition(t)];
                 if (!(["v", "rv", "cg", "all", "fc", "drc", "arc", "f", "fsc", "fsr", "sh", "c"].includes(n) && a == null))
                     if (n == "v") {
                         if (a.data == null || a.data.length == 0)
@@ -287,15 +287,15 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         let o = e.r
                             , s = e.c;
                         a.data[o][s] = l,
-                            t == h.currentSheetIndex && (h.flowdata = a.data,
-                                we.webWorkerFlowDataCache(h.flowdata),
+                            t == store.currentSheetIndex && (store.flowdata = a.data,
+                                editor.webWorkerFlowDataCache(store.flowdata),
                                 l != null && l.ps != null ? Ve.buildPs(o, s, l.ps) : Ve.buildPs(o, s, null),
                                 setTimeout(function () {
-                                    He()
+                                    redrawGrid()
                                 }, 1))
                     } else if (n == "rv") {
-                        if (Object.keys(e.range).length > 0 && (h.cooperativeEdit.merge_range = e.range,
-                            h.cooperativeEdit.merge_range.v = e.v,
+                        if (Object.keys(e.range).length > 0 && (store.cooperativeEdit.merge_range = e.range,
+                            store.cooperativeEdit.merge_range.v = e.v,
                             Vn()),
                             a.data == null || a.data.length == 0)
                             return;
@@ -306,24 +306,24 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         for (let f = o; f <= s; f++)
                             for (let m = u; m <= d; m++)
                                 a.data[f][m] = l[f - o][m - u];
-                        if (t == h.currentSheetIndex) {
-                            h.flowdata = a.data,
-                                we.webWorkerFlowDataCache(h.flowdata);
+                        if (t == store.currentSheetIndex) {
+                            store.flowdata = a.data,
+                                editor.webWorkerFlowDataCache(store.flowdata);
                             for (let f = o; f <= s; f++)
                                 for (let m = u; m <= d; m++)
                                     l[f - o][m - u] != null && l[f - o][m - u].ps != null ? Ve.buildPs(f, m, l[f - o][m - u].ps) : Ve.buildPs(f, m, null);
                             setTimeout(function () {
-                                He()
+                                redrawGrid()
                             }, 1)
                         }
                     } else if (n == "cg") {
                         let o = e.k;
                         o == "borderInfo" ? a.config.borderInfo = l : (o in a.config || (a.config[o] = {}),
                             l && typeof l == "object" && (a.config[o] = l)),
-                            t == h.currentSheetIndex && (h.config = a.config,
-                                (o == "rowlen" || o == "columnlen" || o == "rowhidden") && Ct(h.flowdata.length, h.flowdata[0].length),
+                            t == store.currentSheetIndex && (store.config = a.config,
+                                (o == "rowlen" || o == "columnlen" || o == "rowhidden") && Ct(store.flowdata.length, store.flowdata[0].length),
                                 setTimeout(function () {
-                                    He()
+                                    redrawGrid()
                                 }, 1))
                     } else if (n == "all") {
                         let o = e.k;
@@ -336,37 +336,37 @@ import { L, fa, ht, xe } from "./099-ht.js";
                                 (l != null || l != "") && s.append('<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + l + ';"></div>')
                         } else if (o != "pivotTable")
                             if (o == "frozen") {
-                                if (W.frozenTofreezen(),
-                                    t == h.currentSheetIndex) {
-                                    let u = Q().freezen;
+                                if (freeze.frozenTofreezen(),
+                                    t == store.currentSheetIndex) {
+                                    let u = getLocale().freezen;
                                     a.freezen.horizontal == null ? ($("#luckysheet-freezen-btn-horizontal").html('<i class="fa fa-list-alt"></i> ' + u.freezenRow),
-                                        W.freezenhorizontaldata = null,
-                                        $("#luckysheet-freezebar-horizontal").hide()) : W.createFreezenHorizontal(a.freezen.horizontal.freezenhorizontaldata, a.freezen.horizontal.top),
+                                        freeze.freezenhorizontaldata = null,
+                                        $("#luckysheet-freezebar-horizontal").hide()) : freeze.createFreezenHorizontal(a.freezen.horizontal.freezenhorizontaldata, a.freezen.horizontal.top),
                                         a.freezen.vertical == null ? ($("#luckysheet-freezen-btn-vertical").html('<i class="fa fa-indent"></i> ' + u.freezenColumn),
-                                            W.freezenverticaldata = null,
-                                            $("#luckysheet-freezebar-vertical").hide()) : W.createFreezenVertical(a.freezen.vertical.freezenverticaldata, a.freezen.vertical.left),
-                                        W.createAssistCanvas(),
+                                            freeze.freezenverticaldata = null,
+                                            $("#luckysheet-freezebar-vertical").hide()) : freeze.createFreezenVertical(a.freezen.vertical.freezenverticaldata, a.freezen.vertical.left),
+                                        freeze.createAssistCanvas(),
                                         setTimeout(function () {
-                                            He()
+                                            redrawGrid()
                                         }, 1)
                                 }
                             } else
-                                o == "filter_select" ? t == h.currentSheetIndex && Dl(l) : o == "filter" ? t == h.currentSheetIndex && Dl(a.filter_select, l) : o == "luckysheet_conditionformat_save" ? t == h.currentSheetIndex && setTimeout(function () {
-                                    He()
-                                }, 1) : o == "luckysheet_alternateformat_save" ? t == h.currentSheetIndex && setTimeout(function () {
-                                    He()
-                                }, 1) : o == "config" ? t == h.currentSheetIndex && (h.config = l,
-                                    Ct(h.flowdata.length, h.flowdata[0].length)) : o == "dynamicArray" ? t == h.currentSheetIndex && setTimeout(function () {
-                                        He()
-                                    }, 1) : o == "images" ? t == h.currentSheetIndex && (Re.images = l,
+                                o == "filter_select" ? t == store.currentSheetIndex && Dl(l) : o == "filter" ? t == store.currentSheetIndex && Dl(a.filter_select, l) : o == "luckysheet_conditionformat_save" ? t == store.currentSheetIndex && setTimeout(function () {
+                                    redrawGrid()
+                                }, 1) : o == "luckysheet_alternateformat_save" ? t == store.currentSheetIndex && setTimeout(function () {
+                                    redrawGrid()
+                                }, 1) : o == "config" ? t == store.currentSheetIndex && (store.config = l,
+                                    Ct(store.flowdata.length, store.flowdata[0].length)) : o == "dynamicArray" ? t == store.currentSheetIndex && setTimeout(function () {
+                                        redrawGrid()
+                                    }, 1) : o == "images" ? t == store.currentSheetIndex && (Re.images = l,
                                         Re.allImagesShow(),
-                                        Re.init()) : o == "dataVerification" ? t == h.currentSheetIndex && (Xe.dataVerification = l,
-                                            Xe.init()) : o == "hyperlink" && t == h.currentSheetIndex && (Cl.hyperlink = l,
+                                        Re.init()) : o == "dataVerification" ? t == store.currentSheetIndex && (dataVerificationCtrl.dataVerification = l,
+                                            dataVerificationCtrl.init()) : o == "hyperlink" && t == store.currentSheetIndex && (Cl.hyperlink = l,
                                                 Cl.init())
                     } else if (n == "fc") {
                         let o = e.op
                             , s = e.pos;
-                        L(l) != "object" && (l = new Function("return " + l)());
+                        typeOf(l) != "object" && (l = new Function("return " + l)());
                         let u = l.r
                             , d = l.c
                             , f = a.calcChain == null ? [] : a.calcChain;
@@ -376,7 +376,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                             for (let m = 0; m < f.length; m++)
                                 u == f[m].r && d == f[m].c && t == f[m].index && f.splice(m, 1);
                         setTimeout(function () {
-                            He()
+                            redrawGrid()
                         }, 1)
                     } else if (n == "drc") {
                         if (a.data == null || a.data.length == 0)
@@ -411,12 +411,12 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         }
                         a.config.merge = d,
                             a.config.borderInfo = f,
-                            t == h.currentSheetIndex && (h.flowdata = m,
-                                we.webWorkerFlowDataCache(h.flowdata),
-                                h.config.merge = d,
-                                h.config.borderInfo = f,
+                            t == store.currentSheetIndex && (store.flowdata = m,
+                                editor.webWorkerFlowDataCache(store.flowdata),
+                                store.config.merge = d,
+                                store.config.borderInfo = f,
                                 setTimeout(function () {
-                                    He()
+                                    redrawGrid()
                                 }, 1))
                     } else if (n == "arc") {
                         if (a.data == null || a.data.length == 0)
@@ -452,12 +452,12 @@ import { L, fa, ht, xe } from "./099-ht.js";
                         a.data = y,
                             a.config.merge = m,
                             a.config.borderInfo = g,
-                            t == h.currentSheetIndex && (h.flowdata = y,
-                                we.webWorkerFlowDataCache(h.flowdata),
-                                h.config.merge = m,
-                                h.config.borderInfo = g,
+                            t == store.currentSheetIndex && (store.flowdata = y,
+                                editor.webWorkerFlowDataCache(store.flowdata),
+                                store.config.merge = m,
+                                store.config.borderInfo = g,
                                 setTimeout(function () {
-                                    He()
+                                    redrawGrid()
                                 }, 1))
                     } else if (n == "f") {
                         let o = e.op
@@ -465,18 +465,18 @@ import { L, fa, ht, xe } from "./099-ht.js";
                             , u = a.filter;
                         u == null && (u = {}),
                             o == "upOrAdd" ? u[s] = l : o == "del" && delete u[s],
-                            t == h.currentSheetIndex && Dl(a.filter_select, u)
+                            t == store.currentSheetIndex && Dl(a.filter_select, u)
                     } else if (n == "fsc")
                         a.filter = null,
                             a.filter_select = null,
-                            t == h.currentSheetIndex && ($("#luckysheet-filter-selected-sheet" + h.currentSheetIndex + ", #luckysheet-filter-options-sheet" + h.currentSheetIndex).remove(),
+                            t == store.currentSheetIndex && ($("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
                                 $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide());
                     else if (n == "fsr")
                         a.filter = l.filter,
                             a.filter_select = l.filter_select,
-                            t == h.currentSheetIndex && Dl(a.filter_select, a.filter);
+                            t == store.currentSheetIndex && Dl(a.filter_select, a.filter);
                     else if (n == "sha") {
-                        h.luckysheetfile.push(l);
+                        store.luckysheetfile.push(l);
                         let o = "";
                         l.color != null && (o = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + l.color + ';"></div>'),
                             $("#luckysheet-sheet-container-c").append(xe(Jl, {
@@ -487,15 +487,15 @@ import { L, fa, ht, xe } from "./099-ht.js";
                                 colorset: o
                             })),
                             $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + l.index + '" class="luckysheet-datavisual-selection-set"></div>'),
-                            ve.locationSheet()
+                            sheetManage.locationSheet()
                     } else if (n == "shc") {
                         let o = l.copyindex
                             , s = l.name
-                            , u = K(o)
-                            , d = lsDeepCopyObject(h.luckysheetfile[u]);
+                            , u = sheetPosition(o)
+                            , d = lsDeepCopyObject(store.luckysheetfile[u]);
                         d.index = t,
                             d.name = s,
-                            h.luckysheetfile.splice(u + 1, 0, d);
+                            store.luckysheetfile.splice(u + 1, 0, d);
                         let f = $("#luckysheet-sheets-item" + o);
                         $("#luckysheet-sheet-container-c").append(xe(Jl, {
                             index: d.index,
@@ -507,34 +507,34 @@ import { L, fa, ht, xe } from "./099-ht.js";
                             $("#luckysheet-sheets-item" + d.index).insertAfter(f),
                             $("#luckysheet-cell-main").append('<div id="luckysheet-datavisual-selection-set-' + d.index + '" class="luckysheet-datavisual-selection-set"></div>')
                     } else if (n == "shd") {
-                        for (let o = 0; o < h.luckysheetfile.length; o++)
-                            if (h.luckysheetfile[o].index == l.deleIndex) {
-                                if (h.currentSheetIndex === l.deleIndex) {
+                        for (let o = 0; o < store.luckysheetfile.length; o++)
+                            if (store.luckysheetfile[o].index == l.deleIndex) {
+                                if (store.currentSheetIndex === l.deleIndex) {
                                     let s = l.deleIndex;
-                                    h.luckysheetfile[ve.getSheetIndex(s)].hide = 1;
+                                    store.luckysheetfile[sheetManage.getSheetIndex(s)].hide = 1;
                                     let u = $("#luckysheet-sheets-item" + s);
                                     u.hide(),
                                         $("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active");
                                     let d = u.nextAll(":visible");
                                     u.nextAll(":visible").length > 0 ? d = d.eq(0).data("index") : d = u.prevAll(":visible").eq(0).data("index"),
                                         $("#luckysheet-sheets-item" + d).addClass("luckysheet-sheets-item-active"),
-                                        ve.changeSheetExec(d)
+                                        sheetManage.changeSheetExec(d)
                                 }
-                                da.sheetDeleSave.push(h.luckysheetfile[o]),
-                                    h.luckysheetfile.splice(o, 1);
+                                da.sheetDeleSave.push(store.luckysheetfile[o]),
+                                    store.luckysheetfile.splice(o, 1);
                                 break
                             }
                         $("#luckysheet-sheets-item" + l.deleIndex).remove(),
                             $("#luckysheet-datavisual-selection-set-" + l.deleIndex).remove(),
-                            ve.locationSheet()
+                            sheetManage.locationSheet()
                     } else if (n == "shr")
                         for (let o in l)
-                            h.luckysheetfile[K(o)].order = l[o];
+                            store.luckysheetfile[sheetPosition(o)].order = l[o];
                     else if (n == "shre") {
                         for (let o = 0; o < da.sheetDeleSave.length; o++)
                             if (da.sheetDeleSave[o].index == l.reIndex) {
                                 let s = da.sheetDeleSave[o];
-                                h.luckysheetfile.push(s);
+                                store.luckysheetfile.push(s);
                                 let u = "";
                                 l.color != null && (u = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + s.color + ';"></div>'),
                                     $("#luckysheet-sheet-container-c").append(xe(Jl, {
@@ -552,10 +552,10 @@ import { L, fa, ht, xe } from "./099-ht.js";
                             , s = e.cur;
                         o == "hide" ? (a.hide = 1,
                             $("#luckysheet-sheets-item" + t).hide(),
-                            t == h.currentSheetIndex && ($("#luckysheet-sheets-item" + s).addClass("luckysheet-sheets-item-active"),
-                                ve.changeSheetExec(s))) : o == "show" && (a.hide = 0,
+                            t == store.currentSheetIndex && ($("#luckysheet-sheets-item" + s).addClass("luckysheet-sheets-item-active"),
+                                sheetManage.changeSheetExec(s))) : o == "show" && (a.hide = 0,
                                     $("#luckysheet-sheets-item" + t).show()),
-                            ve.locationSheet()
+                            sheetManage.locationSheet()
                     } else if (n == "c") {
                         let o = e.op
                             , s = e.cid;
@@ -569,7 +569,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                                     for (let f in d)
                                         for (let m in l)
                                             f == m && (d[f] = l[m]);
-                                    ve.saveChart(d);
+                                    sheetManage.saveChart(d);
                                     return
                                 }
                             }
@@ -578,7 +578,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                                 if (a.chart[u].chart_id == s) {
                                     a.chart.splice(u, 1),
                                         $("#" + s).remove(),
-                                        ve.delChart($("#" + s).attr("chart_id"), $("#" + s).attr("sheetIndex"));
+                                        sheetManage.delChart($("#" + s).attr("chart_id"), $("#" + s).attr("sheetIndex"));
                                     return
                                 }
                         }
@@ -589,11 +589,11 @@ import { L, fa, ht, xe } from "./099-ht.js";
             multipleRangeShow: function (e, n, t, l, a) {
                 let o = this
                     , s = n
-                    , u = h.visibledatarow[t]
-                    , d = t - 1 == -1 ? 0 : h.visibledatarow[t - 1]
-                    , f = h.visibledatacolumn[l]
-                    , m = l - 1 == -1 ? 0 : h.visibledatacolumn[l - 1]
-                    , g = be.mergeborer(h.flowdata, t, l);
+                    , u = store.visibledatarow[t]
+                    , d = t - 1 == -1 ? 0 : store.visibledatarow[t - 1]
+                    , f = store.visibledatacolumn[l]
+                    , m = l - 1 == -1 ? 0 : store.visibledatacolumn[l - 1]
+                    , g = be.mergeborer(store.flowdata, t, l);
                 if (g && (u = g.row[1],
                     d = g.row[0],
                     f = g.column[1],
@@ -601,7 +601,7 @@ import { L, fa, ht, xe } from "./099-ht.js";
                     m <= 0 && (m += 1),
                     d <= 0 && (d += 1),
                     fa(n) > 16 && (n = fa(n, 16) + "..."),
-                    a === "enterEdit" && (n += " " + Q().edit.typing),
+                    a === "enterEdit" && (n += " " + getLocale().edit.typing),
                     $("#luckysheet-multipleRange-show-" + e).length > 0)
                     $("#luckysheet-multipleRange-show-" + e).css({
                         position: "absolute",
@@ -612,10 +612,10 @@ import { L, fa, ht, xe } from "./099-ht.js";
                     }),
                         $("#luckysheet-multipleRange-show-" + e + " .username").text(n),
                         $("#luckysheet-multipleRange-show-" + e + " .username").show(),
-                        h.cooperativeEdit.usernameTimeout["user" + e] != null && clearTimeout(h.cooperativeEdit.usernameTimeout["user" + e]),
-                        h.cooperativeEdit.usernameTimeout["user" + e] = setTimeout(() => {
-                            clearTimeout(h.cooperativeEdit.usernameTimeout["user" + e]),
-                                h.cooperativeEdit.usernameTimeout["user" + e] = null
+                        store.cooperativeEdit.usernameTimeout["user" + e] != null && clearTimeout(store.cooperativeEdit.usernameTimeout["user" + e]),
+                        store.cooperativeEdit.usernameTimeout["user" + e] = setTimeout(() => {
+                            clearTimeout(store.cooperativeEdit.usernameTimeout["user" + e]),
+                                store.cooperativeEdit.usernameTimeout["user" + e] = null
                         }
                             , 10 * 1e3);
                 else {
@@ -636,10 +636,10 @@ import { L, fa, ht, xe } from "./099-ht.js";
 							</div>`;
                     $(y).appendTo($("#luckysheet-cell-main #luckysheet-multipleRange-show")),
                         o.multipleIndex++,
-                        h.cooperativeEdit.usernameTimeout["user" + e] != null && clearTimeout(h.cooperativeEdit.usernameTimeout["user" + e]),
-                        h.cooperativeEdit.usernameTimeout["user" + e] = setTimeout(() => {
-                            clearTimeout(h.cooperativeEdit.usernameTimeout["user" + e]),
-                                h.cooperativeEdit.usernameTimeout["user" + e] = null
+                        store.cooperativeEdit.usernameTimeout["user" + e] != null && clearTimeout(store.cooperativeEdit.usernameTimeout["user" + e]),
+                        store.cooperativeEdit.usernameTimeout["user" + e] = setTimeout(() => {
+                            clearTimeout(store.cooperativeEdit.usernameTimeout["user" + e]),
+                                store.cooperativeEdit.usernameTimeout["user" + e] = null
                         }
                             , 10 * 1e3)
                 }
@@ -843,14 +843,14 @@ import { L, fa, ht, xe } from "./099-ht.js";
                 })
             },
             keepHighLightBox: function () {
-                h.cooperativeEdit.checkoutData.forEach(e => {
-                    e.index == h.currentSheetIndex && (e.op === "enterEdit" ? da.multipleRangeShow(e.id, e.username, e.r, e.c, e.op) : da.multipleRangeShow(e.id, e.username, e.r, e.c))
+                store.cooperativeEdit.checkoutData.forEach(e => {
+                    e.index == store.currentSheetIndex && (e.op === "enterEdit" ? da.multipleRangeShow(e.id, e.username, e.r, e.c, e.op) : da.multipleRangeShow(e.id, e.username, e.r, e.c))
                 }
                 )
             }
         },
-            ne = da
+            server = da
     }
     );
 
-export { Jt, ne };
+export { Jt, server };

@@ -1,18 +1,18 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { jt } from "./012-jt.js";
 import { Xl, kt, nt, wt } from "./032-Xl.js";
 import { Ea, qt } from "./041-Ea.js";
-import { U, el } from "./066-el.dialogs.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Rl, ga } from "./089-ga.js";
 import { Kc, un } from "./097-Kc.insert-formula.js";
 import { nl } from "./098-nl.menu-button.js";
 
     function Rm() {
-        let n = Q().formula;
+        let n = getLocale().formula;
         $("#luckysheet-functionbox-cell").on("focus", function (e) {
             setTimeout(() => {
 
@@ -69,20 +69,20 @@ import { nl } from "./098-nl.menu-button.js";
 
             }, 0);
         }).mousedown(function (e) {
-            if (!de() && h.luckysheet_select_save.length > 0) {
+            if (!de() && store.luckysheet_select_save.length > 0) {
 
                 // ✅ STOP: If user is selecting a cell for formula reference,
                 // DO NOT touch caret, DO NOT redirect focus
-                if ((p.israngeselect && p.israngeselect()) || p.rangestart) {
+                if ((formula.israngeselect && formula.israngeselect()) || formula.rangestart) {
                     return;  // ✅ LET LUCKYSHEET CONTROL THE CARET
                 }
 
-                let t = h.luckysheet_select_save[h.luckysheet_select_save.length - 1],
+                let t = store.luckysheet_select_save[store.luckysheet_select_save.length - 1],
                     l = t.row_focus,
                     a = t.column_focus;
 
-                Rl(l, a, h.flowdata, null, true);
-                p.rangeResizeTo = $("#luckysheet-functionbox-cell");
+                Rl(l, a, store.flowdata, null, true);
+                formula.rangeResizeTo = $("#luckysheet-functionbox-cell");
 
                 setTimeout(() => {
 
@@ -143,27 +143,27 @@ import { nl } from "./098-nl.menu-button.js";
             $("#luckysheet-wa-functionbox-cancel").click(function () {
                 !$(this).hasClass("luckysheet-wa-calculate-active") || ($("#luckysheet-search-formula-parm").is(":visible") && $("#luckysheet-search-formula-parm").hide(),
                     $("#luckysheet-search-formula-parm-select").is(":visible") && $("#luckysheet-search-formula-parm-select").hide(),
-                    p.dontupdate(),
+                    formula.dontupdate(),
                     qt("down", 0, "rangeOfSelect"))
             }),
             $("#luckysheet-wa-functionbox-confirm").click(function () {
                 !$(this).hasClass("luckysheet-wa-calculate-active") || ($("#luckysheet-search-formula-parm").is(":visible") && $("#luckysheet-search-formula-parm").hide(),
                     $("#luckysheet-search-formula-parm-select").is(":visible") && $("#luckysheet-search-formula-parm-select").hide(),
-                    p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1]),
+                    formula.updatecell(store.luckysheetCellUpdate[0], store.luckysheetCellUpdate[1]),
                     qt("down", 0, "rangeOfSelect"))
             }),
             $("#luckysheet-wa-functionbox-fx").click(function () {
-                if (h.luckysheet_select_save.length == 0) {
-                    de() ? alert(n.tipSelectCell) : U.info(n.tipSelectCell, "");
+                if (store.luckysheet_select_save.length == 0) {
+                    de() ? alert(n.tipSelectCell) : tooltip.info(n.tipSelectCell, "");
                     return
                 }
-                let t = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                let t = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , l = t.row_focus
                     , a = t.column_focus;
-                Rl(l, a, h.flowdata);
-                let o = h.flowdata[l][a];
+                Rl(l, a, store.flowdata);
+                let o = store.flowdata[l][a];
                 if (o != null && o.f != null) {
-                    let s = p.getfunctionParam(o.f);
+                    let s = formula.getfunctionParam(o.f);
                     s.fn != null ? un.formulaParmDialog(s.fn, s.param) : un.formulaListDialog()
                 } else
                     $("#luckysheet-rich-text-editor").html('<span dir="auto" class="luckysheet-formula-text-color">=</span>'),
@@ -172,36 +172,36 @@ import { nl } from "./098-nl.menu-button.js";
                 un.init()
             }),
             $("#luckysheet-formula-functionrange").on("mousedown", ".luckysheet-copy", function (t) {
-                p.rangeMove = !0,
-                    h.luckysheet_scroll_status = !0,
-                    p.rangeMoveObj = $(this).parent(),
-                    p.rangeMoveIndex = $(this).parent().attr("rangeindex");
+                formula.rangeMove = !0,
+                    store.luckysheet_scroll_status = !0,
+                    formula.rangeMoveObj = $(this).parent(),
+                    formula.rangeMoveIndex = $(this).parent().attr("rangeindex");
                 let l = nt(t.pageX, t.pageY)
                     , a = l[0] + $("#luckysheet-cell-main").scrollLeft()
                     , o = l[1] + $("#luckysheet-cell-main").scrollTop();
-                $("#luckysheet-formula-functionrange-highlight-" + p.rangeMoveIndex).find(".luckysheet-selection-copy-hc").css("opacity", .13);
+                $("#luckysheet-formula-functionrange-highlight-" + formula.rangeMoveIndex).find(".luckysheet-selection-copy-hc").css("opacity", .13);
                 let s = $(this).data("type");
                 s == "top" ? o += 3 : s == "right" ? a -= 3 : s == "bottom" ? o -= 3 : s == "left" && (a += 3);
                 let u = wt(o)[2]
                     , d = kt(a)[2];
-                p.rangeMovexy = [u, d],
+                formula.rangeMovexy = [u, d],
                     $("#luckysheet-sheettable").css("cursor", "move"),
                     t.stopPropagation()
             }),
             $("#luckysheet-formula-functionrange").on("mousedown", ".luckysheet-highlight", function (t) {
-                p.rangeResize = $(this).data("type"),
-                    p.rangeResizeIndex = $(this).parent().attr("rangeindex");
+                formula.rangeResize = $(this).data("type"),
+                    formula.rangeResizeIndex = $(this).parent().attr("rangeindex");
                 let l = nt(t.pageX, t.pageY)
                     , a = $("#luckysheet-cell-main").scrollLeft()
                     , o = $("#luckysheet-cell-main").scrollTop()
                     , s = l[0] + a
                     , u = l[1] + o;
-                p.rangeResizeObj = $(this).parent(),
-                    $("#luckysheet-formula-functionrange-highlight-" + p.rangeResizeIndex).find(".luckysheet-selection-copy-hc").css("opacity", .13),
-                    p.rangeResize == "lt" ? (s += 3,
-                        u += 3) : p.rangeResize == "lb" ? (s += 3,
-                            u -= 3) : p.rangeResize == "rt" ? (s -= 3,
-                                u += 3) : p.rangeResize == "rb" && (s -= 3,
+                formula.rangeResizeObj = $(this).parent(),
+                    $("#luckysheet-formula-functionrange-highlight-" + formula.rangeResizeIndex).find(".luckysheet-selection-copy-hc").css("opacity", .13),
+                    formula.rangeResize == "lt" ? (s += 3,
+                        u += 3) : formula.rangeResize == "lb" ? (s += 3,
+                            u -= 3) : formula.rangeResize == "rt" ? (s -= 3,
+                                u += 3) : formula.rangeResize == "rb" && (s -= 3,
                                     u -= 3);
                 let d = wt(u)
                     , f = d[1]
@@ -211,15 +211,15 @@ import { nl } from "./098-nl.menu-button.js";
                     , v = y[1]
                     , k = y[0]
                     , b = y[2]
-                    , w = p.rangeResizeObj.position();
-                p.rangeResizexy = [k, m, p.rangeResizeObj.width(), p.rangeResizeObj.height(), w.left + a, w.top + o, v, f],
-                    p.rangeResizeWinH = $("#luckysheet-cell-main")[0].scrollHeight,
-                    p.rangeResizeWinW = $("#luckysheet-cell-main")[0].scrollWidth,
-                    h.luckysheet_scroll_status = !0,
+                    , w = formula.rangeResizeObj.position();
+                formula.rangeResizexy = [k, m, formula.rangeResizeObj.width(), formula.rangeResizeObj.height(), w.left + a, w.top + o, v, f],
+                    formula.rangeResizeWinH = $("#luckysheet-cell-main")[0].scrollHeight,
+                    formula.rangeResizeWinW = $("#luckysheet-cell-main")[0].scrollWidth,
+                    store.luckysheet_scroll_status = !0,
                     t.stopPropagation()
             })
     }
-    var Am = Ie(() => {
+    var Am = lazyInit(() => {
         nl();
         ga();
         jt();

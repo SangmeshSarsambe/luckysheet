@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var hn = kl(Gl => {
+    var hn = lazyCommonJs(Gl => {
         "use strict";
         var V1 = typeof Uint8Array != "undefined" && typeof Uint16Array != "undefined" && typeof Int32Array != "undefined";
         function q1(e, n) {
@@ -71,7 +71,7 @@ import { kl } from "./000-runtime-header.js";
         Gl.setTyped(V1)
     }
     );
-    var dh = kl(wa => {
+    var dh = lazyCommonJs(wa => {
         "use strict";
         var G1 = hn()
             , W1 = 4
@@ -473,7 +473,7 @@ import { kl } from "./000-runtime-header.js";
         wa._tr_align = u0
     }
     );
-    var gs = kl((Bv, fh) => {
+    var gs = lazyCommonJs((Bv, fh) => {
         "use strict";
         function f0(e, n, t, l) {
             for (var a = e & 65535 | 0, o = e >>> 16 & 65535 | 0, s = 0; t !== 0;) {

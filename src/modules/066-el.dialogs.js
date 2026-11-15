@@ -1,11 +1,11 @@
-import { Ie } from "./000-runtime-header.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Lu, ft, jt, zu } from "./012-jt.js";
 import { ur, va } from "./015-va.browser.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
 import { ht, xe } from "./099-ht.js";
 
-    var kp, U, el = Ie(() => {
+    var kp, tooltip, el = lazyInit(() => {
         jt();
         va();
         ht();
@@ -15,7 +15,7 @@ import { ht, xe } from "./099-ht.js";
             info: function (e, n) {
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-info").remove();
-                let l = Q().button;
+                let l = getLocale().button;
                 $("body").append(xe(ft, {
                     id: "luckysheet-info",
                     addclass: "",
@@ -39,7 +39,7 @@ import { ht, xe } from "./099-ht.js";
             confirm: function (e, n, t, l, a, o) {
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-confirm").remove();
-                let u = Q().button;
+                let u = getLocale().button;
                 a == null && (a = u.confirm),
                     o == null && (o = u.cancel),
                     $("body").append(xe(ft, {
@@ -63,7 +63,7 @@ import { ht, xe } from "./099-ht.js";
                 }).show(),
                     d.find(".luckysheet-model-conform-btn").click(function () {
                         typeof t == "function" && t(),
-                            ne.keepHighLightBox(),
+                            server.keepHighLightBox(),
                             $("#luckysheet-confirm").hide(),
                             $("#luckysheet-modal-dialog-mask").hide()
                     }),
@@ -74,7 +74,7 @@ import { ht, xe } from "./099-ht.js";
                     })
             },
             screenshot: function (e, n, t) {
-                let a = Q().screenshot;
+                let a = getLocale().screenshot;
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-confirm").remove(),
                     $("body").append(xe(ft, {
@@ -179,7 +179,7 @@ import { ht, xe } from "./099-ht.js";
                 })
             },
             popover: function (e, n, t, l, a, o) {
-                let s = Q()
+                let s = getLocale()
                     , u = s.button
                     , d = s.paint;
                 a == null && (a = u.close);
@@ -228,8 +228,8 @@ import { ht, xe } from "./099-ht.js";
                     }, t)
             }
         },
-            U = kp
+            tooltip = kp
     }
     );
 
-export { U, el };
+export { tooltip, el };

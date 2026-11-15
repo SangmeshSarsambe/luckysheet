@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var Qi = kl((Vv, ph) => {
+    var Qi = lazyCommonJs((Vv, ph) => {
         "use strict";
         ph.exports = {
             2: "need dictionary",

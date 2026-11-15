@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt, pl } from "./012-jt.js";
 import { Fi, Vl } from "./061-Fi.js";
 import { ht, xe } from "./099-ht.js";
@@ -29,7 +29,7 @@ import { ht, xe } from "./099-ht.js";
             ,
             Kr(e, n)
     }
-    var zm, Om = Ie(() => {
+    var zm, Om = lazyInit(() => {
         Ze();
         vt();
         ht();
@@ -60,7 +60,7 @@ import { ht, xe } from "./099-ht.js";
                 let e = Kr;
                 $(e(325)).hide(),
                     $(e(318))[e(283)]();
-                let n = Q()
+                let n = getLocale()
                     , t = n.print
                     , l = n[e(287)]
                     , a = e(298) + t.suggest + `</p>
@@ -133,12 +133,12 @@ import { ht, xe } from "./099-ht.js";
                     window[e(218)] = t => {
                         let l = e, a = this[l(246)][l(247)][0], o = this[l(246)].row[1], s = this[l(246)][l(255)][0], u = this[l(246)][l(255)][1], d, f;
                         a - 1 < 0 ? (d = 0,
-                            f = h.visibledatarow[o]) : (d = h.visibledatarow[a - 1],
-                                f = h[l(300)][o] - h.visibledatarow[a - 1]);
+                            f = store.visibledatarow[o]) : (d = store.visibledatarow[a - 1],
+                                f = store[l(300)][o] - store.visibledatarow[a - 1]);
                         let m, g;
                         s - 1 < 0 ? (m = 0,
-                            g = h[l(323)][u]) : (m = h[l(323)][s - 1],
-                                g = h[l(323)][u] - h[l(323)][s - 1]),
+                            g = store[l(323)][u]) : (m = store[l(323)][s - 1],
+                                g = store[l(323)][u] - store[l(323)][s - 1]),
                             this.drawCanvas(g, f, m, d)
                     }
                     ,
@@ -148,10 +148,10 @@ import { ht, xe } from "./099-ht.js";
                     }
             },
             printBefore() {
-                let e = Kr, n = [], t = h[e(268)][e(265)](o => o[e(226)] == h[e(238)]), l = t[e(209)], a;
-                if (h.luckysheet_select_save.length === 0 || this[e(203)] === "0") {
-                    let o = h.flowdata[0][e(320)] - 1
-                        , s = h[e(288)][e(320)] - 1;
+                let e = Kr, n = [], t = store[e(268)][e(265)](o => o[e(226)] == store[e(238)]), l = t[e(209)], a;
+                if (store.luckysheet_select_save.length === 0 || this[e(203)] === "0") {
+                    let o = store.flowdata[0][e(320)] - 1
+                        , s = store[e(288)][e(320)] - 1;
                     a = {
                         row: [0, s],
                         column: [0, o],
@@ -161,7 +161,7 @@ import { ht, xe } from "./099-ht.js";
                         height_move: t[e(285)]
                     }
                 } else
-                    h[e(299)][e(320)] === 1 ? a = h.luckysheet_select_save[0] : a = h[e(299)][h[e(299)][e(320)] - 1];
+                    store[e(299)][e(320)] === 1 ? a = store.luckysheet_select_save[0] : a = store[e(299)][store[e(299)][e(320)] - 1];
                 this[e(246)] = a;
                 for (let o in l) {
                     let s = l[o]
@@ -190,7 +190,7 @@ import { ht, xe } from "./099-ht.js";
             },
             handleImage(e, n) {
                 let t = Kr
-                    , l = h[t(268)][t(265)](g => g[t(226)] === h.currentSheetIndex)
+                    , l = store[t(268)][t(265)](g => g[t(226)] === store.currentSheetIndex)
                     , a = l[t(209)][n[t(307)]]
                     , o = {
                         top: a[t(223)][t(244)],
@@ -217,8 +217,8 @@ import { ht, xe } from "./099-ht.js";
                 let a = Kr
                     , o = this
                     , s = $(a(277))[a(214)]({
-                        width: Math[a(216)](e * h[a(225)]),
-                        height: Math[a(216)](n * h.devicePixelRatio)
+                        width: Math[a(216)](e * store[a(225)]),
+                        height: Math[a(216)](n * store.devicePixelRatio)
                     })[a(279)]({
                         width: e,
                         height: n
@@ -229,15 +229,15 @@ import { ht, xe } from "./099-ht.js";
                 let d = s[a(236)](0)[a(207)]("2d");
                 d[a(267)](),
                     d[a(263)](0, 0),
-                    d[a(303)](0, h.devicePixelRatio * n),
-                    d[a(308)] = h[a(225)] * 2,
+                    d[a(303)](0, store.devicePixelRatio * n),
+                    d[a(308)] = store[a(225)] * 2,
                     d[a(206)] = pl.strokeStyle,
                     d[a(245)](),
                     d[a(292)](),
                     d.beginPath(),
                     d.moveTo(0, 0),
-                    d.lineTo(h[a(225)] * e, 0),
-                    d.lineWidth = h[a(225)] * 2,
+                    d.lineTo(store[a(225)] * e, 0),
+                    d.lineWidth = store[a(225)] * 2,
                     d[a(206)] = pl.strokeStyle,
                     d[a(245)](),
                     d.closePath(),
@@ -248,23 +248,23 @@ import { ht, xe } from "./099-ht.js";
                     o[a(324)](u)
             },
             breakPage(e) {
-                let n = Kr, t = this, l = h.devicePixelRatio * 96, a = t[n(314)][t[n(237)]][t[n(319)] === "0" ? 1 : 0] * l / 2.54 - 100, o = t[n(314)][t[n(237)]][t[n(319)] === "0" ? 0 : 1] * l / 2.54 - 150, s = a - t[n(313)][1] - t[n(313)][3], u = o - t[n(313)][0] - t.padding[2], d, f;
+                let n = Kr, t = this, l = store.devicePixelRatio * 96, a = t[n(314)][t[n(237)]][t[n(319)] === "0" ? 1 : 0] * l / 2.54 - 100, o = t[n(314)][t[n(237)]][t[n(319)] === "0" ? 0 : 1] * l / 2.54 - 150, s = a - t[n(313)][1] - t[n(313)][3], u = o - t[n(313)][0] - t.padding[2], d, f;
                 if (t[n(203)] == "0")
-                    d = [0, ...h[n(323)]],
-                        f = [0, ...h[n(300)]];
+                    d = [0, ...store[n(323)]],
+                        f = [0, ...store[n(300)]];
                 else {
                     let b = t.saveRange[n(255)][0]
                         , w = t[n(246)][n(255)][1] + 1;
                     d = [0];
-                    let x = b > 0 ? h[n(323)][b - 1] : 0;
+                    let x = b > 0 ? store[n(323)][b - 1] : 0;
                     for (let T = b; T < w; T++)
-                        d[n(296)](h[n(323)][T] - x);
+                        d[n(296)](store[n(323)][T] - x);
                     let C = t[n(246)].row[0]
                         , S = t[n(246)][n(247)][1] + 1;
                     f = [0];
-                    let _ = C > 0 ? h.visibledatarow[C - 1] : 0;
+                    let _ = C > 0 ? store.visibledatarow[C - 1] : 0;
                     for (let T = C; T < S; T++)
-                        f[n(296)](h[n(300)][T] - _)
+                        f[n(296)](store[n(300)][T] - _)
                 }
                 let m = this[n(212)](0, d[n(320)] - 1, s, d);
                 m[n(322)](0),
@@ -293,10 +293,10 @@ import { ht, xe } from "./099-ht.js";
                             _[n(210)][n(253)] = t[n(313)][0] + n(278);
                         let T = _[n(207)]("2d");
                         T[n(295)](e, m[x - 1], y[b - 1], width, w, 0, 0, width, w),
-                            this[n(260)](T, 0, 0, h[n(225)] * width, 0),
-                            this[n(260)](T, width, 0, width, h[n(225)] * w),
-                            this[n(260)](T, 0, w, width, h[n(225)] * w),
-                            this[n(260)](T, 0, 0, 0, h[n(225)] * w),
+                            this[n(260)](T, 0, 0, store[n(225)] * width, 0),
+                            this[n(260)](T, width, 0, width, store[n(225)] * w),
+                            this[n(260)](T, 0, w, width, store[n(225)] * w),
+                            this[n(260)](T, 0, 0, 0, store[n(225)] * w),
                             S[n(293)](_),
                             k[n(293)](S),
                             k[n(293)](C)
@@ -324,7 +324,7 @@ import { ht, xe } from "./099-ht.js";
                 e[o(267)](),
                     e[o(263)](n, t),
                     e[o(303)](l, a),
-                    e.lineWidth = h.devicePixelRatio * 2,
+                    e.lineWidth = store.devicePixelRatio * 2,
                     e[o(206)] = pl.strokeStyle,
                     e[o(245)](),
                     e[o(292)]()

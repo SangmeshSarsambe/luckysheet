@@ -1,19 +1,19 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
 import { Et } from "./013-Et.store-getters.js";
 import { Sn } from "./014-Sn.store-setters.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
 import { $t, rr } from "./054-rr.js";
-import { U, el } from "./066-el.dialogs.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr } from "./069-Hr.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { Lt, Xt } from "./093-Xt.js";
 import { ca, df, ht, xe } from "./099-ht.js";
 
     function cf(e) {
-        let n = Q()
+        let n = getLocale()
             , t = n.protection
             , l = n.button
             , a = e.name
@@ -40,7 +40,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
         $("#luckysheet-protection-rangeItem-container").append(d)
     }
     function rc(e) {
-        let n = Q()
+        let n = getLocale()
             , t = n.protection
             , l = n.button;
         $("#luckysheet-slider-protection-ok").unbind("click").click(function () {
@@ -119,7 +119,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
                     alert(t.rangeItemErrorTitleNull);
                     return
                 }
-                let d = Xe.getRangeByTxt(o);
+                let d = dataVerificationCtrl.getRangeByTxt(o);
                 if (o.length == 0) {
                     alert(t.rangeItemErrorRangeNull);
                     return
@@ -205,20 +205,20 @@ import { ca, df, ht, xe } from "./099-ht.js";
                 $("#luckysheet-protection-rangeItem-dialog").hide();
                 let o = "0"
                     , s = $(this).siblings("input").val().trim();
-                Xe.rangeDialog(o, s),
-                    Xe.selectRange = [];
-                let u = Xe.getRangeByTxt(s);
+                dataVerificationCtrl.rangeDialog(o, s),
+                    dataVerificationCtrl.selectRange = [];
+                let u = dataVerificationCtrl.getRangeByTxt(s);
                 if (u.length > 0)
                     for (let d = 0; d < u.length; d++) {
                         let f = u[d].row[0]
                             , m = u[d].row[1]
                             , g = u[d].column[0]
                             , y = u[d].column[1]
-                            , v = h.visibledatarow[m]
-                            , k = f - 1 == -1 ? 0 : h.visibledatarow[f - 1]
-                            , b = h.visibledatacolumn[y]
-                            , w = g - 1 == -1 ? 0 : h.visibledatacolumn[g - 1];
-                        Xe.selectRange.push({
+                            , v = store.visibledatarow[m]
+                            , k = f - 1 == -1 ? 0 : store.visibledatarow[f - 1]
+                            , b = store.visibledatacolumn[y]
+                            , w = g - 1 == -1 ? 0 : store.visibledatacolumn[g - 1];
+                        dataVerificationCtrl.selectRange.push({
                             left: w,
                             width: b - w - 1,
                             top: k,
@@ -233,26 +233,26 @@ import { ca, df, ht, xe } from "./099-ht.js";
                             column_focus: g
                         })
                     }
-                Lt(Xe.selectRange)
+                Lt(dataVerificationCtrl.selectRange)
             }),
             $(document).off("click.luckysheetProtection.dvRange2").on("click.luckysheetProtection.dvRange2", "#luckysheet-protection-rangeItem-dialog .show-box-item-dropdown .range .fa-table", function (a) {
                 $("#luckysheet-protection-rangeItem-dialog").hide();
                 let o = "1"
                     , s = $(this).siblings("input").val().trim();
-                Xe.rangeDialog(o, s),
-                    Xe.selectRange = [];
-                let u = Xe.getRangeByTxt(s);
+                dataVerificationCtrl.rangeDialog(o, s),
+                    dataVerificationCtrl.selectRange = [];
+                let u = dataVerificationCtrl.getRangeByTxt(s);
                 if (u.length > 0)
                     for (let d = 0; d < u.length; d++) {
                         let f = u[d].row[0]
                             , m = u[d].row[1]
                             , g = u[d].column[0]
                             , y = u[d].column[1]
-                            , v = h.visibledatarow[m]
-                            , k = f - 1 == -1 ? 0 : h.visibledatarow[f - 1]
-                            , b = h.visibledatacolumn[y]
-                            , w = g - 1 == -1 ? 0 : h.visibledatacolumn[g - 1];
-                        Xe.selectRange.push({
+                            , v = store.visibledatarow[m]
+                            , k = f - 1 == -1 ? 0 : store.visibledatarow[f - 1]
+                            , b = store.visibledatacolumn[y]
+                            , w = g - 1 == -1 ? 0 : store.visibledatacolumn[g - 1];
+                        dataVerificationCtrl.selectRange.push({
                             left: w,
                             width: b - w - 1,
                             top: k,
@@ -267,7 +267,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
                             column_focus: g
                         })
                     }
-                Lt(Xe.selectRange)
+                Lt(dataVerificationCtrl.selectRange)
             }),
             $(document).off("click.luckysheetProtection.dvRangeConfirm").on("click.luckysheetProtection.dvRangeConfirm", "#luckysheet-dataVerificationRange-dialog-confirm", function (a) {
                 let o = $(this).parents("#luckysheet-dataVerificationRange-dialog").find("input").val()
@@ -296,7 +296,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
         if (nf)
             return;
         nf = !0;
-        let n = Q()
+        let n = getLocale()
             , t = n.protection
             , l = n.button;
         $("body").append(xe(ft, {
@@ -348,7 +348,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
         }))
     }
     function op(e) {
-        let n = Q()
+        let n = getLocale()
             , t = n.protection
             , l = n.button
             , a = "";
@@ -524,7 +524,7 @@ import { ca, df, ht, xe } from "./099-ht.js";
             for (let f = 0; f < u.length; f++) {
                 let m = u[f]
                     , g = m.sqref
-                    , y = Xe.getRangeByTxt(g);
+                    , y = dataVerificationCtrl.getRangeByTxt(g);
                 if (y.length > 0)
                     for (let v = 0; v < y.length; v++) {
                         let k = y[v].row[0]
@@ -551,13 +551,13 @@ import { ca, df, ht, xe } from "./099-ht.js";
             !s && a) {
             let d;
             t.hintText != null && t.hintText.length > 0 ? d = t.hintText : d = l.defaultSheetHintText,
-                U.info("", d),
+                tooltip.info("", d),
                 $("#luckysheet-selection-copy .luckysheet-selection-copy").hide()
         }
         return s
     }
     function cp(e) {
-        let n = Q()
+        let n = getLocale()
             , t = n.protection
             , l = n.button;
         sf || $("body").append(xe(ft, {
@@ -606,19 +606,19 @@ import { ca, df, ht, xe } from "./099-ht.js";
             })
     }
     function qr(e) {
-        let n = ve.getSheetByIndex(e);
+        let n = sheetManage.getSheetByIndex(e);
         if (n == null || n.config == null || n.config.authority == null)
             return !0;
         let t = n.config.authority;
         if (t == null || t.sheet == null || t.sheet == 0)
             return !0;
-        let a = Q().protection, o;
+        let a = getLocale().protection, o;
         return t.hintText != null && t.hintText.length > 0 ? o = t.hintText : o = a.defaultSheetHintText,
-            U.info("", o),
+            tooltip.info("", o),
             !1
     }
     function bn(e, n, t, l = !0, a = !0) {
-        let o = ve.getSheetByIndex(t);
+        let o = sheetManage.getSheetByIndex(t);
         if (o == null || o.config == null || o.config.authority == null)
             return !0;
         let s = o.data
@@ -626,11 +626,11 @@ import { ca, df, ht, xe } from "./099-ht.js";
             , d = o.config.authority;
         if (d == null || d.sheet == null || d.sheet == 0 || u && u.lo === 0)
             return !0;
-        let m = Q().protection;
+        let m = getLocale().protection;
         return ac(e, n, d, m, l, a)
     }
     function Co(e, n, t) {
-        let l = ve.getSheetByIndex(t);
+        let l = sheetManage.getSheetByIndex(t);
         if (!l || l.data && !l.data[e] || l.data && !l.data[e][n] || l.config == null || l.config.authority == null)
             return !0;
         let a = l.data
@@ -639,13 +639,13 @@ import { ca, df, ht, xe } from "./099-ht.js";
         return s == null || s.sheet == null || s.sheet == 0 || o == null || o.hi == null || o.hi == 0
     }
     function gr(e, n) {
-        let t = ve.getSheetByIndex(n);
+        let t = sheetManage.getSheetByIndex(n);
         if (t == null || t.config == null || t.config.authority == null)
             return !0;
         let l = t.config.authority;
         if (l == null || l.sheet == null || l.sheet == 0 || e == null || e.length == 0)
             return !0;
-        let o = Q().protection;
+        let o = getLocale().protection;
         for (let s = 0; s < e.length; s++) {
             let u = e[s].row[0]
                 , d = e[s].row[1]
@@ -662,8 +662,8 @@ import { ca, df, ht, xe } from "./099-ht.js";
         return !0
     }
     function ic(e, n, t) {
-        let a = Q().protection
-            , o = ve.getSheetByIndex(t);
+        let a = getLocale().protection
+            , o = sheetManage.getSheetByIndex(t);
         if (o == null || o.config == null || o.config.authority == null)
             return !0;
         let s = o.data
@@ -672,8 +672,8 @@ import { ca, df, ht, xe } from "./099-ht.js";
         return d == null || d.sheet == null || d.sheet == 0 ? !0 : u && u.lo === 0 || ac(e, n, d, a, !1) ? d.selectunLockedCells == 1 || d.selectunLockedCells == null : d.selectLockedCells == 1 || d.selectLockedCells == null
     }
     function Ii(e) {
-        let t = Q().protection
-            , l = ve.getSheetByIndex(e);
+        let t = getLocale().protection
+            , l = sheetManage.getSheetByIndex(e);
         if (l == null || l.config == null || l.config.authority == null)
             return !0;
         let a = l.config.authority;
@@ -686,32 +686,32 @@ import { ca, df, ht, xe } from "./099-ht.js";
             !!(o && s)
     }
     function $r(e) {
-        let n = ve.getSheetByIndex(e);
+        let n = sheetManage.getSheetByIndex(e);
         if (n == null || n.config == null || n.config.authority == null)
             return !0;
         let t = n.config.authority;
         if (t == null || t.sheet == null || t.sheet == 0 || t.formatCells == 1 || t.formatCells == null)
             return !0;
-        let a = Q().protection, o;
+        let a = getLocale().protection, o;
         return t.hintText != null && t.hintText.length > 0 ? o = t.hintText : o = a.defaultSheetHintText,
-            U.info("", o),
+            tooltip.info("", o),
             !1
     }
     function It(e, n = "formatColumns", t = !0) {
-        let l = ve.getSheetByIndex(e);
+        let l = sheetManage.getSheetByIndex(e);
         if (l == null || l.config == null || l.config.authority == null)
             return !0;
         let a = l.config.authority;
         if (a == null || a.sheet == null || a.sheet == 0 || a[n] == 1 || a[n] == null)
             return !0;
         if (t) {
-            let s = Q().protection, u;
+            let s = getLocale().protection, u;
             a.hintText != null && a.hintText.length > 0 ? u = a.hintText : u = s.defaultSheetHintText,
-                U.info("", u)
+                tooltip.info("", u)
         }
         return !1
     }
-    var rf, nf, Gr, ec, af, xo, of, tc, lc, sf, Oa, _l = Ie(() => {
+    var rf, nf, Gr, ec, af, xo, of, tc, lc, sf, Oa, _l = lazyInit(() => {
         Ze();
         vt();
         jt();

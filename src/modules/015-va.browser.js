@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var H1, ur, va = Ie(() => {
+    var H1, ur, va = lazyInit(() => {
         H1 = {
             mobilecheck: function () {
                 var e = !1;

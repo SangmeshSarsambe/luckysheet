@@ -1,29 +1,29 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
-import { Yt, il, zl } from "./030-Yt.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
+import { Yt, il, getCellFormula } from "./030-Yt.js";
 import { Pr, ot } from "./031-Pr.js";
-import { At, fr } from "./039-fr.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { setCellValue, fr } from "./039-fr.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { It, _l, qr } from "./055-_l.js";
-import { $i, Bn, Ct, Gt } from "./063-Gt.refresh-undo.js";
+import { $i, refreshAfterRowColChange, Ct, Gt } from "./063-Gt.refresh-undo.js";
 import { mr } from "./067-mr.condition-format.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { _shiftCrossSheetReference } from "./099-ht.js";
 
     function Sr(e, n, t, l, a) {
-        if (a = a != null ? a : h.currentSheetIndex,
+        if (a = a != null ? a : store.currentSheetIndex,
             e == "row" && !It(a, "insertRows"))
             return;
         if (e == "column" && !It(a, "insertColumns"))
             return;
-        p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-insert");
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("rowcol-insert");
         lsState.dependentSheets = null;
-        let o = K(a)
-            , s = h.luckysheetfile[o]
+        let o = sheetPosition(a)
+            , s = store.luckysheetfile[o]
             , u = lsDeepCopyArray(s.data);
         t = Math.floor(t);
         let d = lsDeepCopyObject(s.config);
@@ -126,15 +126,15 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     , z = P.r
                     , O = P.c
                     , V = P.index
-                    , q = zl(z, O, V);
+                    , q = getCellFormula(z, O, V);
                 if (!!q) {
                     if (e == "row") {
-                        let Y = "=" + p.functionStrChange(q, "add", "row", l, n, t);
+                        let Y = "=" + formula.functionStrChange(q, "add", "row", l, n, t);
                         u[z][O] && u[z][O].f == q && (u[z][O].f = Y),
                             l == "lefttop" ? z >= n && (P.r += t) : l == "rightbottom" && z > n && (P.r += t),
                             g.push(P)
                     } else if (e == "column") {
-                        let Y = "=" + p.functionStrChange(q, "add", "col", l, n, t);
+                        let Y = "=" + formula.functionStrChange(q, "add", "col", l, n, t);
                         u[z][O] && u[z][O].f == q && (u[z][O].f = Y),
                             l == "lefttop" ? O >= n && (P.c += t) : l == "rightbottom" && O > n && (P.c += t),
                             g.push(P)
@@ -247,22 +247,22 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
             freezenhorizontaldata: null,
             freezenverticaldata: null
         };
-        if (W.freezenhorizontaldata != null && e == "row") {
-            let E = W.freezenhorizontaldata[2]
-                , P = W.freezenhorizontaldata[1] - 1;
+        if (freeze.freezenhorizontaldata != null && e == "row") {
+            let E = freeze.freezenhorizontaldata[2]
+                , P = freeze.freezenhorizontaldata[1] - 1;
             (P == n && l == "lefttop" || P > n) && (P += t);
-            let z = h.visibledatarow[P] - 2 - E + h.columnHeaderHeight;
-            S.freezenhorizontaldata = [h.visibledatarow[P], P + 1, E, W.cutVolumn(h.visibledatarow, P + 1), z]
+            let z = store.visibledatarow[P] - 2 - E + store.columnHeaderHeight;
+            S.freezenhorizontaldata = [store.visibledatarow[P], P + 1, E, freeze.cutVolumn(store.visibledatarow, P + 1), z]
         } else
-            S.freezenhorizontaldata = W.freezenhorizontaldata;
-        if (W.freezenverticaldata != null && e == "column") {
-            let E = W.freezenverticaldata[2]
-                , P = W.freezenverticaldata[1] - 1;
+            S.freezenhorizontaldata = freeze.freezenhorizontaldata;
+        if (freeze.freezenverticaldata != null && e == "column") {
+            let E = freeze.freezenverticaldata[2]
+                , P = freeze.freezenverticaldata[1] - 1;
             (P == n && l == "lefttop" || P > n) && (P += t);
-            let z = h.visibledatacolumn[P] - 2 - E + h.rowHeaderWidth;
-            S.freezenverticaldata = [h.visibledatacolumn[P], P + 1, E, W.cutVolumn(h.visibledatacolumn, P + 1), z]
+            let z = store.visibledatacolumn[P] - 2 - E + store.rowHeaderWidth;
+            S.freezenverticaldata = [store.visibledatacolumn[P], P + 1, E, freeze.cutVolumn(store.visibledatacolumn, P + 1), z]
         } else
-            S.freezenverticaldata = W.freezenverticaldata;
+            S.freezenverticaldata = freeze.freezenverticaldata;
         let _ = s.dataVerification
             , T = {};
         if (_ != null)
@@ -456,7 +456,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                 }
             }
         }
-        s.index == h.currentSheetIndex ? Bn(u, d, "addRC", {
+        s.index == store.currentSheetIndex ? refreshAfterRowColChange(u, d, "addRC", {
             index: n,
             len: t,
             direction: l,
@@ -495,23 +495,23 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
             column: [n + 1, n + t]
         }],
             s.luckysheet_select_save = D,
-            s.index == h.currentSheetIndex && (h.luckysheet_select_save = D,
-                tt()),
+            s.index == store.currentSheetIndex && (store.luckysheet_select_save = D,
+                showSelectionHighlight()),
             e == "row") {
             let E = $("#luckysheet-cell-main").scrollLeft()
                 , P = $("#luckysheet-cell-main").scrollTop()
                 , z = $("#luckysheet-cell-main").height()
                 , O = $("#luckysheet-cell-main").width()
-                , V = h.visibledatarow[D[0].row[1]]
-                , q = D[0].row[0] - 1 == -1 ? 0 : h.visibledatarow[D[0].row[0] - 1];
+                , V = store.visibledatarow[D[0].row[1]]
+                , q = D[0].row[0] - 1 == -1 ? 0 : store.visibledatarow[D[0].row[0] - 1];
             V - P - z + 20 > 0 ? $("#luckysheet-scrollbar-y").scrollTop(V - z + 20) : q - P - 20 < 0 && $("#luckysheet-scrollbar-y").scrollTop(q - 20),
                 t > 30 && ($("#luckysheet-row-count-show").hide(),
                     $("#luckysheet-column-count-show").hide())
         }
     }
     function wo(e, n) {
-        let t = we.deepCopyFlowData(h.flowdata)
-            , l = lsDeepCopyObject(h.config);
+        let t = editor.deepCopyFlowData(store.flowdata)
+            , l = lsDeepCopyObject(store.config);
         l.merge == null && (l.merge = {});
         let a = t[0].length
             , o = il([], e, a);
@@ -520,26 +520,26 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
             let u = n[s].r
                 , d = n[s].c
                 , f = n[s].v;
-            At(u, d, t, f),
+            setCellValue(u, d, t, f),
                 f != null && f.mc != null && f.mc.rs != null && (l.merge[f.mc.r + "_" + f.mc.c] = lsDeepCopyObject(f.mc))
         }
-        h.flowdata = t,
-            we.webWorkerFlowDataCache(h.flowdata),
-            h.luckysheetfile[K(h.currentSheetIndex)].data = t,
-            h.config = l,
-            h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
-            Ct(h.flowdata.length, h.flowdata[0].length)
+        store.flowdata = t,
+            editor.webWorkerFlowDataCache(store.flowdata),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].data = t,
+            store.config = l,
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+            Ct(store.flowdata.length, store.flowdata[0].length)
     }
     function On(e, n, t, l) {
-        if (l = l || h.currentSheetIndex,
+        if (l = l || store.currentSheetIndex,
             e == "row" && !It(l, "deleteRows"))
             return;
         if (e == "column" && !It(l, "deleteColumns"))
             return;
-        p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-delete");
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("rowcol-delete");
         lsState.dependentSheets = null;
-        let a = K(l)
-            , o = h.luckysheetfile[a]
+        let a = sheetPosition(l)
+            , o = store.luckysheetfile[a]
             , s = lsDeepCopyArray(o.data);
         if (n < 0 && (n = 0),
             t < 0 && (t = 0),
@@ -619,17 +619,17 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     , D = N.r
                     , E = N.c
                     , P = N.index
-                    , z = zl(D, E, P);
+                    , z = getCellFormula(D, E, P);
                 if (!!z) {
                     if (e == "row") {
                         if (D < n || D > t) {
-                            let O = "=" + p.functionStrChange(z, "del", "row", null, n, u);
+                            let O = "=" + formula.functionStrChange(z, "del", "row", null, n, u);
                             s[D][E] && s[D][E].f == z && (s[D][E].f = O),
                                 D > t && (N.r = D - u),
                                 g.push(N)
                         }
                     } else if (e == "column" && (E < n || E > t)) {
-                        let O = "=" + p.functionStrChange(z, "del", "col", null, n, u);
+                        let O = "=" + formula.functionStrChange(z, "del", "col", null, n, u);
                         s[D][E] && s[D][E].f == z && (s[D][E].f = O),
                             E > t && (N.c = E - u),
                             g.push(N)
@@ -774,28 +774,28 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
             freezenhorizontaldata: null,
             freezenverticaldata: null
         };
-        if (W.freezenhorizontaldata != null && e == "row") {
-            let F = W.freezenhorizontaldata[2]
-                , N = ot(h.visibledatarow, F);
+        if (freeze.freezenhorizontaldata != null && e == "row") {
+            let F = freeze.freezenhorizontaldata[2]
+                , N = ot(store.visibledatarow, F);
             N == -1 && (N = 0);
-            let D = W.freezenhorizontaldata[1] - 1;
+            let D = freeze.freezenhorizontaldata[1] - 1;
             D >= n && (D < t ? D = n - 1 : D -= u),
                 D < N && (D = N);
-            let E = h.visibledatarow[D] - 2 - F + h.columnHeaderHeight;
-            S.freezenhorizontaldata = [h.visibledatarow[D], D + 1, F, W.cutVolumn(h.visibledatarow, D + 1), E]
+            let E = store.visibledatarow[D] - 2 - F + store.columnHeaderHeight;
+            S.freezenhorizontaldata = [store.visibledatarow[D], D + 1, F, freeze.cutVolumn(store.visibledatarow, D + 1), E]
         } else
-            S.freezenhorizontaldata = W.freezenhorizontaldata;
-        if (W.freezenverticaldata != null && e == "column") {
-            let F = W.freezenverticaldata[2]
-                , N = ot(h.visibledatacolumn, F);
+            S.freezenhorizontaldata = freeze.freezenhorizontaldata;
+        if (freeze.freezenverticaldata != null && e == "column") {
+            let F = freeze.freezenverticaldata[2]
+                , N = ot(store.visibledatacolumn, F);
             N == -1 && (N = 0);
-            let D = W.freezenverticaldata[1] - 1;
+            let D = freeze.freezenverticaldata[1] - 1;
             D >= n && (D < t ? D = n - 1 : D -= u),
                 D < N && (D = N);
-            let E = h.visibledatacolumn[D] - 2 - F + h.rowHeaderWidth;
-            S.freezenverticaldata = [h.visibledatacolumn[D], D + 1, F, W.cutVolumn(h.visibledatacolumn, D + 1), E]
+            let E = store.visibledatacolumn[D] - 2 - F + store.rowHeaderWidth;
+            S.freezenverticaldata = [store.visibledatacolumn[D], D + 1, F, freeze.cutVolumn(store.visibledatacolumn, D + 1), E]
         } else
-            S.freezenverticaldata = W.freezenverticaldata;
+            S.freezenverticaldata = freeze.freezenverticaldata;
         let _ = o.dataVerification
             , T = {};
         if (_ != null)
@@ -918,7 +918,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     s[D] = E
             }
         }
-        o.index == h.currentSheetIndex ? Bn(s, d, "delRC", {
+        o.index == store.currentSheetIndex ? refreshAfterRowColChange(s, d, "delRC", {
             index: n,
             len: t - n + 1,
             rc: I
@@ -942,15 +942,15 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
         window.markConditionalFormatDirty(o.index);
     }
     function oa(e, n, t, l, a, o) {
-        if (o = o || h.currentSheetIndex,
+        if (o = o || store.currentSheetIndex,
             !qr(o) || !method.createHookFunction("rangeDeleteBefore", r, c))
             return;
-        let s = K(o)
-            , u = h.luckysheetfile[s]
+        let s = sheetPosition(o)
+            , u = store.luckysheetfile[s]
             , d = lsDeepCopyArray(u.data)
             , f = t - n + 1
             , m = a - l + 1
-            , g = lsDeepCopyObject(h.config);
+            , g = lsDeepCopyObject(store.config);
         g.merge == null && (g.merge = {});
         let y = {};
         for (let F in g.merge) {
@@ -1007,11 +1007,11 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     , D = N.r
                     , E = N.c
                     , P = N.index
-                    , z = zl(D, E, P);
+                    , z = getCellFormula(D, E, P);
                 if (!!z && (D < n || D > t || E < l || E > a)) {
                     let O;
-                    e == "moveLeft" ? (O = "=" + p.functionStrChange(z, "del", "col", null, l, m),
-                        E > a && D >= n && D <= t && (N.c = E - m)) : e == "moveUp" && (O = "=" + p.functionStrChange(z, "del", "row", null, n, f),
+                    e == "moveLeft" ? (O = "=" + formula.functionStrChange(z, "del", "col", null, l, m),
+                        E > a && D >= n && D <= t && (N.c = E - m)) : e == "moveUp" && (O = "=" + formula.functionStrChange(z, "del", "row", null, n, f),
                             D > t && E >= l && E <= a && (N.r = D - f)),
                         d[D][E] && d[D][E].f == z && (d[D][E].f = O),
                         k.push(N)
@@ -1239,7 +1239,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                 d[F].splice(l, m),
                     d[F] = d[F].concat(I);
         _dependencyInvalidate("move-delete-cells-in-range");
-        u.index == h.currentSheetIndex ? $i(d, g, {
+        u.index == store.currentSheetIndex ? $i(d, g, {
             type: e,
             str: n,
             edr: t,
@@ -1619,7 +1619,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
         }
         return g
     }
-    var sa = Ie(() => {
+    var sa = lazyInit(() => {
         Kt();
         Ht();
         Gt();

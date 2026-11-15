@@ -1,22 +1,22 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Mt } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { Qt, Rt, Xl } from "./032-Xl.js";
 import { yn } from "./035-yn.js";
-import { Al, it, mt } from "./038-Al.js";
+import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Ma, wl } from "./040-Ma.js";
 import { Ur, za } from "./051-za.js";
 import { _l, gr } from "./055-_l.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { $e, mr } from "./067-mr.condition-format.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Xt, tt } from "./093-Xt.js";
-import { L, ht, xe } from "./099-ht.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
+import { typeOf, ht, xe } from "./099-ht.js";
 
-    var Ae, np, ll, Zs = Ie(() => {
+    var Ae, np, dropCell, Zs = lazyInit(() => {
         Xl();
         Ma();
         za();
@@ -203,7 +203,7 @@ import { L, ht, xe } from "./099-ht.js";
                             $(this).css("background-color", "#f1f1f1")
                         }).mousedown(function (g) {
                             $("#luckysheet-dropCell-typeList").remove();
-                            let v = Q().dropCell;
+                            let v = getLocale().dropCell;
                             $("body").append(xe(e.typeListHtml, {
                                 copyCell: v.copyCell,
                                 sequence: v.sequence,
@@ -277,20 +277,20 @@ import { L, ht, xe } from "./099-ht.js";
                         , y = !1;
                     for (let v = t; v <= l; v++)
                         for (let k = a; k <= o; k++)
-                            if (h.flowdata[v][k]) {
-                                let b = h.flowdata[v][k];
-                                L(b) == "object" && b.v != null && b.f == null && (b.ct != null && b.ct.t == "n" ? s = !0 : b.ct != null && b.ct.t == "d" ? d = !0 : e.isExtendNumber(b.m)[0] ? u = !0 : e.isChnNumber(b.m) && b.m != "\u65E5" ? f = !0 : b.m == "\u65E5" ? m = !0 : e.isChnWeek2(b.m) ? g = !0 : e.isChnWeek3(b.m) && (y = !0))
+                            if (store.flowdata[v][k]) {
+                                let b = store.flowdata[v][k];
+                                typeOf(b) == "object" && b.v != null && b.f == null && (b.ct != null && b.ct.t == "n" ? s = !0 : b.ct != null && b.ct.t == "d" ? d = !0 : e.isExtendNumber(b.m)[0] ? u = !0 : e.isChnNumber(b.m) && b.m != "\u65E5" ? f = !0 : b.m == "\u65E5" ? m = !0 : e.isChnWeek2(b.m) ? g = !0 : e.isChnWeek3(b.m) && (y = !0))
                             }
                     return [s, u, d, f, m, g, y]
                 },
 
                 update_old: async function () {
                     const e = this;
-                    if (!gr([e.applyRange], h.currentSheetIndex) || h.allowEdit === false) return;
+                    if (!gr([e.applyRange], store.currentSheetIndex) || store.allowEdit === false) return;
 
-                    const n = we.deepCopyFlowData(h.flowdata);
-                    const sheet = h.luckysheetfile[K(h.currentSheetIndex)];
-                    const cfg = lsDeepCopyObject(h.config);
+                    const n = editor.deepCopyFlowData(store.flowdata);
+                    const sheet = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
+                    const cfg = lsDeepCopyObject(store.config);
                     const borderCache = Ur();
                     const dataVerification = lsDeepCopyObject(sheet.dataVerification || {});
                     cfg.borderInfo = Array.isArray(cfg.borderInfo) ? cfg.borderInfo : [];
@@ -333,12 +333,12 @@ import { L, ht, xe } from "./099-ht.js";
                                     cell.m = cell.v.toExponential(Math.min(len, 5)).toString();
                                 } else {
                                     const rounded = Math.round(cell.v * 1e9) / 1e9;
-                                    const [mOut, ctOut] = it(rounded);
+                                    const [mOut, ctOut] = generateCellValue(rounded);
                                     cell.m = String(mOut);
                                     cell.ct = cell.ct || ctOut || { fa: "General", t: "n" };
                                 }
                             } else {
-                                const [mOut, ctOut] = it(cell.v);
+                                const [mOut, ctOut] = generateCellValue(cell.v);
                                 cell.m = String(mOut);
                                 cell.ct = ctOut;
                             }
@@ -370,21 +370,21 @@ import { L, ht, xe } from "./099-ht.js";
 
                                 if (D.f != null) {
                                     const rel = (s === "down") ? (N - w + 1) : (x - N + 1);
-                                    const z = "=" + p.functionCopy(D.f, s, rel);
+                                    const z = "=" + formula.functionCopy(D.f, s, rel);
 
                                     // Assume async APIs return promises:
                                     const task = Promise.resolve()
-                                        .then(() => p.execfunction(z, N, R))   // returns O
+                                        .then(() => formula.execfunction(z, N, R))   // returns O
                                         .then((O) => {
                                             // In some libs execFunctionGroup may trigger internal paints; prefer a batch or await it
-                                            return Promise.resolve(p.execFunctionGroup(N, R, O[1], undefined, n))
+                                            return Promise.resolve(formula.execFunctionGroup(N, R, O[1], undefined, n))
                                                 .then(() => {
                                                     D.f = O[2];
                                                     D.v = O[1];
                                                     if (D.spl != null && O[3]?.data) D.spl = O[3].data;
                                                     formatValue(D);
                                                     n[N][R] = D;
-                                                    if (p._dependencyMarkDirty && p._dependencyIndexEnabled && p._dependencyIndexEnabled()) p._dependencyMarkDirty(N, R, h.currentSheetIndex);
+                                                    if (formula._dependencyMarkDirty && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled()) formula._dependencyMarkDirty(N, R, store.currentSheetIndex);
                                                 });
                                         });
 
@@ -426,12 +426,12 @@ import { L, ht, xe } from "./099-ht.js";
 
                                 if (D.f != null) {
                                     const rel = (s === "right") ? (N - C + 1) : (S - N + 1);
-                                    const z = "=" + p.functionCopy(D.f, s, rel);
+                                    const z = "=" + formula.functionCopy(D.f, s, rel);
 
                                     const task = Promise.resolve()
-                                        .then(() => p.execfunction(z, R, N))
+                                        .then(() => formula.execfunction(z, R, N))
                                         .then((O) => Promise
-                                            .resolve(p.execFunctionGroup(R, N, O[1], undefined, n))
+                                            .resolve(formula.execFunctionGroup(R, N, O[1], undefined, n))
                                             .then(() => {
                                                 D.f = O[2];
                                                 D.v = O[1];
@@ -480,18 +480,18 @@ import { L, ht, xe } from "./099-ht.js";
 
                     await Promise.all(tasks);
                     const T = { cfg: cfg, cdformat: cf, dataVerification: dataVerification };
-                    Ye(n, h.luckysheet_select_save, T);
-                    tt();
+                    refreshGrid(n, store.luckysheet_select_save, T);
+                    showSelectionHighlight();
                 },
 
 
                 update: async function () {
                     const e = this;
-                    if (!gr([e.applyRange], h.currentSheetIndex) || h.allowEdit === false) return;
+                    if (!gr([e.applyRange], store.currentSheetIndex) || store.allowEdit === false) return;
 
-                    const n = we.deepCopyFlowData(h.flowdata);
-                    const sheet = h.luckysheetfile[K(h.currentSheetIndex)];
-                    const cfg = lsDeepCopyObject(h.config);
+                    const n = editor.deepCopyFlowData(store.flowdata);
+                    const sheet = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
+                    const cfg = lsDeepCopyObject(store.config);
                     const borderCache = Ur();
                     const dataVerification = lsDeepCopyObject(sheet.dataVerification || {});
                     cfg.borderInfo = Array.isArray(cfg.borderInfo) ? cfg.borderInfo : [];
@@ -534,12 +534,12 @@ import { L, ht, xe } from "./099-ht.js";
                                     cell.m = cell.v.toExponential(Math.min(len, 5)).toString();
                                 } else {
                                     const rounded = Math.round(cell.v * 1e9) / 1e9;
-                                    const [mOut, ctOut] = it(rounded);
+                                    const [mOut, ctOut] = generateCellValue(rounded);
                                     cell.m = String(mOut);
                                     cell.ct = cell.ct || ctOut || { fa: "General", t: "n" };
                                 }
                             } else {
-                                const [mOut, ctOut] = it(cell.v);
+                                const [mOut, ctOut] = generateCellValue(cell.v);
                                 cell.m = String(mOut);
                                 cell.ct = ctOut;
                             }
@@ -571,17 +571,17 @@ import { L, ht, xe } from "./099-ht.js";
 
                                 if (D.f != null) {
                                     const rel = (s === "down") ? (N - w + 1) : (x - N + 1);
-                                    const z = "=" + p.functionCopy(D.f, s, rel);
-                                    O = p.execfunction(z, N, R);
+                                    const z = "=" + formula.functionCopy(D.f, s, rel);
+                                    O = formula.execfunction(z, N, R);
                                     D.f = O[2];
                                     D.v = O[1];
                                     if (D.spl != null && O[3]?.data) D.spl = O[3].data;
                                     formatValue(D);
                                     n[N][R] = D;
-                                    if (p._dependencyMarkDirty && p._dependencyIndexEnabled && p._dependencyIndexEnabled()) p._dependencyMarkDirty(N, R, h.currentSheetIndex);
+                                    if (formula._dependencyMarkDirty && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled()) formula._dependencyMarkDirty(N, R, store.currentSheetIndex);
 
                                 } else {
-                                    p.delFunctionGroup(N, R);
+                                    formula.delFunctionGroup(N, R);
                                     formatValue(D);
                                     n[N][R] = D;
                                 }
@@ -618,16 +618,16 @@ import { L, ht, xe } from "./099-ht.js";
 
                                 if (D.f != null) {
                                     const rel = (s === "right") ? (N - C + 1) : (S - N + 1);
-                                    const z = "=" + p.functionCopy(D.f, s, rel);
-                                    O = p.execfunction(z, R, N);
+                                    const z = "=" + formula.functionCopy(D.f, s, rel);
+                                    O = formula.execfunction(z, R, N);
                                     D.f = O[2];
                                     D.v = O[1];
                                     if (D.spl != null && O[3]?.data) D.spl = O[3].data;
                                     formatValue(D);
                                     n[R][N] = D;
-                                    if (p._dependencyMarkDirty && p._dependencyIndexEnabled && p._dependencyIndexEnabled()) p._dependencyMarkDirty(R, N, h.currentSheetIndex);
+                                    if (formula._dependencyMarkDirty && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled()) formula._dependencyMarkDirty(R, N, store.currentSheetIndex);
                                 } else {
-                                    p.delFunctionGroup(R, N);
+                                    formula.delFunctionGroup(R, N);
                                     formatValue(D);
                                     n[R][N] = D;
                                 }
@@ -664,8 +664,8 @@ import { L, ht, xe } from "./099-ht.js";
                         }
                     }
                     const T = { cfg: cfg, cdformat: cf, dataVerification: dataVerification };
-                    Ye(n, h.luckysheet_select_save, T, true, true, false, h.flowdata);
-                    tt();
+                    refreshGrid(n, store.luckysheet_select_save, T, true, true, false, store.flowdata);
+                    showSelectionHighlight();
                 },
 
                 getCopyData: function (e, n, t, l, a, o) {
@@ -1146,7 +1146,7 @@ import { L, ht, xe } from "./099-ht.js";
                                 let y = (0,
                                     Ae.default)(m.m).add(u * f, "days").format("YYYY-MM-DD");
                                 if (m.m = y,
-                                    m.v = it(y)[2],
+                                    m.v = generateCellValue(y)[2],
                                     s.push(m),
                                     s.length == n)
                                     break
@@ -1169,7 +1169,7 @@ import { L, ht, xe } from "./099-ht.js";
                                             Ae.default)(e[e.length - 1]).add(u * d, "months").subtract(1, "days").format("YYYY-MM-DD") : y = (0,
                                                 Ae.default)(e[e.length - 1]).add(u * d, "months").format("YYYY-MM-DD"),
                                         m.m = y,
-                                        m.v = it(y)[2],
+                                        m.v = generateCellValue(y)[2],
                                         s.push(m)
                                 }
                             } else if (Math.abs((0,
@@ -1193,7 +1193,7 @@ import { L, ht, xe } from "./099-ht.js";
                                             Ae.default)(g.m).add(d, "days").subtract(1, "days").format("YYYY-MM-DD") : k = (0,
                                                 Ae.default)(g.m).add(d, "days").format("YYYY-MM-DD"),
                                         g.m = k,
-                                        g.v = it(k)[2],
+                                        g.v = generateCellValue(k)[2],
                                         s.push(g)
                                 }
                             } else {
@@ -1215,7 +1215,7 @@ import { L, ht, xe } from "./099-ht.js";
                                             Ae.default)(g.m).add(d, "days").subtract(1, "days").format("YYYY-MM-DD") : k = (0,
                                                 Ae.default)(g.m).add(d, "days").format("YYYY-MM-DD"),
                                         g.m = k,
-                                        g.v = it(k)[2],
+                                        g.v = generateCellValue(k)[2],
                                         s.push(g)
                                 }
                             }
@@ -1234,7 +1234,7 @@ import { L, ht, xe } from "./099-ht.js";
                                             Ae.default)(e[e.length - 1].m).add(d * f, "months").subtract(1, "days").format("YYYY-MM-DD") : v = (0,
                                                 Ae.default)(e[e.length - 1].m).add(d * f, "months").format("YYYY-MM-DD"),
                                         g.m = v,
-                                        g.v = it(v)[2],
+                                        g.v = generateCellValue(v)[2],
                                         s.push(g)
                                 }
                             } else if (!u[0] && u[2])
@@ -1259,7 +1259,7 @@ import { L, ht, xe } from "./099-ht.js";
                                                 Ae.default)(y.m).add(f, "days").subtract(1, "days").format("YYYY-MM-DD") : b = (0,
                                                     Ae.default)(y.m).add(f, "days").format("YYYY-MM-DD"),
                                             y.m = b,
-                                            y.v = it(b)[2],
+                                            y.v = generateCellValue(b)[2],
                                             s.push(y)
                                     }
                                 } else {
@@ -1281,7 +1281,7 @@ import { L, ht, xe } from "./099-ht.js";
                                                 Ae.default)(y.m).add(f, "days").subtract(1, "days").format("YYYY-MM-DD") : b = (0,
                                                     Ae.default)(y.m).add(f, "days").format("YYYY-MM-DD"),
                                             y.m = b,
-                                            y.v = it(b)[2],
+                                            y.v = generateCellValue(b)[2],
                                             s.push(y)
                                     }
                                 }
@@ -1320,7 +1320,7 @@ import { L, ht, xe } from "./099-ht.js";
                                     let v = (0,
                                         Ae.default)(g.m).add(d, "days").format("YYYY-MM-DD");
                                     g.m = v,
-                                        g.v = it(v)[2],
+                                        g.v = generateCellValue(v)[2],
                                         s.push(g)
                                 }
                             }
@@ -1347,7 +1347,7 @@ import { L, ht, xe } from "./099-ht.js";
                                     let k = (0,
                                         Ae.default)(y.m).add(f, "days").format("YYYY-MM-DD");
                                     y.m = k,
-                                        y.v = it(k)[2],
+                                        y.v = generateCellValue(k)[2],
                                         s.push(y)
                                 }
                             } else
@@ -1387,7 +1387,7 @@ import { L, ht, xe } from "./099-ht.js";
                                     let v = (0,
                                         Ae.default)(g.m).add(d, "days").format("YYYY-MM-DD");
                                     g.m = v,
-                                        g.v = it(v)[2],
+                                        g.v = generateCellValue(v)[2],
                                         s.push(g)
                                 }
                             }
@@ -1414,7 +1414,7 @@ import { L, ht, xe } from "./099-ht.js";
                                     let k = (0,
                                         Ae.default)(y.m).add(f, "days").format("YYYY-MM-DD");
                                     y.m = k,
-                                        y.v = it(k)[2],
+                                        y.v = generateCellValue(k)[2],
                                         s.push(y)
                                 }
                             } else
@@ -1530,7 +1530,7 @@ import { L, ht, xe } from "./099-ht.js";
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "days").format("YYYY-MM-DD"),
-                            s.v = it(u)[2],
+                            s.v = generateCellValue(u)[2],
                             s.m = mt(s.ct.fa, s.v),
                             l.push(s)
                     }
@@ -1544,7 +1544,7 @@ import { L, ht, xe } from "./099-ht.js";
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "months").format("YYYY-MM-DD"),
-                            s.v = it(u)[2],
+                            s.v = generateCellValue(u)[2],
                             s.m = mt(s.ct.fa, s.v),
                             l.push(s)
                     }
@@ -1558,7 +1558,7 @@ import { L, ht, xe } from "./099-ht.js";
                             , u = mt("yyyy-MM-dd", s.v);
                         u = (0,
                             Ae.default)(u).add(t * a, "years").format("YYYY-MM-DD"),
-                            s.v = it(u)[2],
+                            s.v = generateCellValue(u)[2],
                             s.m = mt(s.ct.fa, s.v),
                             l.push(s)
                     }
@@ -1732,8 +1732,8 @@ import { L, ht, xe } from "./099-ht.js";
                         [n, t, l, a, o]
                 }
             },
-            ll = np
+            dropCell = np
     }
     );
 
-export { Zs, ll };
+export { Zs, dropCell };

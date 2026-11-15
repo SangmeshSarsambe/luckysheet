@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Oe, Yt } from "./030-Yt.js";
 
-    var up, ff, mf = Ie(() => {
+    var up, ff, mf = lazyInit(() => {
         Yt();
         up = {
             transpose: function (e, n = !0) {

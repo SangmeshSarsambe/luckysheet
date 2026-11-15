@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var Qf = kl((I_, Jf) => {
+    var Qf = lazyCommonJs((I_, Jf) => {
         "use strict";
         var zp = /["'&<>]/;
         Jf.exports = Op;

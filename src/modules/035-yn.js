@@ -1,6 +1,6 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 
-    var yn = kl((js, Us) => {
+    var yn = lazyCommonJs((js, Us) => {
         (function (e, n) {
             typeof js == "object" && typeof Us != "undefined" ? Us.exports = n() : typeof define == "function" && define.amd ? define(n) : e.dayjs = n()
         }

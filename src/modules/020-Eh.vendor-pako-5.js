@@ -1,9 +1,9 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 import { hn } from "./016-gs.vendor-pako-1.js";
 import { Qi } from "./018-Qi.vendor-pako-3.js";
 import { Ch, _s, xs } from "./019-_s.vendor-pako-4.js";
 
-    var Mh = kl(yi => {
+    var Mh = lazyCommonJs(yi => {
         "use strict";
         var pi = Ch()
             , gi = hn()
@@ -113,7 +113,7 @@ import { Ch, _s, xs } from "./019-_s.vendor-pako-4.js";
         yi.gzip = l2
     }
     );
-    var Eh = kl((Wv, Fh) => {
+    var Eh = lazyCommonJs((Wv, Fh) => {
         "use strict";
         var oo = 30
             , r2 = 12;

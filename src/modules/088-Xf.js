@@ -1,13 +1,13 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { yn } from "./035-yn.js";
 import { Al, Ws, mt } from "./038-Al.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Bo, Lc } from "./087-Lc.js";
 import { Ka, pa, zc } from "./092-pa.js";
 import { be, nl } from "./098-nl.menu-button.js";
 
-    var Ho, Pp, Lp, Yf, Xf = Ie(() => {
+    var Ho, Pp, Lp, Yf, Xf = lazyInit(() => {
         nl();
         Ht();
         Ze();
@@ -32,11 +32,11 @@ import { be, nl } from "./098-nl.menu-button.js";
             ,
             Lp = {
                 cellFocus: function (e, n, t) {
-                    let l = h.visibledatarow[e]
-                        , a = e == 0 ? 0 : h.visibledatarow[e - 1]
-                        , o = h.visibledatacolumn[n]
-                        , s = n == 0 ? 0 : h.visibledatacolumn[n - 1]
-                        , u = be.mergeborer(h.flowdata, e, n)
+                    let l = store.visibledatarow[e]
+                        , a = e == 0 ? 0 : store.visibledatarow[e - 1]
+                        , o = store.visibledatacolumn[n]
+                        , s = n == 0 ? 0 : store.visibledatacolumn[n - 1]
+                        , u = be.mergeborer(store.flowdata, e, n)
                         , d = t.ct.fa || "YYYY-MM-DD"
                         , f = mt("yyyy-MM-dd hh:mm:ss", t.v)
                         , m = Pp(d)
@@ -86,7 +86,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                                     isRefresh: !1
                                 }),
                                 zc(e, n, "ct", t.ct),
-                                g || p.updatecell(h.luckysheetCellUpdate[0], h.luckysheetCellUpdate[1])
+                                g || formula.updatecell(store.luckysheetCellUpdate[0], store.luckysheetCellUpdate[1])
                         }
                     });
                     $("#luckysheet-input-box").click()

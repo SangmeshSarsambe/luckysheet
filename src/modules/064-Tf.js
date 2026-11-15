@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function Cf(e, n, t) {
         return new Promise((l, a) => {
@@ -11,7 +11,7 @@ import { Ie } from "./000-runtime-header.js";
         }
         )
     }
-    var Tf = Ie(() => { }
+    var Tf = lazyInit(() => { }
     );
 
 export { Cf, Tf };

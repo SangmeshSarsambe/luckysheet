@@ -1,23 +1,23 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, we } from "./026-Kt.flowdata-control.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, editor } from "./026-Kt.flowdata-control.js";
 import { mo, xi } from "./027-mo.js";
 import { Da, pn, xl } from "./029-pn.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { En, L, ht } from "./099-ht.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { En, typeOf, ht } from "./099-ht.js";
 
-    function Nt(e, n) {
-        if (e == null && (e = h.luckysheet_select_save[0]),
+    function getDataBySelection(e, n) {
+        if (e == null && (e = store.luckysheet_select_save[0]),
             e.row == null || e.row.length == 0)
             return [];
         let t, l;
-        n != null && n != h.currentSheetIndex ? (t = h.luckysheetfile[K(n)].data,
-            l = h.luckysheetfile[K(n)].config) : (t = we.deepCopyFlowData(h.flowdata),
-                l = h.config);
+        n != null && n != store.currentSheetIndex ? (t = store.luckysheetfile[sheetPosition(n)].data,
+            l = store.luckysheetfile[sheetPosition(n)].config) : (t = editor.deepCopyFlowData(store.flowdata),
+                l = store.config);
         let a = [];
         for (let o = e.row[0]; o <= e.row[1]; o++) {
             if (t[o] == null || l.rowhidden != null && l.rowhidden[o] != null)
@@ -30,13 +30,13 @@ import { En, L, ht } from "./099-ht.js";
         return a
     }
     function Nt_v1(e, n) {
-        if (e == null && (e = h.luckysheet_select_save[0]),
+        if (e == null && (e = store.luckysheet_select_save[0]),
             e.row == null || e.row.length == 0)
             return [];
         let t, l;
-        n != null && n != h.currentSheetIndex ? (t = h.luckysheetfile[K(n)].data,
-            l = h.luckysheetfile[K(n)].config) : (t = we.deepCopyFlowData(h.flowdata),
-                l = h.config);
+        n != null && n != store.currentSheetIndex ? (t = store.luckysheetfile[sheetPosition(n)].data,
+            l = store.luckysheetfile[sheetPosition(n)].config) : (t = editor.deepCopyFlowData(store.flowdata),
+                l = store.config);
         let a = [];
         for (let o = e.row[0]; o <= e.row[1]; o++) {
             if (t[o] == null)
@@ -48,13 +48,13 @@ import { En, L, ht } from "./099-ht.js";
         }
         return a
     }
-    function la(e, n, sheetIndex) {
+    function getRangeData(e, n, sheetIndex) {
         if (n == null || n.row == null || n.row.length == 0)
             return [];
         // (custom fix) when the caller says which sheet `e` belongs to, overlay that
         // sheet's spilled values, not the ones of whatever sheet is on screen.
-        let _sp = sheetIndex != null ? K(sheetIndex) : null
-            , t = xi(h.luckysheetfile[_sp != null ? _sp : K(h.currentSheetIndex)].dynamicArray)
+        let _sp = sheetIndex != null ? sheetPosition(sheetIndex) : null
+            , t = xi(store.luckysheetfile[_sp != null ? _sp : sheetPosition(store.currentSheetIndex)].dynamicArray)
             , l = [];
         if (e == null)
             return l;
@@ -89,10 +89,10 @@ import { En, L, ht } from "./099-ht.js";
         let n = [];
         for (let t = e.row[0]; t <= e.row[1]; t++) {
             let l = [];
-            if (!(h.config.rowhidden != null && h.config.rowhidden[t] != null)) {
+            if (!(store.config.rowhidden != null && store.config.rowhidden[t] != null)) {
                 for (let a = e.column[0]; a <= e.column[1]; a++) {
                     let o = "";
-                    h.flowdata[t] != null && h.flowdata[t][a] != null && (o = h.flowdata[t][a]),
+                    store.flowdata[t] != null && store.flowdata[t][a] != null && (o = store.flowdata[t][a]),
                         l.push(o)
                 }
                 n.push(l)
@@ -102,7 +102,7 @@ import { En, L, ht } from "./099-ht.js";
     }
     function Oe(e, n, t, l) {
         l == null && (l = "v"),
-            t == null && (t = h.flowdata);
+            t == null && (t = store.flowdata);
         let a;
         if (e != null && n != null)
             a = t[e][n];
@@ -117,8 +117,8 @@ import { En, L, ht } from "./099-ht.js";
         else
             return t;
         let o = a;
-        return L(a) == "object" && (o = a[l],
-            l == "f" && o != null ? o = p.functionHTMLGenerate(o) : l == "f" ? o = a.v : a && a.ct && a.ct.t == "d" && (o = a.m)),
+        return typeOf(a) == "object" && (o = a[l],
+            l == "f" && o != null ? o = formula.functionHTMLGenerate(o) : l == "f" ? o = a.v : a && a.ct && a.ct.t == "d" && (o = a.m)),
             o == null && (o = null),
             o
     }
@@ -141,24 +141,24 @@ import { En, L, ht } from "./099-ht.js";
                 e[u] = [].concat(e[u].concat(o));
         for (let u = 0; u < n; u++)
             e.push([].concat(s));
-        return l && (ne.saveParam("all", h.currentSheetIndex, e.length, {
+        return l && (server.saveParam("all", store.currentSheetIndex, e.length, {
             k: "row"
         }),
-            ne.saveParam("all", h.currentSheetIndex, e[0].length, {
+            server.saveParam("all", store.currentSheetIndex, e[0].length, {
                 k: "column"
             })),
             e
     }
-    function zl(e, n, t, l) {
+    function getCellFormula(e, n, t, l) {
         let a;
-        return l != null ? a = l[e][n] : a = O2(e, n, t),
+        return l != null ? a = l[e][n] : a = getCellObject(e, n, t),
             a == null ? null : a.f
     }
-    function O2(e, n, t) {
+    function getCellObject(e, n, t) {
         if (e == null || n == null)
             return;
         let l;
-        if (t == null ? l = h.flowdata : l = ve.getSheetByIndex(t).data,
+        if (t == null ? l = store.flowdata : l = sheetManage.getSheetByIndex(t).data,
             !(!l || !l[e] || !l[e][n]))
             return l[e][n]
     }
@@ -186,7 +186,7 @@ import { En, L, ht } from "./099-ht.js";
     }
     function Gd(e, n, t) {
         let l = Oe(e, n, t, "ct");
-        t == null && (t = h.flowdata);
+        t == null && (t = store.flowdata);
         let a = t[e][n];
         if (Da(l)) {
             let o = l.s
@@ -206,7 +206,7 @@ import { En, L, ht } from "./099-ht.js";
         if (e == null)
             return;
         let a = ""
-            , s = Q().fontarray;
+            , s = getLocale().fontarray;
         for (let u in e) {
             let d = e[u];
             if (l && (d = Cr(e, u)),
@@ -242,8 +242,8 @@ import { En, L, ht } from "./099-ht.js";
                                 ["0", "1", "2"].indexOf(t.toString()) == -1 && (t = "1")) : n == "vt" ? (t == null ? t = "0" : (t = t[n],
                                     t == null && (t = "0")),
                                     ["0", "1", "2"].indexOf(t.toString()) == -1 && (t = "0")) : n == "ct" ? t == null ? t = null : (t = t[n],
-                                        t == null && (t = null)) : n == "fs" ? t == null ? t = String(h.defaultFontSize) : (t = t[n],
-                                            t == null && (t = String(h.defaultFontSize))) : n == "tb" || n == "tr" ? t == null ? t = "0" : (t = t[n],
+                                        t == null && (t = null)) : n == "fs" ? t == null ? t = String(store.defaultFontSize) : (t = t[n],
+                                            t == null && (t = String(store.defaultFontSize))) : n == "tb" || n == "tr" ? t == null ? t = "0" : (t = t[n],
                                                 t == null && (t = "0")) : n == "rt" && (t == null ? t = null : (t = t[n],
                                                     t == null && (t = null))),
             t
@@ -251,7 +251,7 @@ import { En, L, ht } from "./099-ht.js";
     function Nl(e) {
         return e == null || e.length == 0 ? e : e.replace(/^\s+|\s+$/gm, "")
     }
-    var Yt = Ie(() => {
+    var Yt = lazyInit(() => {
         ht();
         Et();
         Jt();
@@ -265,4 +265,4 @@ import { En, L, ht } from "./099-ht.js";
     }
     );
 
-export { Cr, Gd, Nl, Nt, Nt_v1, O2, Oe, Ud, Yt, _i, il, jd, la, qs, zl };
+export { Cr, Gd, Nl, getDataBySelection, Nt_v1, getCellObject, Oe, Ud, Yt, _i, il, jd, getRangeData, qs, getCellFormula };

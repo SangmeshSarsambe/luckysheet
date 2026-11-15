@@ -1,41 +1,41 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
-import { Yt, zl } from "./030-Yt.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
+import { Yt, getCellFormula } from "./030-Yt.js";
 import { dr, yo } from "./033-dr.js";
 import { Ti, gn } from "./034-Ti.js";
-import { At, fr } from "./039-fr.js";
+import { setCellValue, fr } from "./039-fr.js";
 import { Dl, kn } from "./044-kn.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
 import { Ve, jr } from "./050-jr.postil.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { Fi, Vl, ha, ua } from "./061-Fi.js";
 import { Cl, Ha } from "./062-Ha.hyperlink.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { Cc, Tc, Ua, _c, _t, ja, nr, qn, wc, xc } from "./074-Li.formula-runtime-helpers.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Lt, Vn, Xt, tt } from "./093-Xt.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { offsetCheck, getSpecialReference, parseData, indirectCheckReturn, preciseCalc, compareWith, getCellData, getValues, getArrayData, indirectCheck } from "./074-Li.formula-runtime-helpers.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
 
-    function gc(e, n, t, oldData = undefined) {
-        p.execFunctionExist = [];
+    function recalcChangedRanges(e, n, t, oldData = undefined) {
+        formula.execFunctionExist = [];
         for (let l = 0; l < e.length; l++)
             for (let a = e[l].row[0]; a <= e[l].row[1]; a++)
                 for (let o = e[l].column[0]; o <= e[l].column[1]; o++)
-                    p.execFunctionExist.push({
+                    formula.execFunctionExist.push({
                         r: a,
                         c: o,
                         i: n
                     });
-        p.execFunctionExist.reverse(),
-            p.execFunctionGroup(null, null, null, null, t, false, oldData),
-            p.execFunctionGlobalData = null,
-            p._compiledCacheTrim()
+        formula.execFunctionExist.reverse(),
+            formula.execFunctionGroup(null, null, null, null, t, false, oldData),
+            formula.execFunctionGlobalData = null,
+            formula._compiledCacheTrim()
     }
 
-    function Ye(
+    function refreshGrid(
         e,
         n,
         t,
@@ -48,12 +48,12 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         /* -------------------------------------------------------------
          * PARAM NORMALIZATION (matches original Ye behavior)
          * ------------------------------------------------------------- */
-        e == null && (e = h.flowdata);
-        n == null && (n = h.luckysheet_select_save || []);
+        e == null && (e = store.flowdata);
+        n == null && (n = store.luckysheet_select_save || []);
         t == null && (t = {});
 
-        const _prevFlowdata = h.flowdata; // capture pre-change flowdata for undo snapshot
-        if (Array.isArray(e)) h.flowdata = e; // sync global flowdata to the authoritative data array (only full-array calls; undo/redo pass sparse range objects)
+        const _prevFlowdata = store.flowdata; // capture pre-change flowdata for undo snapshot
+        if (Array.isArray(e)) store.flowdata = e; // sync global flowdata to the authoritative data array (only full-array calls; undo/redo pass sparse range objects)
 
         n = JSON.parse(JSON.stringify(n)); // defensive deep copy
         clearTimeout(Rr);
@@ -68,7 +68,7 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
             hyperlink
         } = t;
 
-        const sheet = h.luckysheetfile[K(h.currentSheetIndex)];
+        const sheet = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
         /* -------------------------------------------------------------
          * HELPERS (range-based clone/apply)
          * ------------------------------------------------------------- */
@@ -105,15 +105,15 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         /* -------------------------------------------------------------
          * UNDO / REDO (delta-based, original Ye compatible)
          * ------------------------------------------------------------- */
-        if (h.clearjfundo && !bulkupdate && n.length) {
-            h.jfundo.length = 0;
+        if (store.clearjfundo && !bulkupdate && n.length) {
+            store.jfundo.length = 0;
             let undoRangeData = extractRangeData(prevData ? prevData: _prevFlowdata, n);
             if (
                 undoRangeData &&
-                h.jfredo.length > 0 &&
+                store.jfredo.length > 0 &&
                 n.length === 1
             ) {
-                const last = h.jfredo[h.jfredo.length - 1];
+                const last = store.jfredo[store.jfredo.length - 1];
                 const r = n[0];
                 const row = r.row[0];
                 const col = r.column[0];
@@ -127,15 +127,15 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 }
             }
             const redoRangeData = extractRangeData(e, n);
-            h.jfredo.push({
+            store.jfredo.push({
                 type: "datachange",
-                sheetIndex: h.currentSheetIndex,
+                sheetIndex: store.currentSheetIndex,
                 range: n,
                 dataRange: n,
                 data: undoRangeData,
                 curdata: redoRangeData,
                 ...(cfg ? {
-                    config: JSON.parse(JSON.stringify(h.config)),
+                    config: JSON.parse(JSON.stringify(store.config)),
                     curConfig: JSON.parse(JSON.stringify(cfg))
                 } : {}),
 
@@ -162,12 +162,12 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 } : {})
             });
             const UNDO_LIMIT = 1200;
-            if (h.jfredo.length > UNDO_LIMIT) {
-                const removed = h.jfredo.shift();
+            if (store.jfredo.length > UNDO_LIMIT) {
+                const removed = store.jfredo.shift();
                 for (const k in removed) removed[k] = null;
             }
-            if (h.jfundo.length > UNDO_LIMIT) {
-                const removedUndo = h.jfundo.shift();
+            if (store.jfundo.length > UNDO_LIMIT) {
+                const removedUndo = store.jfundo.shift();
                 for (const ku in removedUndo) removedUndo[ku] = null;
             }
         }
@@ -175,52 +175,52 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         /* -------------------------------------------------------------
          * APPLY DATA (partial update, Ye-compatible)
          * ------------------------------------------------------------- */
-        const prevAllowUpdate = ne.allowUpdate;
-        ne.allowUpdate = false;
+        const prevAllowUpdate = server.allowUpdate;
+        server.allowUpdate = false;
 
-        if (Array.isArray(h.flowdata)) h.flowdata = h.flowdata.slice(); // preserve outer reference (full-array calls only)
-        sheet.data = h.flowdata;
+        if (Array.isArray(store.flowdata)) store.flowdata = store.flowdata.slice(); // preserve outer reference (full-array calls only)
+        sheet.data = store.flowdata;
 
         applyRangeData(
-            h.flowdata,
+            store.flowdata,
             extractRangeData(e, n),
             n
         );
-        we.webWorkerFlowDataCache(h.flowdata);
+        editor.webWorkerFlowDataCache(store.flowdata);
 
         /* -------------------------------------------------------------
          * APPLY META STATE (same semantics as Ye)
          * ------------------------------------------------------------- */
         if (cfg != null) {
-            h.config = cfg;
+            store.config = cfg;
             sheet.config = cfg;
-            ne.saveParam("all", h.currentSheetIndex, cfg, { k: "config" });
-            RowlChange && Ct(h.flowdata.length, h.flowdata[0].length);
+            server.saveParam("all", store.currentSheetIndex, cfg, { k: "config" });
+            RowlChange && Ct(store.flowdata.length, store.flowdata[0].length);
         }
 
         if (calc != null) {
             sheet.calcChain = calc;
-            ne.saveParam("all", h.currentSheetIndex, calc, { k: "calcChain" });
+            server.saveParam("all", store.currentSheetIndex, calc, { k: "calcChain" });
         }
 
         if (cdformat != null) {
             sheet.luckysheet_conditionformat_save = cdformat;
-            ne.saveParam("all", h.currentSheetIndex, cdformat, {
+            server.saveParam("all", store.currentSheetIndex, cdformat, {
                 k: "luckysheet_conditionformat_save"
             });
         }
 
         if (dataVerification != null) {
-            Xe.dataVerification = dataVerification;
+            dataVerificationCtrl.dataVerification = dataVerification;
             sheet.dataVerification = dataVerification;
-            ne.saveParam("all", h.currentSheetIndex, dataVerification, {
+            server.saveParam("all", store.currentSheetIndex, dataVerification, {
                 k: "dataVerification"
             });
         }
 
         if (dynamicArray != null) {
             sheet.dynamicArray = dynamicArray;
-            ne.saveParam("all", h.currentSheetIndex, dynamicArray, {
+            server.saveParam("all", store.currentSheetIndex, dynamicArray, {
                 k: "dynamicArray"
             });
         }
@@ -228,7 +228,7 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         if (hyperlink != null) {
             sheet.hyperlink = hyperlink;
             Cl.hyperlink = hyperlink;
-            ne.saveParam("all", h.currentSheetIndex, hyperlink, {
+            server.saveParam("all", store.currentSheetIndex, hyperlink, {
                 k: "hyperlink"
             });
         }
@@ -239,79 +239,79 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         n.forEach(r => {
             for (let i = r.row[0]; i <= r.row[1]; i++) {
                 for (let j = r.column[0]; j <= r.column[1]; j++) {
-                    const cell = h.flowdata[i]?.[j];
+                    const cell = store.flowdata[i]?.[j];
                     if (cell?.spl != null) {
                         window.luckysheetCurrentRow = i;
                         window.luckysheetCurrentColumn = j;
                         window.luckysheetCurrentFunction = cell.f;
-                        const fn = $.trim(p.functionParserExe(cell.f));
+                        const fn = $.trim(formula.functionParserExe(cell.f));
                         cell.spl = new Function("return " + fn)();
                     }
                 }
             }
 
-            ne.allowUpdate &&
-                ne.historyParam(h.flowdata, h.currentSheetIndex, r);
+            server.allowUpdate &&
+                server.historyParam(store.flowdata, store.currentSheetIndex, r);
 
-            typeof h.chartparam.jfrefreshchartall === "function" && h.chartparam.jfrefreshchartall(
-                h.flowdata,
+            typeof store.chartparam.jfrefreshchartall === "function" && store.chartparam.jfrefreshchartall(
+                store.flowdata,
                 r.row[0], r.row[1],
                 r.column[0], r.column[1]
             );
         });
 
-        l && gc(n, h.currentSheetIndex, h.flowdata, oldData);
-        a && (Rr = setTimeout(() => He(), 1));
+        l && recalcChangedRanges(n, store.currentSheetIndex, store.flowdata, oldData);
+        a && (Rr = setTimeout(() => redrawGrid(), 1));
 
-        tt();
+        showSelectionHighlight();
         lsState.cellDataCache = null;
-        ne.allowUpdate = prevAllowUpdate;
+        server.allowUpdate = prevAllowUpdate;
         window.markConditionalFormatDirty();
     }
 
 
-    function Yl(e, n, t, l, a, o, s, u, d = !0) {
+    function refreshGridAll(e, n, t, l, a, o, s, u, d = !0) {
         let f = {}
             , m = !1;
-        p._rangeTextCacheClear && p._rangeTextCacheClear();
-        p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-resize-shift");
+        formula._rangeTextCacheClear && formula._rangeTextCacheClear();
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("rowcol-resize-shift");
         lsState.dependentSheets = null;
         if (clearTimeout(Rr),
             o == "cellRowChange") {
             f.type = "cellRowChange",
-                f.config = lsDeepCopyObject(h.config),
+                f.config = lsDeepCopyObject(store.config),
                 f.curconfig = lsDeepCopyObject(l),
-                f.range = lsDeepCopyArray(h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(store.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s;
             let g = l.rowlen;
             g == null && (g = {}),
-                ne.saveParam("cg", h.currentSheetIndex, g, {
+                server.saveParam("cg", store.currentSheetIndex, g, {
                     k: "rowlen"
                 })
         } else if (o == "resizeC") {
             f.type = "resize",
-                f.config = lsDeepCopyObject(h.config),
+                f.config = lsDeepCopyObject(store.config),
                 f.curconfig = lsDeepCopyObject(l),
-                f.range = lsDeepCopyArray(h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(store.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s;
             let g = l.columnlen;
             g == null && (g = {}),
-                ne.saveParam("cg", h.currentSheetIndex, g, {
+                server.saveParam("cg", store.currentSheetIndex, g, {
                     k: "columnlen"
                 })
         } else if (o.indexOf("extend") > -1)
             f.type = "extend",
-                f.config = lsDeepCopyObject(h.config),
+                f.config = lsDeepCopyObject(store.config),
                 f.curconfig = lsDeepCopyObject(l),
-                f.range = lsDeepCopyArray(h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(store.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
-                ne.saveParam("arc", h.currentSheetIndex, {
+                server.saveParam("arc", store.currentSheetIndex, {
                     index: s.index,
                     len: s.len,
                     direction: s.direction,
@@ -321,13 +321,13 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 });
         else if (o.indexOf("dele") > -1)
             f.type = "dele",
-                f.config = lsDeepCopyObject(h.config),
+                f.config = lsDeepCopyObject(store.config),
                 f.curconfig = lsDeepCopyObject(l),
-                f.range = lsDeepCopyArray(h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(store.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
-                ne.saveParam("drc", h.currentSheetIndex, {
+                server.saveParam("drc", store.currentSheetIndex, {
                     index: s.index,
                     len: s.len,
                     mc: l.merge,
@@ -337,70 +337,70 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 });
         else {
             f.type = "datachangeAll",
-                f.range = lsDeepCopyArray(h.luckysheet_select_save),
+                f.range = lsDeepCopyArray(store.luckysheet_select_save),
                 f.currange = a,
                 f.ctrlType = o,
                 f.ctrlValue = s,
                 m = !0;
             for (let g = 0; g < a.length; g++)
-                ne.historyParam(t, h.currentSheetIndex, a[g])
+                server.historyParam(t, store.currentSheetIndex, a[g])
         }
-        h.clearjfundo && (h.jfundo.length = 0,
-            f.data = h.flowdata,
+        store.clearjfundo && (store.jfundo.length = 0,
+            f.data = store.flowdata,
             f.curdata = t,
-            f.sheetIndex = h.currentSheetIndex,
-            f.cdformat = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
+            f.sheetIndex = store.currentSheetIndex,
+            f.cdformat = lsDeepCopyArray(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save),
             f.curCdformat = u,
-            h.jfredo.push(f)),
-            h.flowdata = t,
-            we.webWorkerFlowDataCache(t),
-            h.luckysheetfile[K(h.currentSheetIndex)].data = h.flowdata,
-            l != null && (h.config = l,
-                h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
-                ne.saveParam("all", h.currentSheetIndex, l, {
+            store.jfredo.push(f)),
+            store.flowdata = t,
+            editor.webWorkerFlowDataCache(t),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].data = store.flowdata,
+            l != null && (store.config = l,
+                store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+                server.saveParam("all", store.currentSheetIndex, l, {
                     k: "config"
                 })),
-            u != null && (h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = u,
-                ne.saveParam("all", h.currentSheetIndex, u, {
+            u != null && (store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save = u,
+                server.saveParam("all", store.currentSheetIndex, u, {
                     k: "luckysheet_conditionformat_save"
                 })),
-            h.luckysheet_select_save = lsDeepCopyArray(a),
-            h.luckysheet_select_save.length > 0 && tt(),
-            m && gc(a, h.currentSheetIndex, t),
+            store.luckysheet_select_save = lsDeepCopyArray(a),
+            store.luckysheet_select_save.length > 0 && showSelectionHighlight(),
+            m && recalcChangedRanges(a, store.currentSheetIndex, t),
             Ct(n, e),
             d && (Rr = setTimeout(function () {
-                He()
+                redrawGrid()
             }, 1)),
-            ve.storeSheetParamALL(),
+            sheetManage.storeSheetParamALL(),
             lsState.cellDataCache = null
     }
-    function Aa(e, n, t) {
+    function refreshRange(e, n, t) {
         clearTimeout(Rr),
-            h.clearjfundo && (h.jfundo.length = 0,
-                h.jfredo.push({
+            store.clearjfundo && (store.jfundo.length = 0,
+                store.jfredo.push({
                     type: "rangechange",
-                    data: h.flowdata,
+                    data: store.flowdata,
                     curdata: e,
                     range: n,
-                    sheetIndex: h.currentSheetIndex,
-                    cdformat: lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save),
+                    sheetIndex: store.currentSheetIndex,
+                    cdformat: lsDeepCopyArray(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save),
                     curCdformat: t
                 })),
-            h.flowdata = e,
-            we.webWorkerFlowDataCache(h.flowdata),
-            h.luckysheetfile[K(h.currentSheetIndex)].data = h.flowdata,
-            t != null && (h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_conditionformat_save = t),
-            gc(n, h.currentSheetIndex, e),
+            store.flowdata = e,
+            editor.webWorkerFlowDataCache(store.flowdata),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].data = store.flowdata,
+            t != null && (store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_conditionformat_save = t),
+            recalcChangedRanges(n, store.currentSheetIndex, e),
             Rr = setTimeout(function () {
-                He()
+                redrawGrid()
             }, 1);
         for (let l = 0; l < n.length; l++)
-            ne.historyParam(h.flowdata, h.currentSheetIndex, n[l])
+            server.historyParam(store.flowdata, store.currentSheetIndex, n[l])
     }
-    function Bn(e, n, t, l, a, o, s, u, d, f, m) {
-        p._rangeTextCacheClear && p._rangeTextCacheClear();
-        let g = h.luckysheetfile[K(h.currentSheetIndex)];
-        p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("rowcol-insert-delete");
+    function refreshAfterRowColChange(e, n, t, l, a, o, s, u, d, f, m) {
+        formula._rangeTextCacheClear && formula._rangeTextCacheClear();
+        let g = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("rowcol-insert-delete");
         lsState.dependentSheets = null;
         Vn();
         let y = [];
@@ -419,13 +419,13 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                         })
         }
         let v = [];
-        h.clearjfundo && (h.jfundo.length = 0,
-            h.jfredo.push({
+        store.clearjfundo && (store.jfundo.length = 0,
+            store.jfredo.push({
                 type: t,
-                sheetIndex: h.currentSheetIndex,
-                data: h.flowdata,
+                sheetIndex: store.currentSheetIndex,
+                data: store.flowdata,
                 curData: e,
-                config: lsDeepCopyObject(h.config),
+                config: lsDeepCopyObject(store.config),
                 curConfig: n,
                 ctrlValue: l,
                 mcData: y,
@@ -442,8 +442,8 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 af: lsDeepCopyArray(g.luckysheet_alternateformat_save),
                 curAf: u,
                 freezen: {
-                    freezenhorizontaldata: W.freezenhorizontaldata,
-                    freezenverticaldata: W.freezenverticaldata
+                    freezenhorizontaldata: freeze.freezenhorizontaldata,
+                    freezenverticaldata: freeze.freezenverticaldata
                 },
                 curFreezen: d,
                 dataVerification: lsDeepCopyObject(g.dataVerification),
@@ -487,7 +487,7 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                     }
                 }
             }
-            ne.saveParam("arc", h.currentSheetIndex, {
+            server.saveParam("arc", store.currentSheetIndex, {
                 index: k,
                 len: b,
                 direction: x,
@@ -496,51 +496,51 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 rc: w
             })
         } else
-            t == "delRC" && ne.saveParam("drc", h.currentSheetIndex, {
+            t == "delRC" && server.saveParam("drc", store.currentSheetIndex, {
                 index: k,
                 len: b
             }, {
                 rc: w
             });
-        h.flowdata = e,
-            we.webWorkerFlowDataCache(h.flowdata),
+        store.flowdata = e,
+            editor.webWorkerFlowDataCache(store.flowdata),
             g.data = e,
-            h.config = n,
-            g.config = h.config,
-            ne.saveParam("all", h.currentSheetIndex, n, {
+            store.config = n,
+            g.config = store.config,
+            server.saveParam("all", store.currentSheetIndex, n, {
                 k: "config"
             });
         for (let x = 0; x < y.length; x++) {
             let C = y[x].r
                 , S = y[x].c;
-            ne.saveParam("v", h.currentSheetIndex, h.flowdata[C][S], {
+            server.saveParam("v", store.currentSheetIndex, store.flowdata[C][S], {
                 r: C,
                 c: S
             })
         }
         if (!window.luckysheet_compareWith) {
-            window.luckysheet_compareWith = ja;
-            window.luckysheet_getarraydata = wc;
-            window.luckysheet_getcelldata = nr;
-            window.luckysheet_parseData = Ua;
-            window.luckysheet_getValue = qn;
-            window.luckysheet_indirect_check = xc;
-            window.luckysheet_indirect_check_return = _c;
-            window.luckysheet_offset_check = Cc;
-            window.luckysheet_calcADPMM = _t;
-            window.luckysheet_getSpecialReference = Tc;
+            window.luckysheet_compareWith = compareWith;
+            window.luckysheet_getarraydata = getArrayData;
+            window.luckysheet_getcelldata = getCellData;
+            window.luckysheet_parseData = parseData;
+            window.luckysheet_getValue = getValues;
+            window.luckysheet_indirect_check = indirectCheck;
+            window.luckysheet_indirect_check_return = indirectCheckReturn;
+            window.luckysheet_offset_check = offsetCheck;
+            window.luckysheet_calcADPMM = preciseCalc;
+            window.luckysheet_getSpecialReference = getSpecialReference;
         }
         if (a.length > 0) {
             // (custom) same per-pass range cache as a normal recalculation: ranges are read
             // once for the whole loop and kept in sync as each result is written to the grid.
-            p._passRangeCacheBegin();
+            formula._passRangeCacheBegin();
             try {
                 for (let x = 0; x < a.length; x++) {
                     let C = a[x]
                         , S = C.r
                         , _ = C.c
                         , T = C.index
-                        , A = zl(S, _, T, e);
+                        , A = getCellFormula(S, _, T, e);
                     // (custom fix) stale calcChain entries (no formula at that cell) used to
                     // crash undo here: execfunction(undefined)
                     if (typeof A != "string" || e[S] == null || e[S][_] == null)
@@ -548,27 +548,27 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                     lsState.cellDataCache = null;
                     lsState.vlookupCache = {};
                     lsState.xlookupCache = {};
-                    let R = p.execfunction(A, S, _, T, null, !0);
+                    let R = formula.execfunction(A, S, _, T, null, !0);
                     C.func = R;
                     if (e[S][_].f == A) {
                         let _ov = e[S][_].v;
-                        At(S, _, e, R[1]);
+                        setCellValue(S, _, e, R[1]);
                         let _nc = e[S][_];
-                        p._passRangeCachePatch(S, _, T, _nc, _nc == null || _nc.v !== _ov)
+                        formula._passRangeCachePatch(S, _, T, _nc, _nc == null || _nc.v !== _ov)
                     }
                 }
             } finally {
-                p._passRangeCacheEnd()
+                formula._passRangeCacheEnd()
             }
         }
         g.calcChain = a,
-            ne.saveParam("all", h.currentSheetIndex, a, {
+            server.saveParam("all", store.currentSheetIndex, a, {
                 k: "calcChain"
             });
         for (let x = 0; x < v.length; x++) {
             let C = v[x].r
                 , S = v[x].c;
-            ne.saveParam("v", h.currentSheetIndex, h.flowdata[C][S], {
+            server.saveParam("v", store.currentSheetIndex, store.flowdata[C][S], {
                 r: C,
                 c: S
             })
@@ -577,38 +577,38 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
             g.filter = o.filter) : (g.filter_select = null,
                 g.filter = null),
             Dl(g.filter_select, g.filter),
-            ne.saveParam("all", h.currentSheetIndex, g.filter_select, {
+            server.saveParam("all", store.currentSheetIndex, g.filter_select, {
                 k: "filter_select"
             }),
-            ne.saveParam("all", h.currentSheetIndex, g.filter, {
+            server.saveParam("all", store.currentSheetIndex, g.filter, {
                 k: "filter"
             }),
             g.luckysheet_conditionformat_save = s,
-            ne.saveParam("all", h.currentSheetIndex, g.luckysheet_conditionformat_save, {
+            server.saveParam("all", store.currentSheetIndex, g.luckysheet_conditionformat_save, {
                 k: "luckysheet_conditionformat_save"
             }),
             g.luckysheet_alternateformat_save = u,
-            ne.saveParam("all", h.currentSheetIndex, g.luckysheet_alternateformat_save, {
+            server.saveParam("all", store.currentSheetIndex, g.luckysheet_alternateformat_save, {
                 k: "luckysheet_alternateformat_save"
             }),
-            d != null ? (W.freezenhorizontaldata = d.freezenhorizontaldata,
-                W.freezenverticaldata = d.freezenverticaldata) : (W.freezenhorizontaldata = null,
-                    W.freezenverticaldata = null),
-            Xe.dataVerification = f,
+            d != null ? (freeze.freezenhorizontaldata = d.freezenhorizontaldata,
+                freeze.freezenverticaldata = d.freezenverticaldata) : (freeze.freezenhorizontaldata = null,
+                    freeze.freezenverticaldata = null),
+            dataVerificationCtrl.dataVerification = f,
             g.dataVerification = f,
-            ne.saveParam("all", h.currentSheetIndex, g.dataVerification, {
+            server.saveParam("all", store.currentSheetIndex, g.dataVerification, {
                 k: "dataVerification"
             }),
             Cl.hyperlink = m,
             g.hyperlink = m,
-            ne.saveParam("all", h.currentSheetIndex, g.hyperlink, {
+            server.saveParam("all", store.currentSheetIndex, g.hyperlink, {
                 k: "hyperlink"
             }),
-            Ct(h.flowdata.length, h.flowdata[0].length)
+            Ct(store.flowdata.length, store.flowdata[0].length)
     }
     function $i(e, n, t, l, a, o, s, u) {
-        let d = h.luckysheetfile[K(h.currentSheetIndex)];
-        p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("delete-cell");
+        let d = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("delete-cell");
         lsState.dependentSheets = null;
         window.markConditionalFormatDirty && window.markConditionalFormatDirty();
         clearTimeout(Rr),
@@ -649,14 +649,14 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                         }
             }
         let m = [];
-        if (h.clearjfundo && (h.jfundo.length = 0,
-            h.jfredo.push({
+        if (store.clearjfundo && (store.jfundo.length = 0,
+            store.jfredo.push({
                 type: "deleteCell",
-                sheetIndex: h.currentSheetIndex,
+                sheetIndex: store.currentSheetIndex,
                 ctrl: t,
-                data: h.flowdata,
+                data: store.flowdata,
                 curData: e,
-                config: lsDeepCopyObject(h.config),
+                config: lsDeepCopyObject(store.config),
                 curConfig: n,
                 mcData: f,
                 calc: lsDeepCopyArray(d.calcChain),
@@ -676,10 +676,10 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 range: d.luckysheet_select_save,
                 dataRange: [...d.luckysheet_select_save]
             })),
-            h.flowdata = e,
-            we.webWorkerFlowDataCache(h.flowdata),
+            store.flowdata = e,
+            editor.webWorkerFlowDataCache(store.flowdata),
             d.data = e,
-            ne.allowUpdate) {
+            server.allowUpdate) {
             let g = t.type, y = t.str, v = t.edr, k = t.stc, b = t.edc, w;
             g == "moveUp" ? w = {
                 row: [y, e.length - 1],
@@ -688,17 +688,17 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                 row: [y, v],
                 column: [k, e[0].length - 1]
             }),
-                ne.historyParam(h.flowdata, h.currentSheetIndex, w)
+                server.historyParam(store.flowdata, store.currentSheetIndex, w)
         }
-        h.config = n,
-            d.config = h.config,
-            ne.saveParam("all", h.currentSheetIndex, n, {
+        store.config = n,
+            d.config = store.config,
+            server.saveParam("all", store.currentSheetIndex, n, {
                 k: "config"
             });
         for (let g = 0; g < f.length; g++) {
             let y = f[g].r
                 , v = f[g].c;
-            ne.saveParam("v", h.currentSheetIndex, h.flowdata[y][v], {
+            server.saveParam("v", store.currentSheetIndex, store.flowdata[y][v], {
                 r: y,
                 c: v
             })
@@ -709,22 +709,22 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
                     , v = y.r
                     , k = y.c
                     , b = y.index
-                    , w = zl(v, k, b, e);
+                    , w = getCellFormula(v, k, b, e);
                 // (custom fix) skip calcChain entries that have no formula behind them
                 if (typeof w != "string" || e[v] == null || e[v][k] == null)
                     continue;
-                let x = p.execfunction(w, v, k, b, null, !0);
+                let x = formula.execfunction(w, v, k, b, null, !0);
                 y.func = x,
-                    e[v][k].f == w && At(v, k, e, x[1])
+                    e[v][k].f == w && setCellValue(v, k, e, x[1])
             }
         d.calcChain = l,
-            ne.saveParam("all", h.currentSheetIndex, l, {
+            server.saveParam("all", store.currentSheetIndex, l, {
                 k: "calcChain"
             });
         for (let g = 0; g < m.length; g++) {
             let y = m[g].r
                 , v = m[g].c;
-            ne.saveParam("v", h.currentSheetIndex, h.flowdata[y][v], {
+            server.saveParam("v", store.currentSheetIndex, store.flowdata[y][v], {
                 r: y,
                 c: v
             })
@@ -733,38 +733,38 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
             d.filter = a.filter) : (d.filter_select = null,
                 d.filter = null),
             Dl(d.filter_select, d.filter),
-            ne.saveParam("all", h.currentSheetIndex, d.filter_select, {
+            server.saveParam("all", store.currentSheetIndex, d.filter_select, {
                 k: "filter_select"
             }),
-            ne.saveParam("all", h.currentSheetIndex, d.filter, {
+            server.saveParam("all", store.currentSheetIndex, d.filter, {
                 k: "filter"
             }),
             d.luckysheet_conditionformat_save = o,
-            ne.saveParam("all", h.currentSheetIndex, d.luckysheet_conditionformat_save, {
+            server.saveParam("all", store.currentSheetIndex, d.luckysheet_conditionformat_save, {
                 k: "luckysheet_conditionformat_save"
             }),
-            Xe.dataVerification = s,
+            dataVerificationCtrl.dataVerification = s,
             d.dataVerification = s,
-            ne.saveParam("all", h.currentSheetIndex, d.dataVerification, {
+            server.saveParam("all", store.currentSheetIndex, d.dataVerification, {
                 k: "dataVerification"
             }),
             Cl.hyperlink = u,
             d.hyperlink = u,
-            ne.saveParam("all", h.currentSheetIndex, d.hyperlink, {
+            server.saveParam("all", store.currentSheetIndex, d.hyperlink, {
                 k: "hyperlink"
             }),
             Rr = setTimeout(function () {
-                He()
+                redrawGrid()
             }, 1)
     }
     function Va(e, n, t) {
         let l = {};
-        p.execFunctionExist = [],
+        formula.execFunctionExist = [],
             clearTimeout(Rr);
         for (let u = e.range.row[0]; u <= e.range.row[1]; u++)
             for (let d = e.range.column[0]; d <= e.range.column[1]; d++)
                 u + "_" + d + "_" + e.sheetIndex in l || (l[u + "_" + d + "_" + e.sheetIndex] = 0,
-                    p.execFunctionExist.push({
+                    formula.execFunctionExist.push({
                         r: u,
                         c: d,
                         i: e.sheetIndex
@@ -772,232 +772,232 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
         for (let u = n.range.row[0]; u <= n.range.row[1]; u++)
             for (let d = n.range.column[0]; d <= n.range.column[1]; d++)
                 u + "_" + d + "_" + n.sheetIndex in l || (l[u + "_" + d + "_" + n.sheetIndex] = 0,
-                    p.execFunctionExist.push({
+                    formula.execFunctionExist.push({
                         r: u,
                         c: d,
                         i: n.sheetIndex
                     }));
-        h.clearjfundo && (h.jfundo.length = 0,
-            h.jfredo.push({
+        store.clearjfundo && (store.jfundo.length = 0,
+            store.jfredo.push({
                 type: "pasteCut",
                 source: e,
                 target: n,
                 RowlChange: t
             }));
         let a;
-        if (h.currentSheetIndex == e.sheetIndex ? (h.config = e.curConfig,
+        if (store.currentSheetIndex == e.sheetIndex ? (store.config = e.curConfig,
             a = e.curData.length,
-            h.luckysheetfile[K(n.sheetIndex)].config = n.curConfig) : h.currentSheetIndex == n.sheetIndex && (h.config = n.curConfig,
+            store.luckysheetfile[sheetPosition(n.sheetIndex)].config = n.curConfig) : store.currentSheetIndex == n.sheetIndex && (store.config = n.curConfig,
                 a = n.curData.length,
-                h.luckysheetfile[K(e.sheetIndex)].config = e.curConfig),
+                store.luckysheetfile[sheetPosition(e.sheetIndex)].config = e.curConfig),
             t) {
-            h.visibledatarow = [],
-                h.rh_height = 0;
+            store.visibledatarow = [],
+                store.rh_height = 0;
             for (let u = 0; u < a; u++) {
-                let d = h.defaultrowlen;
-                if (h.config.rowlen != null && h.config.rowlen[u] != null && (d = h.config.rowlen[u]),
-                    h.config.rowhidden != null && h.config.rowhidden[u] != null) {
-                    d = h.config.rowhidden[u],
-                        h.visibledatarow.push(h.rh_height);
+                let d = store.defaultrowlen;
+                if (store.config.rowlen != null && store.config.rowlen[u] != null && (d = store.config.rowlen[u]),
+                    store.config.rowhidden != null && store.config.rowhidden[u] != null) {
+                    d = store.config.rowhidden[u],
+                        store.visibledatarow.push(store.rh_height);
                     continue
                 } else
-                    h.rh_height += d + 1;
-                h.visibledatarow.push(h.rh_height)
+                    store.rh_height += d + 1;
+                store.visibledatarow.push(store.rh_height)
             }
-            if (h.rh_height += 80,
-                h.currentSheetIndex == e.sheetIndex) {
+            if (store.rh_height += 80,
+                store.currentSheetIndex == e.sheetIndex) {
                 let u = yo(n.curData.length, n.curConfig);
-                h.luckysheetfile[K(n.sheetIndex)].visibledatarow = u
-            } else if (h.currentSheetIndex == n.sheetIndex) {
+                store.luckysheetfile[sheetPosition(n.sheetIndex)].visibledatarow = u
+            } else if (store.currentSheetIndex == n.sheetIndex) {
                 let u = yo(e.curData.length, e.curConfig);
-                h.luckysheetfile[K(e.sheetIndex)].visibledatarow = u
+                store.luckysheetfile[sheetPosition(e.sheetIndex)].visibledatarow = u
             }
         }
-        h.currentSheetIndex == e.sheetIndex ? (h.flowdata = e.curData,
-            h.luckysheetfile[K(n.sheetIndex)].data = n.curData) : h.currentSheetIndex == n.sheetIndex && (h.flowdata = n.curData,
-                h.luckysheetfile[K(e.sheetIndex)].data = e.curData),
-            we.webWorkerFlowDataCache(h.flowdata),
-            h.luckysheetfile[K(h.currentSheetIndex)].data = h.flowdata,
-            h.currentSheetIndex == n.sheetIndex ? h.luckysheet_select_save = [{
+        store.currentSheetIndex == e.sheetIndex ? (store.flowdata = e.curData,
+            store.luckysheetfile[sheetPosition(n.sheetIndex)].data = n.curData) : store.currentSheetIndex == n.sheetIndex && (store.flowdata = n.curData,
+                store.luckysheetfile[sheetPosition(e.sheetIndex)].data = e.curData),
+            editor.webWorkerFlowDataCache(store.flowdata),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].data = store.flowdata,
+            store.currentSheetIndex == n.sheetIndex ? store.luckysheet_select_save = [{
                 row: n.range.row,
                 column: n.range.column
-            }] : h.luckysheet_select_save = [{
+            }] : store.luckysheet_select_save = [{
                 row: e.range.row,
                 column: e.range.column
             }],
-            h.luckysheet_select_save.length > 0 && tt(),
-            h.luckysheetfile[K(e.sheetIndex)].luckysheet_conditionformat_save = e.curCdformat,
-            h.luckysheetfile[K(n.sheetIndex)].luckysheet_conditionformat_save = n.curCdformat,
-            h.currentSheetIndex == e.sheetIndex ? Xe.dataVerification = e.curDataVerification : h.currentSheetIndex == n.sheetIndex && (Xe.dataVerification = n.curDataVerification),
-            h.luckysheetfile[K(e.sheetIndex)].dataVerification = e.curDataVerification,
-            h.luckysheetfile[K(n.sheetIndex)].dataVerification = n.curDataVerification,
-            p.execFunctionExist.reverse(),
-            p.execFunctionGroup(null, null, null, null, n.curData),
-            p.execFunctionGlobalData = null;
+            store.luckysheet_select_save.length > 0 && showSelectionHighlight(),
+            store.luckysheetfile[sheetPosition(e.sheetIndex)].luckysheet_conditionformat_save = e.curCdformat,
+            store.luckysheetfile[sheetPosition(n.sheetIndex)].luckysheet_conditionformat_save = n.curCdformat,
+            store.currentSheetIndex == e.sheetIndex ? dataVerificationCtrl.dataVerification = e.curDataVerification : store.currentSheetIndex == n.sheetIndex && (dataVerificationCtrl.dataVerification = n.curDataVerification),
+            store.luckysheetfile[sheetPosition(e.sheetIndex)].dataVerification = e.curDataVerification,
+            store.luckysheetfile[sheetPosition(n.sheetIndex)].dataVerification = n.curDataVerification,
+            formula.execFunctionExist.reverse(),
+            formula.execFunctionGroup(null, null, null, null, n.curData),
+            formula.execFunctionGlobalData = null;
             lsState.compiledFormulas && lsState.compiledFormulas.clear();
-        let o = K(h.currentSheetIndex)
-            , s = h.luckysheetfile[o];
+        let o = sheetPosition(store.currentSheetIndex)
+            , s = store.luckysheetfile[o];
         s.scrollTop = $("#luckysheet-cell-main").scrollTop(),
             s.scrollLeft = $("#luckysheet-cell-main").scrollLeft(),
-            ve.showSheet(),
+            sheetManage.showSheet(),
             Rr = setTimeout(function () {
-                He()
+                redrawGrid()
             }, 1),
-            ve.storeSheetParamALL(),
-            ne.saveParam("all", e.sheetIndex, e.curConfig, {
+            sheetManage.storeSheetParamALL(),
+            server.saveParam("all", e.sheetIndex, e.curConfig, {
                 k: "config"
             }),
-            ne.saveParam("all", n.sheetIndex, n.curConfig, {
+            server.saveParam("all", n.sheetIndex, n.curConfig, {
                 k: "config"
             }),
-            ne.historyParam(e.curData, e.sheetIndex, {
+            server.historyParam(e.curData, e.sheetIndex, {
                 row: e.range.row,
                 column: e.range.column
             }),
-            ne.historyParam(n.curData, n.sheetIndex, {
+            server.historyParam(n.curData, n.sheetIndex, {
                 row: n.range.row,
                 column: n.range.column
             }),
-            ne.saveParam("all", e.sheetIndex, e.curCdformat, {
+            server.saveParam("all", e.sheetIndex, e.curCdformat, {
                 k: "luckysheet_conditionformat_save"
             }),
-            ne.saveParam("all", n.sheetIndex, n.curCdformat, {
+            server.saveParam("all", n.sheetIndex, n.curCdformat, {
                 k: "luckysheet_conditionformat_save"
             }),
-            ne.saveParam("all", e.sheetIndex, e.curDataVerification, {
+            server.saveParam("all", e.sheetIndex, e.curDataVerification, {
                 k: "dataVerification"
             }),
-            ne.saveParam("all", n.sheetIndex, n.curDataVerification, {
+            server.saveParam("all", n.sheetIndex, n.curDataVerification, {
                 k: "dataVerification"
             })
     }
     function Ct(e, n, t = !0) {
         gn(e, n),
             clearTimeout(Rr),
-            ve.storeSheetParam();
-        let l = h.luckysheetfile[K(h.currentSheetIndex)].calcChain;
+            sheetManage.storeSheetParam();
+        let l = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].calcChain;
         if (l != null && l.length > 0) {
-            h.config.rowlen == null && (h.config.rowlen = {}),
-                h.config.columnlen == null && (h.config.columnlen = {});
+            store.config.rowlen == null && (store.config.rowlen = {}),
+                store.config.columnlen == null && (store.config.columnlen = {});
             for (let a = 0; a < l.length; a++) {
                 let o = l[a].r
                     , s = l[a].c;
-                if (l[a].index == h.currentSheetIndex && h.flowdata[o][s] != null && h.flowdata[o][s].spl != null && (o in h.config.rowlen || s in h.config.columnlen)) {
+                if (l[a].index == store.currentSheetIndex && store.flowdata[o][s] != null && store.flowdata[o][s].spl != null && (o in store.config.rowlen || s in store.config.columnlen)) {
                     window.luckysheetCurrentRow = o,
                         window.luckysheetCurrentColumn = s,
-                        window.luckysheetCurrentFunction = h.flowdata[o][s].f;
-                    let d = $.trim(p.functionParserExe(h.flowdata[o][s].f))
+                        window.luckysheetCurrentFunction = store.flowdata[o][s].f;
+                    let d = $.trim(formula.functionParserExe(store.flowdata[o][s].f))
                         , f = new Function("return " + d)();
-                    h.flowdata[o][s].spl = f,
-                        ne.saveParam("v", h.currentSheetIndex, h.flowdata[o][s], {
+                    store.flowdata[o][s].spl = f,
+                        server.saveParam("v", store.currentSheetIndex, store.flowdata[o][s], {
                             r: o,
                             c: s
                         })
                 }
             }
-            h.luckysheetfile[K(h.currentSheetIndex)].data = h.flowdata
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].data = store.flowdata
         }
         if (Ve.positionSync(),
-            tt(),
+            showSelectionHighlight(),
             Vn(),
             $(".luckysheet-selection-copy").is(":visible") && Lt(),
             $("#luckysheet-dropCell-icon").is(":visible") && $("#luckysheet-dropCell-icon").remove(),
-            W.freezenhorizontaldata != null && W.freezenverticaldata != null) {
-            let a = W.freezenhorizontaldata[1] - 1
-                , o = W.freezenverticaldata[1] - 1
-                , s = W.freezenhorizontaldata[2]
-                , u = W.freezenverticaldata[2]
-                , d = h.visibledatarow[a] - 2 - s + h.columnHeaderHeight
-                , f = [h.visibledatarow[a], a + 1, s, W.cutVolumn(h.visibledatarow, a + 1), d]
-                , m = h.visibledatacolumn[o] - 2 - u + h.rowHeaderWidth
-                , g = [h.visibledatacolumn[o], o + 1, u, W.cutVolumn(h.visibledatacolumn, o + 1), m];
-            W.saveFreezen(f, d, g, m),
-                W.createFreezenHorizontal(f, d),
-                W.createFreezenVertical(g, m),
-                W.createAssistCanvas()
-        } else if (W.freezenhorizontaldata != null) {
-            let a = W.freezenhorizontaldata[1] - 1
-                , o = W.freezenhorizontaldata[2]
-                , s = h.visibledatarow[a] - 2 - o + h.columnHeaderHeight
-                , u = [h.visibledatarow[a], a + 1, o, W.cutVolumn(h.visibledatarow, a + 1), s];
-            W.saveFreezen(u, s, null, null),
-                W.createFreezenHorizontal(u, s),
-                W.createAssistCanvas()
-        } else if (W.freezenverticaldata != null) {
-            let a = W.freezenverticaldata[1] - 1
-                , o = W.freezenverticaldata[2]
-                , s = h.visibledatacolumn[a] - 2 - o + h.rowHeaderWidth
-                , u = [h.visibledatacolumn[a], a + 1, o, W.cutVolumn(h.visibledatacolumn, a + 1), s];
-            W.saveFreezen(null, null, u, s),
-                W.createFreezenVertical(u, s),
-                W.createAssistCanvas()
+            freeze.freezenhorizontaldata != null && freeze.freezenverticaldata != null) {
+            let a = freeze.freezenhorizontaldata[1] - 1
+                , o = freeze.freezenverticaldata[1] - 1
+                , s = freeze.freezenhorizontaldata[2]
+                , u = freeze.freezenverticaldata[2]
+                , d = store.visibledatarow[a] - 2 - s + store.columnHeaderHeight
+                , f = [store.visibledatarow[a], a + 1, s, freeze.cutVolumn(store.visibledatarow, a + 1), d]
+                , m = store.visibledatacolumn[o] - 2 - u + store.rowHeaderWidth
+                , g = [store.visibledatacolumn[o], o + 1, u, freeze.cutVolumn(store.visibledatacolumn, o + 1), m];
+            freeze.saveFreezen(f, d, g, m),
+                freeze.createFreezenHorizontal(f, d),
+                freeze.createFreezenVertical(g, m),
+                freeze.createAssistCanvas()
+        } else if (freeze.freezenhorizontaldata != null) {
+            let a = freeze.freezenhorizontaldata[1] - 1
+                , o = freeze.freezenhorizontaldata[2]
+                , s = store.visibledatarow[a] - 2 - o + store.columnHeaderHeight
+                , u = [store.visibledatarow[a], a + 1, o, freeze.cutVolumn(store.visibledatarow, a + 1), s];
+            freeze.saveFreezen(u, s, null, null),
+                freeze.createFreezenHorizontal(u, s),
+                freeze.createAssistCanvas()
+        } else if (freeze.freezenverticaldata != null) {
+            let a = freeze.freezenverticaldata[1] - 1
+                , o = freeze.freezenverticaldata[2]
+                , s = store.visibledatacolumn[a] - 2 - o + store.rowHeaderWidth
+                , u = [store.visibledatacolumn[a], a + 1, o, freeze.cutVolumn(store.visibledatacolumn, a + 1), s];
+            freeze.saveFreezen(null, null, u, s),
+                freeze.createFreezenVertical(u, s),
+                freeze.createAssistCanvas()
         } else
-            $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").length > 0 && $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function (a, o) {
+            $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").length > 0 && $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function (a, o) {
                 let s = $(o).data("str")
                     , u = $(o).data("cindex")
-                    , d = h.visibledatacolumn[u] - 20
-                    , f = s - 1 == -1 ? 0 : h.visibledatarow[s - 1];
+                    , d = store.visibledatacolumn[u] - 20
+                    , f = s - 1 == -1 ? 0 : store.visibledatarow[s - 1];
                 $(o).css({
                     left: d,
                     top: f
                 })
             });
-        if ($("#luckysheet-filter-selected-sheet" + h.currentSheetIndex).length > 0) {
-            let a = h.luckysheetfile[K(h.currentSheetIndex)].filter_select
+        if ($("#luckysheet-filter-selected-sheet" + store.currentSheetIndex).length > 0) {
+            let a = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select
                 , o = a.row[0]
                 , s = a.row[1]
                 , u = a.column[0]
                 , d = a.column[1]
-                , f = h.visibledatarow[s]
-                , m = o - 1 == -1 ? 0 : h.visibledatarow[o - 1]
-                , g = h.visibledatacolumn[d]
-                , y = u - 1 == -1 ? 0 : h.visibledatacolumn[u - 1];
-            $("#luckysheet-filter-selected-sheet" + h.currentSheetIndex).css({
+                , f = store.visibledatarow[s]
+                , m = o - 1 == -1 ? 0 : store.visibledatarow[o - 1]
+                , g = store.visibledatacolumn[d]
+                , y = u - 1 == -1 ? 0 : store.visibledatacolumn[u - 1];
+            $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex).css({
                 left: y,
                 width: g - y - 1,
                 top: m,
                 height: f - m - 1
             })
         }
-        ve.showSheet(),
+        sheetManage.showSheet(),
             t && (Rr = setTimeout(function () {
-                He()
+                redrawGrid()
             }, 1))
     }
-    function He(e, n) {
-        if (p.groupValuesRefresh(),
+    function redrawGrid(e, n) {
+        if (formula.groupValuesRefresh(),
             e == null && (e = $("#luckysheet-cell-main").scrollLeft()),
             n == null && (n = $("#luckysheet-cell-main").scrollTop()),
-            W.freezenverticaldata != null || W.freezenhorizontaldata != null) {
-            let t, l, a, o, s, u, d = h.luckysheetTableContentHW[0], f = h.luckysheetTableContentHW[1];
-            W.freezenverticaldata != null && W.freezenhorizontaldata != null ? (t = W.freezenhorizontaldata[0],
-                l = W.freezenhorizontaldata[1],
-                a = W.freezenhorizontaldata[2],
-                o = W.freezenverticaldata[0],
-                s = W.freezenverticaldata[1],
-                u = W.freezenverticaldata[2],
+            freeze.freezenverticaldata != null || freeze.freezenhorizontaldata != null) {
+            let t, l, a, o, s, u, d = store.luckysheetTableContentHW[0], f = store.luckysheetTableContentHW[1];
+            freeze.freezenverticaldata != null && freeze.freezenhorizontaldata != null ? (t = freeze.freezenhorizontaldata[0],
+                l = freeze.freezenhorizontaldata[1],
+                a = freeze.freezenhorizontaldata[2],
+                o = freeze.freezenverticaldata[0],
+                s = freeze.freezenverticaldata[1],
+                u = freeze.freezenverticaldata[2],
                 Vl(u, a, o, t, 1, 1, null, null, "freezen_3"),
                 Vl(e + o - u, a, d - o + u, t, 1, 1, null, null, "freezen_4"),
                 Vl(u, n + t - a, o, f - t + a, 1, 1, null, null, "freezen_7"),
-                Vl(e + o - u, n + t - a, d - o + u, f - t + a, o - u + h.rowHeaderWidth, t - a + h.columnHeaderHeight),
-                ha(u, o, h.rowHeaderWidth),
-                ha(e + o - u, d - o + u, o - u + h.rowHeaderWidth),
-                ua(a, t, h.columnHeaderHeight),
-                ua(n + t - a, f - t + a, t - a + h.columnHeaderHeight)) : W.freezenhorizontaldata != null ? (t = W.freezenhorizontaldata[0],
-                    l = W.freezenhorizontaldata[1],
-                    a = W.freezenhorizontaldata[2],
+                Vl(e + o - u, n + t - a, d - o + u, f - t + a, o - u + store.rowHeaderWidth, t - a + store.columnHeaderHeight),
+                ha(u, o, store.rowHeaderWidth),
+                ha(e + o - u, d - o + u, o - u + store.rowHeaderWidth),
+                ua(a, t, store.columnHeaderHeight),
+                ua(n + t - a, f - t + a, t - a + store.columnHeaderHeight)) : freeze.freezenhorizontaldata != null ? (t = freeze.freezenhorizontaldata[0],
+                    l = freeze.freezenhorizontaldata[1],
+                    a = freeze.freezenhorizontaldata[2],
                     Vl(e, a, d, t, 1, 1, null, null, "freezen_h"),
-                    Vl(e, n + t - a, d, f - t + a, null, t - a + h.columnHeaderHeight),
+                    Vl(e, n + t - a, d, f - t + a, null, t - a + store.columnHeaderHeight),
                     ha(e, d, null),
-                    ua(a, t, h.columnHeaderHeight),
-                    ua(n + t - a, f - t + a, t - a + h.columnHeaderHeight)) : W.freezenverticaldata != null && (o = W.freezenverticaldata[0],
-                        s = W.freezenverticaldata[1],
-                        u = W.freezenverticaldata[2],
+                    ua(a, t, store.columnHeaderHeight),
+                    ua(n + t - a, f - t + a, t - a + store.columnHeaderHeight)) : freeze.freezenverticaldata != null && (o = freeze.freezenverticaldata[0],
+                        s = freeze.freezenverticaldata[1],
+                        u = freeze.freezenverticaldata[2],
                         Vl(u, n, o, f, 1, 1, null, null, "freezen_v"),
-                        Vl(e + o - u, n, d - o + u, f, o - u + h.rowHeaderWidth, null),
+                        Vl(e + o - u, n, d - o + u, f, o - u + store.rowHeaderWidth, null),
                         ua(n, f, null),
-                        ha(u, o, h.rowHeaderWidth),
-                        ha(e + o - u, d - o + u, o - u + h.rowHeaderWidth))
+                        ha(u, o, store.rowHeaderWidth),
+                        ha(e + o - u, d - o + u, o - u + store.rowHeaderWidth))
         } else {
             if ($("#luckysheetTableContent").length == 0)
                 return;
@@ -1005,10 +1005,10 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
             Vl(e, n),
                 ha(e),
                 ua(n),
-                t.clearRect(0, 0, h.rowHeaderWidth * h.devicePixelRatio - 1, h.columnHeaderHeight * h.devicePixelRatio - 1)
+                t.clearRect(0, 0, store.rowHeaderWidth * store.devicePixelRatio - 1, store.columnHeaderHeight * store.devicePixelRatio - 1)
         }
     }
-    var Rr, Gt = Ie(() => {
+    var Rr, Gt = lazyInit(() => {
         Ti();
         Ht();
         Kt();
@@ -1030,4 +1030,4 @@ import { Lt, Vn, Xt, tt } from "./093-Xt.js";
     }
     );
 
-export { $i, Aa, Bn, Ct, Gt, He, Va, Ye, Yl };
+export { $i, refreshRange, refreshAfterRowColChange, Ct, Gt, redrawGrid, Va, refreshGrid, refreshGridAll };

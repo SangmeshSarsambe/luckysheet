@@ -1,31 +1,31 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, H, Mt, de, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, isErrorValue, Mt, de, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Ul, jt } from "./012-jt.js";
-import { Et, Ft, K, bt } from "./013-Et.store-getters.js";
-import { Sn, Wn } from "./014-Sn.store-setters.js";
-import { Kt, lsDeepCopyArray, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Et, getAllSheets, sheetPosition, rangeToAddress } from "./013-Et.store-getters.js";
+import { Sn, setAllSheets } from "./014-Sn.store-setters.js";
+import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { mn, xr } from "./028-mn.js";
 import { Hd, pn, xl } from "./029-pn.js";
-import { Oe, Ud, Yt, zl } from "./030-Yt.js";
+import { Oe, Ud, Yt, getCellFormula } from "./030-Yt.js";
 import { Rt, Xl, kt, nt, wt } from "./032-Xl.js";
 import { Tr, dr } from "./033-dr.js";
 import { Pt, er, zr } from "./036-zr.js";
-import { Al, it, vn } from "./038-Al.js";
-import { At, fr } from "./039-fr.js";
+import { Al, generateCellValue, vn } from "./038-Al.js";
+import { setCellValue, fr } from "./039-fr.js";
 import { Pa } from "./043-Pa.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
-import { Je, Pl } from "./049-Pl.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
+import { methods, Pl } from "./049-Pl.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { Co, _l, bn } from "./055-_l.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
-import { Cc, Li, Tc, Ua, _c, _t, ja, nr, qn, wc, xc } from "./074-Li.formula-runtime-helpers.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { offsetCheck, Li, getSpecialReference, parseData, indirectCheckReturn, preciseCalc, compareWith, getCellData, getValues, getArrayData, indirectCheck } from "./074-Li.formula-runtime-helpers.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { lsInstallCalcChainIndex } from "../engine/calc-chain-index.js";
 import { lsInstallCompileCache } from "../engine/compile-cache.js";
 import { lsInstallPendingResults } from "../engine/pending-results.js";
@@ -33,9 +33,9 @@ import { lsInstallPassRangeCache } from "../engine/pass-range-cache.js";
 import { lsInstallDependencyIndex } from "../engine/dependency-index.js";
 import { Hf, Xt, ir } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { L, cl, ht, lt, xe } from "./099-ht.js";
+import { typeOf, columnLettersToIndex, ht, columnIndexToLetters, xe } from "./099-ht.js";
 
-    var Mp, p, Ht = Ie(() => {
+    var Mp, formula, Ht = lazyInit(() => {
         ht();
         Et();
         Sn();
@@ -79,11 +79,11 @@ import { L, cl, ht, lt, xe } from "./099-ht.js";
                 return e
             },
             errorParamCheck: function (e, n, t) {
-                let l, a, s = Q().formulaMore;
+                let l, a, s = getLocale().formulaMore;
                 return t < e.length ? (l = e[t].type,
                     a = e[t].require) : (l = e[e.length - 1].type,
                         a = e[e.length - 1].require),
-                    a == "o" && (n == null || n == "") ? [!0, s.tipSuccessText] : l.indexOf("all") > -1 ? [!0, s.tipSuccessText] : l.indexOf("range") > -1 && (L(n) == "object" || L(n) == "array") ? [!0, s.tipSuccessText] : l.indexOf("number") > -1 && (B(n) || L(n) == "boolean") ? [!0, s.tipSuccessText] : l.indexOf("string") > -1 && L(n) == "string" ? [!0, s.tipSuccessText] : l.indexOf("date") > -1 && Pt(n) ? [!0, s.tipSuccessText] : [!1, s.tipParamErrorText]
+                    a == "o" && (n == null || n == "") ? [!0, s.tipSuccessText] : l.indexOf("all") > -1 ? [!0, s.tipSuccessText] : l.indexOf("range") > -1 && (typeOf(n) == "object" || typeOf(n) == "array") ? [!0, s.tipSuccessText] : l.indexOf("number") > -1 && (isRealNumber(n) || typeOf(n) == "boolean") ? [!0, s.tipSuccessText] : l.indexOf("string") > -1 && typeOf(n) == "string" ? [!0, s.tipSuccessText] : l.indexOf("date") > -1 && Pt(n) ? [!0, s.tipSuccessText] : [!1, s.tipParamErrorText]
             },
             normalizeExcelDate: function (value) {
                 if (value == null) return value;
@@ -223,24 +223,24 @@ parseDateToSerial: function (input) {
                 if (e.length == 0)
                     return [];
                 let n = [];
-                if (L(e) == "array")
-                    if (L(e[0]) == "array")
+                if (typeOf(e) == "array")
+                    if (typeOf(e[0]) == "array")
                         for (let t = 0; t < e.length; t++) {
                             let l = [];
                             for (let a = 0; a < e[0].length; a++) {
                                 let o = e[t][a];
-                                L(o) == "object" ? l.push(o.v) : l.push(o)
+                                typeOf(o) == "object" ? l.push(o.v) : l.push(o)
                             }
                             n.push(l)
                         }
                     else
                         for (let t = 0; t < e.length; t++) {
                             let l = e[t];
-                            L(l) == "object" ? n.push(l.v) : n.push(l)
+                            typeOf(l) == "object" ? n.push(l.v) : n.push(l)
                         }
                 else {
                     let t = e;
-                    L(t) == "object" ? n.push(t.v) : n.push(t)
+                    typeOf(t) == "object" ? n.push(t.v) : n.push(t)
                 }
                 return n
             },
@@ -248,24 +248,24 @@ parseDateToSerial: function (input) {
                 let n = this;
                 if (e == null)
                     return [];
-                if (L(e) != "object")
+                if (typeOf(e) != "object")
                     return [e];
                 let t = []
                     , l = [];
                 if (e != null && e.data != null)
                     l = e.data;
                 else
-                    return e != null && !fe(e.v) ? [e.v] : [];
-                if (L(l) == "array")
+                    return e != null && !isRealNull(e.v) ? [e.v] : [];
+                if (typeOf(l) == "array")
                     l = n.getPureValueByData(l);
                 else {
-                    if (L(l) == "object")
+                    if (typeOf(l) == "object")
                         return l = l.v,
                             [l];
                     /\{.*?\}/.test(l) && (l = l.replace(/\{/g, "[").replace(/\}/g, "]")),
                         l = new Function("return " + l)()
                 }
-                if (L(l[0]) == "array")
+                if (typeOf(l[0]) == "array")
                     for (let a = 0; a < l.length; a++)
                         t = t.concat(l[a]);
                 else
@@ -276,7 +276,7 @@ parseDateToSerial: function (input) {
                 if (e == null)
                     return null;
                 let t = this;
-                return L(e) == "array" ? n == "avg" ? luckysheet_function.AVERAGE.f.apply(luckysheet_function.AVERAGE, e) : n == "sum" ? luckysheet_function.SUM.f.apply(luckysheet_function.SUM, e) : L(e[0]) == "object" ? luckysheet.mask.getValueByFormat(e[0]) : e[0] : L(e) == "object" ? luckysheet.mask.getValueByFormat(e) : e
+                return typeOf(e) == "array" ? n == "avg" ? luckysheet_function.AVERAGE.f.apply(luckysheet_function.AVERAGE, e) : n == "sum" ? luckysheet_function.SUM.f.apply(luckysheet_function.SUM, e) : typeOf(e[0]) == "object" ? luckysheet.mask.getValueByFormat(e[0]) : e[0] : typeOf(e) == "object" ? luckysheet.mask.getValueByFormat(e) : e
             },
             sparklinesColorMap: function (e, n) {
                 let t = this
@@ -344,10 +344,10 @@ parseDateToSerial: function (input) {
             oldvalue: null,
             dontupdate: function () {
                 let e = this;
-                h.luckysheetCellUpdate.length = 0,
+                store.luckysheetCellUpdate.length = 0,
                     $("#luckysheet-functionbox-cell, #luckysheet-rich-text-editor").html(e.oldvalue),
                     e.cancelNormalSelected(),
-                    e.rangetosheet != h.currentSheetIndex && ve.changeSheetExec(e.rangetosheet)
+                    e.rangetosheet != store.currentSheetIndex && sheetManage.changeSheetExec(e.rangetosheet)
             },
             xssDeal: function (e) {
                 return typeof e != "string" ? e : e.replace(/<script>/g, "&lt;script&gt;").replace(/<\/script>/, "&lt;/script&gt;")
@@ -356,12 +356,12 @@ parseDateToSerial: function (input) {
                 return typeof e != "string" || e.substr(0, 5) === "<span" || e.startsWith("=") ? e : e.replace(/</g, "&lt;").replace(/>/g, "&gt;")
             },
             fucntionboxshow: function (e, n) {
-                if (!Co(e, n, h.currentSheetIndex)) {
+                if (!Co(e, n, store.currentSheetIndex)) {
                     $("#luckysheet-functionbox-cell").html("");
                     return
                 }
                 let t = this
-                    , l = h.flowdata
+                    , l = store.flowdata
                     , a = "";
                 if (l[e] != null && l[e][n] != null) {
                     let o = lsDeepCopyObject(l[e][n]);
@@ -374,13 +374,13 @@ parseDateToSerial: function (input) {
                     $("#luckysheet-functionbox-cell").html(a)
             },
             cellOffset: function (e, n, t, l, a) {
-                let o = e.startCell, s = e.rowl, u = e.coll, d = parseInt(o.replace(/[^0-9]/g, "")), f = cl(o.replace(/[^A-Za-z]/g, "")), m = [], g = [], y;
+                let o = e.startCell, s = e.rowl, u = e.coll, d = parseInt(o.replace(/[^0-9]/g, "")), f = columnLettersToIndex(o.replace(/[^A-Za-z]/g, "")), m = [], g = [], y;
                 m[0] = d + n,
                     g[0] = f + t,
                     m[1] = m[0] + l - 1,
                     g[1] = g[0] + a - 1,
-                    g[0] = lt(g[0]),
-                    g[1] = lt(g[1]);
+                    g[0] = columnIndexToLetters(g[0]),
+                    g[1] = columnIndexToLetters(g[1]);
                 let v = g[0] + m[0]
                     , k = g[1] + m[1];
                 return v == k ? y = e.sheetName + "!" + v : y = e.sheetName + "!" + v + ":" + k,
@@ -393,7 +393,7 @@ parseDateToSerial: function (input) {
                 else if (er(e) == "num")
                     e = parseFloat(e);
                 else if (er(e) == "date")
-                    e = it(e)[2];
+                    e = generateCellValue(e)[2];
                 else
                     return n.error.v;
                 return e
@@ -484,17 +484,17 @@ parseDateToSerial: function (input) {
             acompareb: function (e, n) {
                 let t = this
                     , l = !1;
-                if (B(n))
-                    l = ja(e, "==", n);
+                if (isRealNumber(n))
+                    l = compareWith(e, "==", n);
                 else if (typeof n == "string") {
                     if (n.indexOf("*") != -1 || n.indexOf("?") != -1)
                         return t.isWildcard(e, n);
                     if (t.isCompareOperator(n).flag) {
                         let a = t.isCompareOperator(n).ope
                             , o = t.isCompareOperator(n).num;
-                        l = ja(e, a, o)
+                        l = compareWith(e, a, o)
                     } else
-                        l = ja(e, "==", n)
+                        l = compareWith(e, "==", n)
                 }
                 return l
             },
@@ -530,7 +530,7 @@ parseDateToSerial: function (input) {
                     , l = ""
                     , a = null
                     , o = null
-                    , s = Ft();
+                    , s = getAllSheets();
                 if (e.indexOf("!") > -1) {
                     if (e in this.cellTextToIndexList)
                         return this.cellTextToIndexList[e];
@@ -547,18 +547,18 @@ parseDateToSerial: function (input) {
                         }
                 } else {
                     let u = n;
-                    if (u == null && (u = h.currentSheetIndex),
+                    if (u == null && (u = store.currentSheetIndex),
                         e + "_" + u in this.cellTextToIndexList)
                         return this.cellTextToIndexList[e + "_" + u];
-                    let d = K(u);
+                    let d = sheetPosition(u);
                     t = s[d].name,
                         a = s[d].index,
-                        o = n && h.currentSheetIndex != n ? s[d].data : h.flowdata,
+                        o = n && store.currentSheetIndex != n ? s[d].data : store.flowdata,
                         l = e
                 }
                 if (l.indexOf(":") == -1) {
                     let u = parseInt(l.replace(/[^0-9]/g, "")) - 1
-                        , d = cl(l.replace(/[^A-Za-z]/g, ""));
+                        , d = columnLettersToIndex(l.replace(/[^A-Za-z]/g, ""));
                     if (!isNaN(u) && !isNaN(d)) {
                         let f = {
                             row: [u, u],
@@ -579,8 +579,8 @@ parseDateToSerial: function (input) {
                         u[1] = (o && o.length < u[1] ? o.length : u[1]) - 1,
                         isNaN(u[0]) && (u[0] = 0),
                         isNaN(u[1]) && o && (u[1] = o.length - 1),
-                        u[0] > u[1] || (d[0] = cl(l[0].replace(/[^A-Za-z]/g, "")),
-                            d[1] = cl(l[1].replace(/[^A-Za-z]/g, "")),
+                        u[0] > u[1] || (d[0] = columnLettersToIndex(l[0].replace(/[^A-Za-z]/g, "")),
+                            d[1] = columnLettersToIndex(l[1].replace(/[^A-Za-z]/g, "")),
                             d[1] = o && d[1] > o[0].length - 1 ? o[0].length - 1 : d[1],
                             isNaN(d[0]) && (d[0] = 0),
                             isNaN(d[1]) && o && o[0] && (d[1] = o[0].length - 1),
@@ -603,7 +603,7 @@ parseDateToSerial: function (input) {
                 if (_raw.indexOf('!') > -1) {
                     let name = _raw.split('!')[0].replace(/\\'/g, "'").replace(/''/g, "'");
                     if (name.substr(0, 1) === "'" && name.substr(name.length - 1, 1) === "'") name = name.substring(1, name.length - 1);
-                    const sh = (Ft() || []).find(s => s.name === name);
+                    const sh = (getAllSheets() || []).find(s => s.name === name);
                     if (sh) {
                         _target = sh.index;
                         txt = _raw.substring(_raw.indexOf('!') + 1).trim();
@@ -616,9 +616,9 @@ parseDateToSerial: function (input) {
                 if (wm) {
                     // Whole-column refs (J:J, Actuals!$F:$F) must depend on the FULL column height,
                     // otherwise edits below the last used row never trigger recalc.
-                    const c0 = cl(wm[1]);
-                    const c1 = cl(wm[2]);
-                    const sh = (Ft() || []).find(s => String(s.index) === String(_target));
+                    const c0 = columnLettersToIndex(wm[1]);
+                    const c1 = columnLettersToIndex(wm[2]);
+                    const sh = (getAllSheets() || []).find(s => String(s.index) === String(_target));
                     let len = (sh && sh.data && sh.data.length) ? sh.data.length : ((sh && sh.row != null) ? sh.row : 1);
                     if (len < 1) len = 1;
                     rect = {
@@ -643,7 +643,7 @@ parseDateToSerial: function (input) {
                         }));
                         let a = e.getcellrange(l)
                             , o = "luckysheet-formula-functionrange-highlight-" + t;
-                        a == null || (a.sheetIndex == h.currentSheetIndex || a.sheetIndex == -1 && e.rangetosheet == h.currentSheetIndex) && ($("#" + o).data("range", a).find(".luckysheet-copy").css({
+                        a == null || (a.sheetIndex == store.currentSheetIndex || a.sheetIndex == -1 && e.rangetosheet == store.currentSheetIndex) && ($("#" + o).data("range", a).find(".luckysheet-copy").css({
                             background: Ul[t]
                         }).end().find(".luckysheet-highlight").css({
                             background: Ul[t]
@@ -726,7 +726,7 @@ parseDateToSerial: function (input) {
             searchFunctionCell: null,
             searchFunction: function (e) {
                 let n = this
-                    , t = h.functionlist
+                    , t = store.functionlist
                     , l = n.getrangeseleciton();
                 if (n.searchFunctionCell = l,
                     l == null || e == null)
@@ -797,10 +797,10 @@ parseDateToSerial: function (input) {
             functionlistPosition: {},
             helpFunction: function (e, n, t) {
                 let l = this
-                    , o = h.functionlist[l.functionlistPosition[$.trim(n).toUpperCase()]];
+                    , o = store.functionlist[l.functionlistPosition[$.trim(n).toUpperCase()]];
                 if (o == null)
                     return;
-                let u = Q().formulaMore;
+                let u = getLocale().formulaMore;
                 $("#luckysheet-formula-help-c .luckysheet-arguments-help-function-name").html(o.n),
                     $("#luckysheet-formula-help-c .luckysheet-arguments-help-parameter-content").html(o.d);
                 let d = '<span class="luckysheet-arguments-help-function-name">${name}</span> <span class="luckysheet-arguments-paren">(</span> <span class="luckysheet-arguments-parameter-holder"> ${param} </span> <span class="luckysheet-arguments-paren">)</span>'
@@ -847,8 +847,8 @@ parseDateToSerial: function (input) {
             },
             helpFunctionExe: function (e, n) {
                 let t = this,
-                    l = h.functionlist,
-                    o = Q().formulaMore;
+                    l = store.functionlist,
+                    o = getLocale().formulaMore;
 
                 // ---------- Helpers (scoped to this method) ----------
                 if (!t._helpBindingsDone) t._helpBindingsDone = false;
@@ -1161,14 +1161,14 @@ parseDateToSerial: function (input) {
                     , o = $("#luckysheet-rich-text-editor")
                     , s = o.text()
                     , u = o.html();
-                if (a.rangetosheet != null && a.rangetosheet != h.currentSheetIndex && ve.changeSheetExec(a.rangetosheet),
-                    !bn(e, n, h.currentSheetIndex))
+                if (a.rangetosheet != null && a.rangetosheet != store.currentSheetIndex && sheetManage.changeSheetExec(a.rangetosheet),
+                    !bn(e, n, store.currentSheetIndex))
                     return;
-                if (Xe.dataVerification != null) {
-                    let _ = Xe.dataVerification[e + "_" + n];
-                    if (_ != null && _.prohibitInput && !Xe.validateCellData(s, _)) {
-                        let T = Xe.getFailureText(_);
-                        U.info(T, ""),
+                if (dataVerificationCtrl.dataVerification != null) {
+                    let _ = dataVerificationCtrl.dataVerification[e + "_" + n];
+                    if (_ != null && _.prohibitInput && !dataVerificationCtrl.validateCellData(s, _)) {
+                        let T = dataVerificationCtrl.getFailureText(_);
+                        tooltip.info(T, ""),
                             a.cancelNormalSelected();
                         return
                     }
@@ -1177,14 +1177,14 @@ parseDateToSerial: function (input) {
                 // (for the undo record), so copying the whole sheet here was pure overhead.
                 const oldData = [];
                 {
-                    const _row = h.flowdata?.[e];
+                    const _row = store.flowdata?.[e];
                     if (_row != null) {
                         const _c = _row[n];
                         oldData[e] = [];
                         oldData[e][n] = _c == null ? null : JSON.parse(JSON.stringify(_c));
                     }
                 }
-                const cell = h.flowdata?.[e]?.[n];
+                const cell = store.flowdata?.[e]?.[n];
                 // (custom fix) remember the formula so every "edit cancelled" exit below can
                 // put it back; the typed formula is written into the live cell right here.
                 const _hadF = !!cell && Object.prototype.hasOwnProperty.call(cell, "f"), _prevF = cell ? cell.f : void 0;
@@ -1197,7 +1197,7 @@ parseDateToSerial: function (input) {
                     cell.f = (isFormula && cell.f !== s) ? s : cell.f;
                 }
 
-                let d = h.flowdata[e][n]
+                let d = store.flowdata[e][n]
                     , f = JSON.stringify(d)
                     , m = xl(d)
                     , g = s.slice(0, 1) != "=" && u.substr(0, 5) == "<span"
@@ -1212,7 +1212,7 @@ parseDateToSerial: function (input) {
                 if (!t && !g && m ? (delete d.ct.s,
                     d.ct.t = "g",
                     d.ct.fa = "General",
-                    t = "") : g && (L(d) != "object" && (d = {}),
+                    t = "") : g && (typeOf(d) != "object" && (d = {}),
                         delete d.f,
                         delete d.v,
                         delete d.m,
@@ -1224,14 +1224,14 @@ parseDateToSerial: function (input) {
                             v: s
                         }])),
                     t = t || o.text(),
-                    !Je.createHookFunction("cellUpdateBefore", e, n, t, l)) {
+                    !methods.createHookFunction("cellUpdateBefore", e, n, t, l)) {
                     _restoreF();
                     a.cancelNormalSelected();
                     return
                 }
                 if (!g) {
-                    if (fe(t) && !m) {
-                        if (d == null || fe(d.v) && d.spl == null && d.f == null) {
+                    if (isRealNull(t) && !m) {
+                        if (d == null || isRealNull(d.v) && d.spl == null && d.f == null) {
                             _restoreF();
                             a.cancelNormalSelected();
                             return
@@ -1247,17 +1247,17 @@ parseDateToSerial: function (input) {
                             return
                         }
                     }
-                    L(t) == "string" && t.slice(0, 1) == "=" && t.length > 1 || L(d) == "object" && d.ct != null && d.ct.fa != null && d.ct.fa != "@" && !fe(t) && (delete d.m,
+                    typeOf(t) == "string" && t.slice(0, 1) == "=" && t.length > 1 || typeOf(d) == "object" && d.ct != null && d.ct.fa != null && d.ct.fa != "@" && !isRealNull(t) && (delete d.m,
                         d.f != null && (delete d.f,
                             delete d.spl))
                 }
                 lsState.cellDataCache = null;
                 let v = !0
-                    , k = we.deepCopyFlowData(h.flowdata)
+                    , k = editor.deepCopyFlowData(store.flowdata)
                     , b = null;
-                if (L(d) == "object") {
+                if (typeOf(d) == "object") {
                     if (!g)
-                        if (L(t) == "string" && t.slice(0, 1) == "=" && t.length > 1) {
+                        if (typeOf(t) == "string" && t.slice(0, 1) == "=" && t.length > 1) {
                             let _ = a.execfunction(t, e, n, void 0, !0);
                             if (v = !1,
                                 d = lsDeepCopyObject(k[e][n]),
@@ -1267,12 +1267,12 @@ parseDateToSerial: function (input) {
                                 delete d.m,
                                     delete d.v;
                                 let T = _[3].data;
-                                L(T) == "array" && L(T[0]) != "object" ? d.v = T[0] : d.spl = _[3].data
+                                typeOf(T) == "array" && typeOf(T[0]) != "object" ? d.v = T[0] : d.spl = _[3].data
                             } else
                                 _.length == 4 && _[3].type == "dynamicArrayItem" && (b = _[3].data)
-                        } else if (L(t) == "object") {
+                        } else if (typeOf(t) == "object") {
                             let _ = t.f;
-                            if (L(_) == "string" && _.slice(0, 1) == "=" && _.length > 1) {
+                            if (typeOf(_) == "string" && _.slice(0, 1) == "=" && _.length > 1) {
                                 let T = a.execfunction(_, e, n, void 0, !0);
                                 if (v = !1,
                                     d = lsDeepCopyObject(k[e][n]),
@@ -1282,7 +1282,7 @@ parseDateToSerial: function (input) {
                                     delete d.m,
                                         delete d.v;
                                     let A = T[3].data;
-                                    L(A) == "array" && L(A[0]) != "object" ? d.v = A[0] : d.spl = T[3].data
+                                    typeOf(A) == "array" && typeOf(A[0]) != "object" ? d.v = A[0] : d.spl = T[3].data
                                 } else
                                     T.length == 4 && T[3].type == "dynamicArrayItem" && (b = T[3].data)
                             } else
@@ -1301,7 +1301,7 @@ parseDateToSerial: function (input) {
                                     d.ct != null && (d.ct.fa = "General",
                                         d.ct.t = "n"));
                     t = d
-                } else if (L(t) == "string" && t.slice(0, 1) == "=" && t.length > 1) {
+                } else if (typeOf(t) == "string" && t.slice(0, 1) == "=" && t.length > 1) {
                     let _ = a.execfunction(t, e, n, void 0, !0);
                     if (v = !1,
                         t = {
@@ -1310,19 +1310,19 @@ parseDateToSerial: function (input) {
                         },
                         _.length == 4 && _[3].type == "sparklines") {
                         let T = _[3].data;
-                        L(T) == "array" && L(T[0]) != "object" ? t.v = T[0] : t.spl = _[3].data
+                        typeOf(T) == "array" && typeOf(T[0]) != "object" ? t.v = T[0] : t.spl = _[3].data
                     } else
                         _.length == 4 && _[3].type == "dynamicArrayItem" && (b = _[3].data)
-                } else if (L(t) == "object") {
+                } else if (typeOf(t) == "object") {
                     let _ = t.f;
-                    if (L(_) == "string" && _.slice(0, 1) == "=" && _.length > 1) {
+                    if (typeOf(_) == "string" && _.slice(0, 1) == "=" && _.length > 1) {
                         let T = a.execfunction(_, e, n, void 0, !0);
                         if (v = !1,
                             t.v = T[1],
                             t.f = T[2],
                             T.length == 4 && T[3].type == "sparklines") {
                             let A = T[3].data;
-                            L(A) == "array" && L(A[0]) != "object" ? t.v = A[0] : t.spl = T[3].data
+                            typeOf(A) == "array" && typeOf(A[0]) != "object" ? t.v = A[0] : t.spl = T[3].data
                         } else
                             T.length == 4 && T[3].type == "dynamicArrayItem" && (b = T[3].data)
                     } else {
@@ -1333,13 +1333,13 @@ parseDateToSerial: function (input) {
                     a.delFunctionGroup(e, n),
                         a.execFunctionGroup(e, n, t),
                         v = !1;
-                At(e, n, k, t),
+                setCellValue(e, n, k, t),
                     a.cancelNormalSelected();
                 let w = !1
-                    , x = lsDeepCopyObject(Ft()[K(h.currentSheetIndex)].config);
+                    , x = lsDeepCopyObject(getAllSheets()[sheetPosition(store.currentSheetIndex)].config);
                 if (x.rowlen == null && (x.rowlen = {}),
                     k[e][n].tb == "2" && k[e][n].v != null || xl(k[e][n]) && typeof k[e][n].mc == "undefined") {
-                    let _ = h.defaultrowlen
+                    let _ = store.defaultrowlen
                         , T = $("#luckysheetTableContent").get(0).getContext("2d");
                     if (!(x.customHeight && x.customHeight[e] == 1)) {
                         let A = Rt(n)[1] - Rt(n)[0] - 2
@@ -1365,11 +1365,11 @@ parseDateToSerial: function (input) {
                     RowlChange: w
                 }),
                     setTimeout(() => {
-                        Je.createHookFunction("cellUpdated", e, n, JSON.parse(f), h.flowdata[e][n], l)
+                        methods.createHookFunction("cellUpdated", e, n, JSON.parse(f), store.flowdata[e][n], l)
                     }
                         , 0),
                     l)
-                    Ye(k, [{
+                    refreshGrid(k, [{
                         row: [e, e],
                         column: [n, n]
                     }], S, v, !0, false, undefined, oldData),
@@ -1407,7 +1407,7 @@ parseDateToSerial: function (input) {
                     , a = /^(((([a-zA-Z]+)|([$][a-zA-Z]+))(([0-9]+)|([$][0-9]+)))|((([a-zA-Z]+)|([$][a-zA-Z]+))))$/g;
                 if (t.indexOf(":") == -1) {
                     let o = parseInt(t.replace(/[^0-9]/g, "")) - 1
-                        , s = cl(t.replace(/[^A-Za-z]/g, ""));
+                        , s = columnLettersToIndex(t.replace(/[^A-Za-z]/g, ""));
                     return !isNaN(o) && !isNaN(s) && t.toString().match(l) ? !0 : (isNaN(o) && isNaN(s),
                         !1)
                 } else {
@@ -1417,8 +1417,8 @@ parseDateToSerial: function (input) {
                         , s = [];
                     return o[0] = parseInt(t[0].replace(/[^0-9]/g, "")) - 1,
                         o[1] = parseInt(t[1].replace(/[^0-9]/g, "")) - 1,
-                        o[0] > o[1] || (s[0] = cl(t[0].replace(/[^A-Za-z]/g, "")),
-                            s[1] = cl(t[1].replace(/[^A-Za-z]/g, "")),
+                        o[0] > o[1] || (s[0] = columnLettersToIndex(t[0].replace(/[^A-Za-z]/g, "")),
+                            s[1] = columnLettersToIndex(t[1].replace(/[^A-Za-z]/g, "")),
                             s[0] > s[1]) ? !1 : !!(t[0].toString().match(a) && t[1].toString().match(a))
                 }
             },
@@ -1500,10 +1500,10 @@ parseDateToSerial: function (input) {
             },
             setfreezonFuceExe: function (e) {
                 let n = parseInt(e.replace(/[^0-9]/g, ""))
-                    , t = cl(e.replace(/[^A-Za-z]/g, ""))
+                    , t = columnLettersToIndex(e.replace(/[^A-Za-z]/g, ""))
                     , l = "$"
                     , a = "$";
-                return !isNaN(n) && !isNaN(t) ? a + lt(t) + l + n : isNaN(n) ? isNaN(t) ? e : a + lt(t) : l + n
+                return !isNaN(n) && !isNaN(t) ? a + columnIndexToLetters(t) + l + n : isNaN(n) ? isNaN(t) ? e : a + columnIndexToLetters(t) : l + n
             },
             setfreezonFuc_: function (e) {
                 let n = this
@@ -1623,20 +1623,20 @@ parseDateToSerial: function (input) {
                     s = a[0] + "!") : o = a[0],
                     o.indexOf(":") == -1) {
                     let u = parseInt(o.replace(/[^0-9]/g, ""))
-                        , d = cl(o.replace(/[^A-Za-z]/g, ""))
+                        , d = columnLettersToIndex(o.replace(/[^A-Za-z]/g, ""))
                         , f = l.isfreezonFuc(o)
                         , m = f[0] ? "$" : ""
                         , g = f[1] ? "$" : "";
                     return e == "u" && !f[0] ? u -= t : e == "r" && !f[1] ? d += t : e == "l" && !f[1] ? d -= t : e == "d" && !f[0] && (u += t),
-                        u < 0 || d < 0 ? l.error.r : !isNaN(u) && !isNaN(d) ? s + g + lt(d) + m + u : isNaN(u) ? isNaN(d) ? n : s + g + lt(d) : s + m + u
+                        u < 0 || d < 0 ? l.error.r : !isNaN(u) && !isNaN(d) ? s + g + columnIndexToLetters(d) + m + u : isNaN(u) ? isNaN(d) ? n : s + g + columnIndexToLetters(d) : s + m + u
                 } else {
                     o = o.split(":");
                     let u = []
                         , d = [];
                     if (u[0] = parseInt(o[0].replace(/[^0-9]/g, "")),
                         u[1] = parseInt(o[1].replace(/[^0-9]/g, "")),
-                        u[0] > u[1] || (d[0] = cl(o[0].replace(/[^A-Za-z]/g, "")),
-                            d[1] = cl(o[1].replace(/[^A-Za-z]/g, "")),
+                        u[0] > u[1] || (d[0] = columnLettersToIndex(o[0].replace(/[^A-Za-z]/g, "")),
+                            d[1] = columnLettersToIndex(o[1].replace(/[^A-Za-z]/g, "")),
                             d[0] > d[1]))
                         return n;
                     let f = l.isfreezonFuc(o[0])
@@ -1650,7 +1650,7 @@ parseDateToSerial: function (input) {
                             m[1] || (d[1] += t)) : e == "l" ? (f[1] || (d[0] -= t),
                                 m[1] || (d[1] -= t)) : e == "d" && (f[0] || (u[0] += t),
                                     m[0] || (u[1] += t)),
-                        u[0] < 0 || d[0] < 0 ? l.error.r : isNaN(d[0]) && isNaN(d[1]) ? s + g + u[0] + ":" + v + u[1] : isNaN(u[0]) && isNaN(u[1]) ? s + y + lt(d[0]) + ":" + k + lt(d[1]) : s + y + lt(d[0]) + g + u[0] + ":" + k + lt(d[1]) + v + u[1]
+                        u[0] < 0 || d[0] < 0 ? l.error.r : isNaN(d[0]) && isNaN(d[1]) ? s + g + u[0] + ":" + v + u[1] : isNaN(u[0]) && isNaN(u[1]) ? s + y + columnIndexToLetters(d[0]) + ":" + k + columnIndexToLetters(d[1]) : s + y + columnIndexToLetters(d[0]) + g + u[0] + ":" + k + columnIndexToLetters(d[1]) + v + u[1]
                 }
             },
             downparam: function (e, n) {
@@ -1734,7 +1734,7 @@ parseDateToSerial: function (input) {
                 let m, g, y, v, k, b, w, x;
                 if (d.indexOf(":") == -1) {
                     m = g = parseInt(d.replace(/[^0-9]/g, "")) - 1,
-                        y = v = cl(d.replace(/[^A-Za-z]/g, ""));
+                        y = v = columnLettersToIndex(d.replace(/[^A-Za-z]/g, ""));
                     let C = s.isfreezonFuc(d);
                     k = b = C[0] ? "$" : "",
                         w = x = C[1] ? "$" : ""
@@ -1742,8 +1742,8 @@ parseDateToSerial: function (input) {
                     if (d = d.split(":"),
                         m = parseInt(d[0].replace(/[^0-9]/g, "")) - 1,
                         g = parseInt(d[1].replace(/[^0-9]/g, "")) - 1,
-                        m > g || (y = cl(d[0].replace(/[^A-Za-z]/g, "")),
-                            v = cl(d[1].replace(/[^A-Za-z]/g, "")),
+                        m > g || (y = columnLettersToIndex(d[0].replace(/[^A-Za-z]/g, "")),
+                            v = columnLettersToIndex(d[1].replace(/[^A-Za-z]/g, "")),
                             y > v))
                         return e;
                     let C = s.isfreezonFuc(d[0]);
@@ -1769,14 +1769,14 @@ parseDateToSerial: function (input) {
                             y < 0 && (y = 0),
                             v < y && (v = y)
                     }
-                    return m == g && y == v ? !isNaN(m) && !isNaN(y) ? f + w + lt(y) + k + (m + 1) : isNaN(m) ? isNaN(y) ? e : f + w + lt(y) : f + k + (m + 1) : isNaN(y) && isNaN(v) ? f + k + (m + 1) + ":" + b + (g + 1) : isNaN(m) && isNaN(g) ? f + w + lt(y) + ":" + x + lt(v) : f + w + lt(y) + k + (m + 1) + ":" + x + lt(v) + b + (g + 1)
+                    return m == g && y == v ? !isNaN(m) && !isNaN(y) ? f + w + columnIndexToLetters(y) + k + (m + 1) : isNaN(m) ? isNaN(y) ? e : f + w + columnIndexToLetters(y) : f + k + (m + 1) : isNaN(y) && isNaN(v) ? f + k + (m + 1) + ":" + b + (g + 1) : isNaN(m) && isNaN(g) ? f + w + columnIndexToLetters(y) + ":" + x + columnIndexToLetters(v) : f + w + columnIndexToLetters(y) + k + (m + 1) + ":" + x + columnIndexToLetters(v) + b + (g + 1)
                 } else if (n == "add")
                     return t == "row" ? l == "lefttop" ? (m >= a && (m += o),
                         g >= a && (g += o)) : l == "rightbottom" && (m > a && (m += o),
                             g > a && (g += o)) : t == "col" && (l == "lefttop" ? (y >= a && (y += o),
                                 v >= a && (v += o)) : l == "rightbottom" && (y > a && (y += o),
                                     v > a && (v += o))),
-                        m == g && y == v ? !isNaN(m) && !isNaN(y) ? f + w + lt(y) + k + (m + 1) : isNaN(m) ? isNaN(y) ? e : f + w + lt(y) : f + k + (m + 1) : isNaN(y) && isNaN(v) ? f + k + (m + 1) + ":" + b + (g + 1) : isNaN(m) && isNaN(g) ? f + w + lt(y) + ":" + x + lt(v) : f + w + lt(y) + k + (m + 1) + ":" + x + lt(v) + b + (g + 1)
+                        m == g && y == v ? !isNaN(m) && !isNaN(y) ? f + w + columnIndexToLetters(y) + k + (m + 1) : isNaN(m) ? isNaN(y) ? e : f + w + columnIndexToLetters(y) : f + k + (m + 1) : isNaN(y) && isNaN(v) ? f + k + (m + 1) + ":" + b + (g + 1) : isNaN(m) && isNaN(g) ? f + w + columnIndexToLetters(y) + ":" + x + columnIndexToLetters(v) : f + w + columnIndexToLetters(y) + k + (m + 1) + ":" + x + columnIndexToLetters(v) + b + (g + 1)
             },
             israngeseleciton: function (e) {
                 let n = this;
@@ -1835,17 +1835,17 @@ parseDateToSerial: function (input) {
                     , l = ""
                     , a = e.row[0]
                     , o = e.column[0];
-                h.config.merge != null && a + "_" + o in h.config.merge ? l = bt(h.currentSheetIndex, {
+                store.config.merge != null && a + "_" + o in store.config.merge ? l = rangeToAddress(store.currentSheetIndex, {
                     column: [o, o],
                     row: [a, a]
-                }, t.rangetosheet) : l = bt(h.currentSheetIndex, e, t.rangetosheet);
+                }, t.rangetosheet) : l = rangeToAddress(store.currentSheetIndex, e, t.rangetosheet);
                 let s;
                 if (t.rangestart || t.rangedrag_column_start || t.rangedrag_row_start)
                     if ($("#luckysheet-search-formula-parm").is(":visible") || $("#luckysheet-search-formula-parm-select").is(":visible")) {
                         s = $("#luckysheet-rich-text-editor"),
                             $("#luckysheet-search-formula-parm-select-input").val(l),
                             $("#luckysheet-search-formula-parm .parmBox").eq(t.data_parm_index).find(".txt input").val(l);
-                        let u = nr(l).data;
+                        let u = getCellData(l).data;
                         if (u instanceof Array) {
                             let v = [];
                             for (let k = 0; k < u.length; k++)
@@ -1929,10 +1929,10 @@ parseDateToSerial: function (input) {
                         C = [y, n.func_selectedrange.column[0]]) : (w = n.func_selectedrange.left,
                             x = m - n.func_selectedrange.left - 1,
                             C = [n.func_selectedrange.column[0], y]),
-                    b[0] = W.changeFreezenIndex(b[0], "h"),
-                    b[1] = W.changeFreezenIndex(b[1], "h"),
-                    C[0] = W.changeFreezenIndex(C[0], "v"),
-                    C[1] = W.changeFreezenIndex(C[1], "v");
+                    b[0] = freeze.changeFreezenIndex(b[0], "h"),
+                    b[1] = freeze.changeFreezenIndex(b[1], "h"),
+                    C[0] = freeze.changeFreezenIndex(C[0], "v"),
+                    C[1] = freeze.changeFreezenIndex(C[1], "v");
                 let S = be.mergeMoveMain(C, b, n.func_selectedrange, v, k, w, x);
                 if (S != null && (C = S[0],
                     b = S[1],
@@ -1954,17 +1954,17 @@ parseDateToSerial: function (input) {
                         height: k
                     }).show(),
                     $("#luckysheet-ifFormulaGenerator-multiRange-dialog").is(":visible")) {
-                    let _ = bt(h.currentSheetIndex, {
+                    let _ = rangeToAddress(store.currentSheetIndex, {
                         row: b,
                         column: C
-                    }, h.currentSheetIndex);
+                    }, store.currentSheetIndex);
                     $("#luckysheet-ifFormulaGenerator-multiRange-dialog input").val(_)
                 } else
                     n.rangeSetValue({
                         row: b,
                         column: C
                     });
-                W.scrollFreezen(b, C)
+                freeze.scrollFreezen(b, C)
             },
             rangedrag_column_start: !1,
             rangedrag_row_start: !1,
@@ -1973,7 +1973,7 @@ parseDateToSerial: function (input) {
                     , t = nt(e.pageX, e.pageY)
                     , l = t[0] + $("#luckysheet-cell-main").scrollLeft()
                     , a = t[1] + $("#luckysheet-cell-main").scrollTop()
-                    , o = h.visibledatarow
+                    , o = store.visibledatarow
                     , s = o.length - 1
                     , u = o[s]
                     , d = 0
@@ -1991,8 +1991,8 @@ parseDateToSerial: function (input) {
                         b = [y, n.func_selectedrange.column[0]]) : (v = n.func_selectedrange.left,
                             k = m - n.func_selectedrange.left - 1,
                             b = [n.func_selectedrange.column[0], y]),
-                    b[0] = W.changeFreezenIndex(b[0], "v"),
-                    b[1] = W.changeFreezenIndex(b[1], "v");
+                    b[0] = freeze.changeFreezenIndex(b[0], "v"),
+                    b[1] = freeze.changeFreezenIndex(b[1], "v");
                 let w = be.mergeMoveMain(b, [0, s], n.func_selectedrange, d, u - d - 1, v, k);
                 w != null && (b = w[0],
                     v = w[4],
@@ -2011,7 +2011,7 @@ parseDateToSerial: function (input) {
                         top: d,
                         height: u - d - 1
                     }).show(),
-                    W.scrollFreezen([0, s], b)
+                    freeze.scrollFreezen([0, s], b)
             },
             rangedrag_row: function (e) {
                 let n = this
@@ -2022,7 +2022,7 @@ parseDateToSerial: function (input) {
                     , s = o[1]
                     , u = o[0]
                     , d = o[2]
-                    , f = h.visibledatacolumn
+                    , f = store.visibledatacolumn
                     , m = f.length - 1
                     , g = f[m]
                     , y = 0
@@ -2036,8 +2036,8 @@ parseDateToSerial: function (input) {
                         b = [d, n.func_selectedrange.row[0]]) : (v = n.func_selectedrange.top,
                             k = s - n.func_selectedrange.top - 1,
                             b = [n.func_selectedrange.row[0], d]),
-                    b[0] = W.changeFreezenIndex(b[0], "h"),
-                    b[1] = W.changeFreezenIndex(b[1], "h");
+                    b[0] = freeze.changeFreezenIndex(b[0], "h"),
+                    b[1] = freeze.changeFreezenIndex(b[1], "h");
                 let w = be.mergeMoveMain([0, m], b, n.func_selectedrange, v, k, y, g - y - 1);
                 w != null && (b = w[1],
                     v = w[2],
@@ -2056,7 +2056,7 @@ parseDateToSerial: function (input) {
                         top: v,
                         height: k
                     }).show(),
-                    W.scrollFreezen(b, [0, m])
+                    freeze.scrollFreezen(b, [0, m])
             },
             rangedragged: function () { },
             rangeResizeObj: null,
@@ -2127,7 +2127,7 @@ parseDateToSerial: function (input) {
                         width: D
                     }
                     , z = d.getSelectedFromRange(P)
-                    , O = bt(h.currentSheetIndex, z, d.rangetosheet)
+                    , O = rangeToAddress(store.currentSheetIndex, z, d.rangetosheet)
                     , V = d.rangeResizeTo.find("span[rangeindex='" + E + "']").html(O);
                 xr(d.rangeResizeTo[0]),
                     n.css(P).data("range", z)
@@ -2171,10 +2171,10 @@ parseDateToSerial: function (input) {
                     x = t.row[1] - t.row[0]),
                     (C < 0 || m < 0) && (C = 0,
                         S = t.column[1] - t.column[0]);
-                let _ = h.visibledatarow;
+                let _ = store.visibledatarow;
                 (x >= _[_.length - 1] || g > y) && (w = _.length - 1 - t.row[1] + t.row[0],
                     x = _.length - 1);
-                let T = h.visibledatacolumn;
+                let T = store.visibledatacolumn;
                 (S >= T[T.length - 1] || m > v) && (C = T.length - 1 - t.column[1] + t.column[0],
                     S = T.length - 1);
                 let A = C - 1 == -1 ? 0 : T[C - 1]
@@ -2190,7 +2190,7 @@ parseDateToSerial: function (input) {
                         display: "block"
                     }
                     , E = s.getSelectedFromRange(D)
-                    , P = bt(h.currentSheetIndex, E, s.rangetosheet)
+                    , P = rangeToAddress(store.currentSheetIndex, E, s.rangetosheet)
                     , z = s.rangeResizeTo.find("span[rangeindex='" + N + "']").html(P);
                 xr(s.rangeResizeTo[0]),
                     s.rangeMoveRangedata = E,
@@ -2740,8 +2740,8 @@ parseDateToSerial: function (input) {
                 let n = e.r
                     , t = e.c
                     , l = e.index;
-                l == null && (l = h.currentSheetIndex);
-                let s = Ft()[K(l)].dynamicArray;
+                l == null && (l = store.currentSheetIndex);
+                let s = getAllSheets()[sheetPosition(l)].dynamicArray;
                 s == null && (s = []);
                 for (let u = 0; u < s.length; u++) {
                     let d = s[u];
@@ -2754,9 +2754,9 @@ parseDateToSerial: function (input) {
                     s
             },
             addFunctionGroup: function (e, n, t, l) {
-                l == null && (l = h.currentSheetIndex);
-                let a = Ft()
-                    , o = a[K(l)];
+                l == null && (l = store.currentSheetIndex);
+                let a = getAllSheets()
+                    , o = a[sheetPosition(l)];
                 o.calcChain == null && (o.calcChain = []);
                 const _afgExists = o.calcChain.some(x => x.r === e && x.c === n && x.index === l);
                 if (_afgExists) return;
@@ -2767,11 +2767,11 @@ parseDateToSerial: function (input) {
                     func: t
                 };
                     this._depChainEdit(e, n, l, true, () => { o.calcChain.push(s); this._calcChainAppended(o.calcChain); }),
-                    ne.saveParam("fc", l, JSON.stringify(s), {
+                    server.saveParam("fc", l, JSON.stringify(s), {
                         op: "add",
                         pos: o.calcChain.length - 1
                     }),
-                    Wn(a);
+                    setAllSheets(a);
                 if (this._dependencyMarkDirty && this._dependencyIndexEnabled()) {
                     try {
                         const idx = this._dependencyEnsureState();
@@ -2782,7 +2782,7 @@ parseDateToSerial: function (input) {
                 }
             },
             getAllDependentFunctionGroup: function (sheetIndices) {
-                let e = Ft(), // Assuming Ft() returns all sheets
+                let e = getAllSheets(), // Assuming Ft() returns all sheets
                     n = [];
 
                 for (let t = 0; t < e.length; t++) {
@@ -2818,7 +2818,7 @@ parseDateToSerial: function (input) {
                 return n;
             },
             getAllFunctionGroup: function () {
-                let e = Ft()
+                let e = getAllSheets()
                     , n = [];
                 for (let t = 0; t < e.length; t++) {
                     let l = e[t]
@@ -2847,8 +2847,8 @@ parseDateToSerial: function (input) {
                 return n
             },
             getFunctionGroup: function (e) {
-                e == null && (e = h.currentSheetIndex);
-                let t = Ft()[K(e)];
+                e == null && (e = store.currentSheetIndex);
+                let t = getAllSheets()[sheetPosition(e)];
                 return t.calcChain == null ? [] : t.calcChain
             },
             getAllDependentSheetsFromSheet: function (sheetIndex, formulaOrValue) {
@@ -2856,7 +2856,7 @@ parseDateToSerial: function (input) {
                     lsState.dependentSheets = {};
                 }
 
-                const allSheets = Ft() || [];
+                const allSheets = getAllSheets() || [];
                 const validSheetIndexes = new Set(allSheets.map(s => s.index));
 
                 // Helper: recursively collect all dependents from cachedRefs
@@ -2981,9 +2981,9 @@ parseDateToSerial: function (input) {
             },
             getAllDependents: function (sheetIndex, row, col, visited = new Set()) {
                 const dependents = [];
-                if (!h || !h.luckysheetfile) return dependents;
+                if (!store || !store.luckysheetfile) return dependents;
 
-                const sheets = h.luckysheetfile;
+                const sheets = store.luckysheetfile;
 
                 for (const sheet of sheets) {
                     let calcChain = sheet.calcChain || [];
@@ -3009,7 +3009,7 @@ parseDateToSerial: function (input) {
                             }
 
                             // Parse range string to row/col
-                            const ranges = p.getcellrange(refRange, sheet.index);
+                            const ranges = formula.getcellrange(refRange, sheet.index);
                             if (!ranges) continue;
 
                             const refSheet = refSheetName
@@ -3046,43 +3046,43 @@ parseDateToSerial: function (input) {
                 return dependents;
             },
             updateFunctionGroup: function (e, n, t) {
-                t == null && (t = h.currentSheetIndex);
-                let l = Ft()
-                    , o = l[K(t)].calcChain;
+                t == null && (t = store.currentSheetIndex);
+                let l = getAllSheets()
+                    , o = l[sheetPosition(t)].calcChain;
                 if (o != null)
                     for (let s = 0; s < o.length; s++) {
                         let u = o[s];
                         if (u.r == e && u.c == n && u.index == t) {
-                            ne.saveParam("fc", t, JSON.stringify(u), {
+                            server.saveParam("fc", t, JSON.stringify(u), {
                                 op: "update",
                                 pos: s
                             });
                             break
                         }
                     }
-                Wn(l)
+                setAllSheets(l)
             },
             insertUpdateFunctionGroup: function (e, n, t) {
-                t == null && (t = h.currentSheetIndex);
+                t == null && (t = store.currentSheetIndex);
                 if (this._dependencyMarkDirty && this._dependencyIndexEnabled()) {
                     try {
                         const idx = this._dependencyEnsureState();
                         const key = "r" + e + "c" + n + "i" + t;
                         const oldMeta = idx.dependencies[key];
-                        const cur = zl(e, n, t);
+                        const cur = getCellFormula(e, n, t);
                         if (idx.initialized && idx.valid && (!oldMeta || (cur && cur !== oldMeta.formula))) {
                             this._dependencyMarkDirty(e, n, t);
                         }
                     } catch (err) { }
                 }
-                let l = Ft()
-                    , a = l[K(t)]
+                let l = getAllSheets()
+                    , a = l[sheetPosition(t)]
                     , o = a.calcChain;
                 o == null && (o = []);
                 // (custom) O(1) hit through the calcChain position index; misses use the scan below
                 let _cp = this._calcChainPos(o, e, n);
                 if (_cp > -1 && o[_cp].index == t) {
-                    ne.saveParam("fc", t, JSON.stringify(o[_cp]), {
+                    server.saveParam("fc", t, JSON.stringify(o[_cp]), {
                         op: "update",
                         pos: _cp
                     });
@@ -3091,7 +3091,7 @@ parseDateToSerial: function (input) {
                 for (let u = 0; u < o.length; u++) {
                     let d = o[u];
                     if (d.r == e && d.c == n && d.index == t) {
-                        ne.saveParam("fc", t, JSON.stringify(d), {
+                        server.saveParam("fc", t, JSON.stringify(d), {
                             op: "update",
                             pos: u
                         });
@@ -3104,11 +3104,11 @@ parseDateToSerial: function (input) {
                     index: t
                 };
                 this._depChainEdit(e, n, t, true, () => { o.push(s); this._calcChainAppended(o); a.calcChain = o; }),
-                    ne.saveParam("fc", t, JSON.stringify(s), {
+                    server.saveParam("fc", t, JSON.stringify(s), {
                         op: "add",
                         pos: a.calcChain.length - 1
                     }),
-                    Wn(l)
+                    setAllSheets(l)
             },
             isFunctionRangeSave: !1,
             isFunctionRangeSimple: function (e, n, t, l, a) {
@@ -3142,7 +3142,7 @@ parseDateToSerial: function (input) {
                         squote: 0,
                         dquote: 0
                     }
-                    , y = Ft();
+                    , y = getAllSheets();
                 for (; u < s.length;) {
                     let v = s[u];
                     if (v == "(" && g.dquote == 0)
@@ -3173,7 +3173,7 @@ parseDateToSerial: function (input) {
             isFunctionRangeSelect: function (e, n, t, l, a) {
                 if (e == null || e == "")
                     return;
-                l == null && (l = h.currentSheetIndex),
+                l == null && (l = store.currentSheetIndex),
                     a == null && (a = {});
                 let o = this
                     , s = e.toUpperCase()
@@ -3373,7 +3373,7 @@ parseDateToSerial: function (input) {
                             return
                     }
                     try {
-                        h.calculateSheetIndex = l;
+                        store.calculateSheetIndex = l;
                         let s = new Function("return " + e)();
                         s instanceof Object && s.startCell != null && (s = s.startCell);
                         let u = $.trim(s);
@@ -3398,7 +3398,7 @@ parseDateToSerial: function (input) {
                         this.cellTextToIndexList[e] = n) : this.cellTextToIndexList[e + "_" + n.sheetIndex] = n)
             },
             addToSheetIndexList: function (e, n, t) {
-                e == null || e.length == 0 || ((n == null || n.length == 0) && (n = h.currentSheetIndex),
+                e == null || e.length == 0 || ((n == null || n.length == 0) && (n = store.currentSheetIndex),
                     (t == null || t.length == 0) && (t = ""),
                     this.formulaContainSheetList == null && (this.formulaContainSheetList = {}),
                     this.formulaContainSheetList[e] == null && (this.formulaContainSheetList[e] = {}),
@@ -3416,7 +3416,7 @@ parseDateToSerial: function (input) {
 
                         circulareReferences: function () {
                 const s = this;
-                const sheetsInfo = Ft() || [];
+                const sheetsInfo = getAllSheets() || [];
                 const nameOf = (idx) => { const sh = sheetsInfo.find(x => String(x.index) === String(idx)); return sh ? sh.name : idx; };
                 const addrOf = (r, c) => { try { return s.getExcelAddr(r, c); } catch (err) { return "R" + (r + 1) + "C" + (c + 1); } };
                 const colName = (ci) => { let n = ci, t = ""; do { t = String.fromCharCode(65 + (n % 26)) + t; n = Math.floor(n / 26) - 1; } while (n >= 0); return t; };
@@ -3427,7 +3427,7 @@ parseDateToSerial: function (input) {
                     return nameOf(si) + "!" + a + b;
                 };
                 const formulaAt = (r, c, index) => {
-                    try { if (typeof zl === 'function') { const f = zl(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
+                    try { if (typeof getCellFormula === 'function') { const f = getCellFormula(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
                     const sh = sheetsInfo.find(x => String(x.index) === String(index));
                     const cd = (sh && Array.isArray(sh.celldata)) ? sh.celldata.find(x => x && x.r === r && x.c === c) : null;
                     return (cd && cd.v && cd.v.f) || null;
@@ -3475,7 +3475,7 @@ parseDateToSerial: function (input) {
                         if (!bySheet[T.index]) bySheet[T.index] = [];
                         bySheet[T.index].push(nodes[key]);
                     }
-                    const fmrSplit = p._fmrSplit || /([^A-Za-z0-9_$'!\u4e00-\u9fa5.]+)/g;
+                    const fmrSplit = formula._fmrSplit || /([^A-Za-z0-9_$'!\u4e00-\u9fa5.]+)/g;
                     for (const key in nodes) {
                         const node = nodes[key];
                         const seenTok = {};
@@ -3570,10 +3570,10 @@ parseDateToSerial: function (input) {
                 const s = this;
                 const result = { hasCircular: false, totalCycles: 0, affectedSheets: [], cycles: [], summary: "No circular references found." };
                 try {
-                    const sheetsInfo = Ft() || [];
+                    const sheetsInfo = getAllSheets() || [];
                     const nameOf = (idx) => { const sh = sheetsInfo.find(x => String(x.index) === String(idx)); return sh ? sh.name : idx; };
                     const formulaAt = (r, c, index) => {
-                        try { if (typeof zl === 'function') { const f = zl(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
+                        try { if (typeof getCellFormula === 'function') { const f = getCellFormula(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
                         const sh = sheetsInfo.find(x => String(x.index) === String(index));
                         const cd = (sh && Array.isArray(sh.celldata)) ? sh.celldata.find(x => x && x.r === r && x.c === c) : null;
                         return (cd && cd.v && cd.v.f) || null;
@@ -3663,33 +3663,33 @@ parseDateToSerial: function (input) {
                 // Preserve original early return semantics
                 if (o) return;
 
- 		if (h.cycleErrorElement)
-                 $(`#${h.cycleErrorElement}`).css('display', 'none');
+ 		if (store.cycleErrorElement)
+                 $(`#${store.cycleErrorElement}`).css('display', 'none');
 
                 const s = this;
                 // ---------- Initialize helpers (unchanged from your code) ----------
-                if (a == null) a = h.flowdata;
+                if (a == null) a = store.flowdata;
                 if (!window.luckysheet_compareWith) {
-                    window.luckysheet_compareWith = ja;
-                    window.luckysheet_getarraydata = wc;
-                    window.luckysheet_getcelldata = nr;
-                    window.luckysheet_parseData = Ua;
-                    window.luckysheet_getValue = qn;
-                    window.luckysheet_indirect_check = xc;
-                    window.luckysheet_indirect_check_return = _c;
-                    window.luckysheet_offset_check = Cc;
-                    window.luckysheet_calcADPMM = _t;
-                    window.luckysheet_getSpecialReference = Tc;
+                    window.luckysheet_compareWith = compareWith;
+                    window.luckysheet_getarraydata = getArrayData;
+                    window.luckysheet_getcelldata = getCellData;
+                    window.luckysheet_parseData = parseData;
+                    window.luckysheet_getValue = getValues;
+                    window.luckysheet_indirect_check = indirectCheck;
+                    window.luckysheet_indirect_check_return = indirectCheckReturn;
+                    window.luckysheet_offset_check = offsetCheck;
+                    window.luckysheet_calcADPMM = preciseCalc;
+                    window.luckysheet_getSpecialReference = getSpecialReference;
                 }
 
                 if (!s.execFunctionGlobalData) s.execFunctionGlobalData = {};
                 if (forceRefresh) lsState.compiledFormulas && lsState.compiledFormulas.clear();
-                if (l == null) l = h.currentSheetIndex;
+                if (l == null) l = store.currentSheetIndex;
 
                 // ---------- Store explicit value if provided ----------
                 if (t != null) {
                     const tmp = [[{ v: null }]];
-                    At(0, 0, tmp, t);
+                    setCellValue(0, 0, tmp, t);
                     s._egdSet(e, n, l, tmp[0][0]);
                 }
 
@@ -3717,7 +3717,7 @@ parseDateToSerial: function (input) {
                 // Ensure the dependency index is built before the first user edit.
                 // _depIndexPrimed is set once after the index is confirmed built;
                 // this avoids redundant _dependencyGet() calls during creation.
-                if (!s._depIndexPrimed && e != null && n != null && !forceRefresh && !s.execFunctionExist && l === h.currentSheetIndex && s._dependencyIndexEnabled && s._dependencyIndexEnabled() && s._dependencyGet) {
+                if (!s._depIndexPrimed && e != null && n != null && !forceRefresh && !s.execFunctionExist && l === store.currentSheetIndex && s._dependencyIndexEnabled && s._dependencyIndexEnabled() && s._dependencyGet) {
                     s._depIndexPrimed = true;
                     s._dependencyGet();
                 }
@@ -3725,7 +3725,7 @@ parseDateToSerial: function (input) {
                     if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "index-all", ms: performance.now() - _efgT0, row: e, col: n, sheet: l });
                     return;
                 }
-                if (!forceRefresh && (e != null || s.execFunctionExist != null) && s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: false, validate: me.validateDependencyIndex === true })) {
+                if (!forceRefresh && (e != null || s.execFunctionExist != null) && s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: false, validate: settings.validateDependencyIndex === true })) {
                     var _efgMs = performance.now() - _efgT0;
                     window.__depGraphPath = (window.__depGraphPath || 0) + 1;
                     window.__depGraphPathLast = { row: e, col: n, sheet: l, ms: _efgMs };
@@ -3755,34 +3755,34 @@ parseDateToSerial: function (input) {
                     );
                 }
                 // ---------- Initialize helpers (unchanged from your code) ----------
-                if (a == null) a = h.flowdata;
+                if (a == null) a = store.flowdata;
                 if (!window.luckysheet_compareWith) {
-                    window.luckysheet_compareWith = ja;
-                    window.luckysheet_getarraydata = wc;
-                    window.luckysheet_getcelldata = nr;
-                    window.luckysheet_parseData = Ua;
-                    window.luckysheet_getValue = qn;
-                    window.luckysheet_indirect_check = xc;
-                    window.luckysheet_indirect_check_return = _c;
-                    window.luckysheet_offset_check = Cc;
-                    window.luckysheet_calcADPMM = _t;
-                    window.luckysheet_getSpecialReference = Tc;
+                    window.luckysheet_compareWith = compareWith;
+                    window.luckysheet_getarraydata = getArrayData;
+                    window.luckysheet_getcelldata = getCellData;
+                    window.luckysheet_parseData = parseData;
+                    window.luckysheet_getValue = getValues;
+                    window.luckysheet_indirect_check = indirectCheck;
+                    window.luckysheet_indirect_check_return = indirectCheckReturn;
+                    window.luckysheet_offset_check = offsetCheck;
+                    window.luckysheet_calcADPMM = preciseCalc;
+                    window.luckysheet_getSpecialReference = getSpecialReference;
                 }
 
                 if (!s.execFunctionGlobalData) s.execFunctionGlobalData = {};
-                if (l == null) l = h.currentSheetIndex;
+                if (l == null) l = store.currentSheetIndex;
 
                 // ---------- Store explicit value if provided ----------
                 if (t != null) {
                     const tmp = [[{ v: null }]];
-                    At(0, 0, tmp, t);
+                    setCellValue(0, 0, tmp, t);
                     s._egdSet(e, n, l, tmp[0][0]);
                 }
 
                 // ---------- Build sheetMap & execSet (volatile scan) ----------
                 lsState.vlookupCache = {};
                 lsState.xlookupCache = {};
-                let sheetsInfo = Ft() || [];
+                let sheetsInfo = getAllSheets() || [];
                 let sheetMap = {};
                 const execSet = {};
                 for (let i = 0; i < sheetsInfo.length; i++) {
@@ -3817,7 +3817,7 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---------- Optimized dependency-index path (with fallback) ----------
-                if (s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: true, validate: me.validateDependencyIndex === true })) {
+                if (s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: true, validate: settings.validateDependencyIndex === true })) {
                     return;
                 }
 
@@ -3852,7 +3852,7 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---------- Build sheetMap ----------
-                let sheetsInfo = Ft() || [];
+                let sheetsInfo = getAllSheets() || [];
                 const sheetMap = {};
                 for (let i = 0; i < sheetsInfo.length; i++) {
                     const _d = sheetsInfo[i] && sheetsInfo[i].data;
@@ -4205,8 +4205,8 @@ parseDateToSerial: function (input) {
 
                     // Prefer zl(...); fallback to ve.getSheetByIndex
                     let R =
-                        zl(T.r, T.c, T.index) ||
-                        ve.getSheetByIndex(T.index)?.celldata?.find(x => x?.r === T.r && x?.c === T.c)?.v?.f;
+                        getCellFormula(T.r, T.c, T.index) ||
+                        sheetManage.getSheetByIndex(T.index)?.celldata?.find(x => x?.r === T.r && x?.c === T.c)?.v?.f;
 
                     if (!R) continue;
 
@@ -4375,8 +4375,8 @@ parseDateToSerial: function (input) {
 
                 if (cycleDetected) {
                     console.warn("Calculation cycle detected (DFS).");
-		    if (h.cycleErrorElement && !_volatileOnly)
-                        $(`#${h.cycleErrorElement}`).css('display', 'block');
+		    if (store.cycleErrorElement && !_volatileOnly)
+                        $(`#${store.cycleErrorElement}`).css('display', 'block');
                     // Continue (legacy behavior)
                 }
 
@@ -4432,7 +4432,7 @@ parseDateToSerial: function (input) {
                 }
                 e.color = "b",
                     lsState.cellDataCache = null;
-                let t = zl(e.r, e.c, e.index)
+                let t = getCellFormula(e.r, e.c, e.index)
                     , l = n.execfunction(t, e.r, e.c, e.index);
                 n.groupValuesRefreshData.push({
                     r: e.r,
@@ -4450,11 +4450,11 @@ parseDateToSerial: function (input) {
             groupValuesRefreshData: [],
             groupValuesRefresh: function () {
                 let e = this
-                    , n = Ft();
+                    , n = getAllSheets();
                 if (e.groupValuesRefreshData.length > 0) {
                     for (let t = 0; t < e.groupValuesRefreshData.length; t++) {
                         let l = e.groupValuesRefreshData[t]
-                            , a = n[K(l.index)];
+                            , a = n[sheetPosition(l.index)];
                         if (!a) continue;
                         let o = a.data;
                         if (o == null)
@@ -4463,18 +4463,18 @@ parseDateToSerial: function (input) {
                         l.spe != null && (l.spe.type == "sparklines" ? s.spl = l.spe.data : l.spe.type == "dynamicArrayItem" && (a.dynamicArray = e.insertUpdateDynamicArray(l.spe.data))),
                             s.v = l.v,
                             s.f = l.f;
-                        let u = At(l.r, l.c, o, s);
-                        ne.saveParam("v", l.index, u, {
+                        let u = setCellValue(l.r, l.c, o, s);
+                        server.saveParam("v", l.index, u, {
                             r: l.r,
                             c: l.c
                         })
                     }
-                    we.webWorkerFlowDataCache(h.flowdata),
+                    editor.webWorkerFlowDataCache(store.flowdata),
                         e.groupValuesRefreshData = [];
                 }
             },
             delFunctionGroup: function (e, n, t) {
-                t == null && (t = h.currentSheetIndex);
+                t == null && (t = store.currentSheetIndex);
                 if (this._dependencyMarkDirty && this._dependencyIndexEnabled()) {
                     try {
                         const idx = this._dependencyEnsureState();
@@ -4502,15 +4502,15 @@ parseDateToSerial: function (input) {
                         }
                     } catch (err) { }
                 }
-                let l = Ft()
-                    , a = l[K(t)]
+                let l = getAllSheets()
+                    , a = l[sheetPosition(t)]
                     , o = a.calcChain;
                 if (o != null)
                     for (let u = 0; u < o.length; u++) {
                         let d = o[u];
                         if (d.r == e && d.c == n && d.index == t) {
                             this._depChainEdit(e, n, t, false, () => { o.splice(u, 1); }),
-                                ne.saveParam("fc", t, null, {
+                                server.saveParam("fc", t, null, {
                                     op: "del",
                                     pos: u
                                 });
@@ -4523,19 +4523,19 @@ parseDateToSerial: function (input) {
                         let d = s[u];
                         if (d.r == e && d.c == n && (d.index == null || d.index == t)) {
                             s.splice(u, 1),
-                                ne.saveParam("ac", t, null, {
+                                server.saveParam("ac", t, null, {
                                     op: "del",
                                     pos: u
                                 });
                             break
                         }
                     }
-                Wn(l)
+                setAllSheets(l)
             },
             execfunction: function (e, n, t, l, a, o) {
                 // ---- Inline locals / environment ----
                 const s = this;
-                const d = Q().formulaMore;
+                const d = getLocale().formulaMore;
 
                 const currentSheet = luckysheet.getSheet();
                 const sheetName = currentSheet.name;
@@ -4601,8 +4601,8 @@ parseDateToSerial: function (input) {
                 // -------------------------
                 // Sheet index / calc context (Luckysheet behavior)
                 // -------------------------
-                if (l == null) l = h.currentSheetIndex;
-                h.calculateSheetIndex = l;
+                if (l == null) l = store.currentSheetIndex;
+                store.calculateSheetIndex = l;
 
                 // -------------------------
                 // Parse formula to JS (with cache)
@@ -4616,7 +4616,7 @@ parseDateToSerial: function (input) {
                 }
 
                 if (!s.testFunction(e, f) || f === "") {
-                    U.info("", d.execfunctionError);
+                    tooltip.info("", d.execfunctionError);
                     return [!1, s.error.n, e];
                 }
                 // -------------------------
@@ -4664,14 +4664,14 @@ parseDateToSerial: function (input) {
                                 }
                                 return [!0, s.error.r, e];
                             }
-                            if (rng.sheetIndex == h.calculateSheetIndex &&
+                            if (rng.sheetIndex == store.calculateSheetIndex &&
                                 n >= rng.row[0] && n <= rng.row[1] &&
                                 t >= rng.column[0] && t <= rng.column[1]) {
                                 // Same cell referencing itself
                                 if (de()) {
                                     alert(d.execfunctionSelfError);
                                 } else {
-                                    U.info("",
+                                    tooltip.info("",
                                         `<span style="color:red;font-weight:bold;">Error:</span> ${d.execfunctionSelfErrorResult} <br/>` +
                                         `<b>Sheet:</b> ${sheetName} | ` +
                                         `<b>Cell:</b> ${s.getExcelAddr(n, t)} | ` +
@@ -4714,20 +4714,20 @@ parseDateToSerial: function (input) {
                 }
 
                 // ---- Normalize object return type (unchanged) ----
-                if (L(m) == "object" && m.startCell != null) {
-                    if (L(m.data) == "array") m = s.error.v;
-                    else if (L(m.data) == "object" && !fe(m.data.v)) m = m.data.v;
-                    else if (fe(m.data)) m = 0;
-                    else if (m.cell > 1 || m.rowl > 1 || L(m.data) == "string" || L(m.data) == "number") m = m.data;
+                if (typeOf(m) == "object" && m.startCell != null) {
+                    if (typeOf(m.data) == "array") m = s.error.v;
+                    else if (typeOf(m.data) == "object" && !isRealNull(m.data.v)) m = m.data.v;
+                    else if (isRealNull(m.data)) m = 0;
+                    else if (m.cell > 1 || m.rowl > 1 || typeOf(m.data) == "string" || typeOf(m.data) == "number") m = m.data;
                     else m = 0;
                 }
 
                 // ---- Handle array spill results (unchanged) ----
-                if (L(m) == "array") {
-                    const simple = !(L(m[0]) == "array") && m.length == 2 && H(m[0]);
+                if (typeOf(m) == "array") {
+                    const simple = !(typeOf(m[0]) == "array") && m.length == 2 && isErrorValue(m[0]);
                     if (simple) {
                         m = m[0];
-                    } else if (L(m[0]) == "array" && m.length == 1 && m[0].length == 1) {
+                    } else if (typeOf(m[0]) == "array" && m.length == 1 && m[0].length == 1) {
                         m = m[0][0];
                     } else {
                         spillItem = {
@@ -4774,13 +4774,13 @@ parseDateToSerial: function (input) {
             data_parm_index: 0,
             cellFocus: function (e, n) {
                 var l;
-                let t = h.luckysheetfile[K(h.currentSheetIndex)];
+                let t = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                 if (t.calcChain) {
                     let a = "";
                     (l = t.calcChain) == null || l.find(({ r: o, c: s, func: u }) => {
                         var d;
                         if (o === e && s === n)
-                            return a = (d = h.flowdata[o][s]) == null ? void 0 : d.f,
+                            return a = (d = store.flowdata[o][s]) == null ? void 0 : d.f,
                                 !0
                     }
                     ),
@@ -4793,18 +4793,18 @@ parseDateToSerial: function (input) {
                     $("#luckysheet-formula-refresh").data("listener", "true"),
                     $("#luckysheet-formula-refresh").on("click", a => {
                         this.execFunctionGroupForce(!0),
-                            Ye(),
+                            refreshGrid(),
                             a.stopPropagation()
                     }
                     ))
             },
             showButton: function (e, n) {
                 let t = this
-                    , l = h.visibledatarow[e]
-                    , a = e == 0 ? 0 : h.visibledatarow[e - 1]
-                    , o = h.visibledatacolumn[n]
-                    , s = n == 0 ? 0 : h.visibledatacolumn[n - 1]
-                    , u = be.mergeborer(h.flowdata, e, n);
+                    , l = store.visibledatarow[e]
+                    , a = e == 0 ? 0 : store.visibledatarow[e - 1]
+                    , o = store.visibledatacolumn[n]
+                    , s = n == 0 ? 0 : store.visibledatacolumn[n - 1]
+                    , u = be.mergeborer(store.flowdata, e, n);
                 u && (l = u.row[1],
                     a = u.row[0],
                     o = u.column[1],
@@ -4820,14 +4820,14 @@ parseDateToSerial: function (input) {
                 $("#luckysheet-formula-refresh").hide()
             }
         },
-            p = Mp,
+            formula = Mp,
             // Custom engine extensions: see src/engine/*.js
-            lsInstallCalcChainIndex(p),
-            lsInstallCompileCache(p),
-            lsInstallPendingResults(p),
-            lsInstallPassRangeCache(p),
-            lsInstallDependencyIndex(p)
+            lsInstallCalcChainIndex(formula),
+            lsInstallCompileCache(formula),
+            lsInstallPendingResults(formula),
+            lsInstallPassRangeCache(formula),
+            lsInstallDependencyIndex(formula)
     }
     );
 
-export { Ht, p };
+export { Ht, formula };

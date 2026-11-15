@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var M1, me, Sl = Ie(() => {
+    var M1, settings, Sl = lazyInit(() => {
         M1 = {
             autoFormatw: !1,
             accuracy: void 0,
@@ -39,8 +39,8 @@ import { Ie } from "./000-runtime-header.js";
             validateDependencyIndex: !1,
             dependencyIndexMaxRefKeys: 5e6
         },
-            me = M1
+            settings = M1
     }
     );
 
-export { Sl, me };
+export { Sl, settings };

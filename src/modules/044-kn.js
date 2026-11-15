@@ -1,23 +1,23 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Mt, de, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Mt, de, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Fr, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { dr, yl } from "./033-dr.js";
-import { Al, it, mt } from "./038-Al.js";
+import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Ea, Fa } from "./041-Ea.js";
 import { Na, Zt } from "./042-Na.alternate-format.js";
 import { Ln, Pa } from "./043-Pa.js";
 import { It, _l } from "./055-_l.js";
 import { Br, bo, ia } from "./056-ia.js";
-import { Ct, Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
+import { Ct, Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { $e, mr } from "./067-mr.condition-format.js";
 import { Hr, tl } from "./069-Hr.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { En, ht, sn } from "./099-ht.js";
 
@@ -28,7 +28,7 @@ import { En, ht, sn } from "./099-ht.js";
                 l.value2 != null && e.data("byconditionvalue2", l.value2))) : (e.removeClass("luckysheet-filter-options-active").data("rowhidden", "").data("caljs", "").html('<i class="fa fa-caret-down luckysheet-mousedown-cancel" aria-hidden="true"></i>'),
                     e.data("byconditionvalue", "null").data("byconditiontype", "0").data("byconditiontext", "\u65E0").data("byconditionvalue1", "").data("byconditionvalue2", "")),
             a) {
-            let m = h.luckysheetfile[K(h.currentSheetIndex)];
+            let m = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
             if (m.filter == null && (m.filter = {}),
                 n) {
                 let g = {
@@ -44,13 +44,13 @@ import { En, ht, sn } from "./099-ht.js";
                 m.filter[u - d] = g
             } else
                 delete m.filter[u - d];
-            ne.saveParam("all", h.currentSheetIndex, m.filter, {
+            server.saveParam("all", store.currentSheetIndex, m.filter, {
                 k: "filter"
             })
         }
     }
     function Jd(e, n, t, l, a, o) {
-        let s = we.deepCopyFlowData(h.flowdata);
+        let s = editor.deepCopyFlowData(store.flowdata);
         e = e + 1;
         let u = !1
             , d = [];
@@ -66,8 +66,8 @@ import { En, ht, sn } from "./099-ht.js";
             d.push(g)
         }
         if (u) {
-            let m = Q().filter;
-            de() ? alert(m.mergeError) : U.info(m.mergeError, "");
+            let m = getLocale().filter;
+            de() ? alert(m.mergeError) : tooltip.info(m.mergeError, "");
             return
         }
         d = Br(d, a - n, o);
@@ -75,88 +75,88 @@ import { En, ht, sn } from "./099-ht.js";
             for (let g = n; g <= l; g++)
                 s[m][g] = d[m - e][g - n];
         let f = {};
-        if (h.config.rowlen != null) {
-            let m = lsDeepCopyObject(h.config);
+        if (store.config.rowlen != null) {
+            let m = lsDeepCopyObject(store.config);
             m = yl(s, e, t, m),
                 f = {
                     cfg: m,
                     RowlChange: !0
                 }
         }
-        Ye(s, [{
+        refreshGrid(s, [{
             row: [e, t],
             column: [n, l]
         }], f)
     }
     function Si() {
-        if (!It(h.currentSheetIndex, "filter"))
+        if (!It(store.currentSheetIndex, "filter"))
             return;
-        if (h.luckysheet_select_save.length > 1) {
+        if (store.luckysheet_select_save.length > 1) {
             $("#luckysheet-rightclick-menu").hide(),
                 $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
-                $("#" + h.container).attr("tabindex", 0).focus();
-            let n = Q().splitText;
-            de() ? alert(n.tipNoMulti) : U.info(n.tipNoMulti, "");
+                $("#" + store.container).attr("tabindex", 0).focus();
+            let n = getLocale().splitText;
+            de() ? alert(n.tipNoMulti) : tooltip.info(n.tipNoMulti, "");
             return
         }
-        if (h.luckysheetfile[K(h.currentSheetIndex)].isPivotTable)
+        if (store.luckysheetfile[sheetPosition(store.currentSheetIndex)].isPivotTable)
             return;
-        $("#luckysheet-filter-selected-sheet" + h.currentSheetIndex + ", #luckysheet-filter-options-sheet" + h.currentSheetIndex).remove();
-        let e = h.luckysheet_select_save[0];
+        $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).remove();
+        let e = store.luckysheet_select_save[0];
         if (e.row[0] == e.row[1] && e.column[0] == e.column[1]) {
             let n, t, l = e.row[1];
-            for (let a = 0; a < h.flowdata[l].length; a++) {
-                let o = h.flowdata[l][a];
-                if (o != null && !fe(o.v))
+            for (let a = 0; a < store.flowdata[l].length; a++) {
+                let o = store.flowdata[l][a];
+                if (o != null && !isRealNull(o.v))
                     n == null && (n = a);
                 else if (n != null) {
                     t = a - 1;
                     break
                 }
             }
-            t == null && (t = h.flowdata[l].length - 1),
-                h.luckysheet_select_save = [{
+            t == null && (t = store.flowdata[l].length - 1),
+                store.luckysheet_select_save = [{
                     row: [l, l],
                     column: [n, t]
                 }],
-                tt(),
-                h.luckysheet_shiftpositon = lsDeepCopyObject(e),
+                showSelectionHighlight(),
+                store.luckysheet_shiftpositon = lsDeepCopyObject(e),
                 Fa("down", "range")
         } else
-            e.row[1] - e.row[0] < 2 && (h.luckysheet_shiftpositon = lsDeepCopyObject(e),
+            e.row[1] - e.row[0] < 2 && (store.luckysheet_shiftpositon = lsDeepCopyObject(e),
                 Fa("down", "range"));
-        h.luckysheet_filter_save = lsDeepCopyObject(h.luckysheet_select_save[0]),
-            Dl(h.luckysheet_filter_save),
-            ne.saveParam("all", h.currentSheetIndex, h.luckysheet_filter_save, {
+        store.luckysheet_filter_save = lsDeepCopyObject(store.luckysheet_select_save[0]),
+            Dl(store.luckysheet_filter_save),
+            server.saveParam("all", store.currentSheetIndex, store.luckysheet_filter_save, {
                 k: "filter_select"
             }),
-            h.filterchage && h.jfredo.push({
+            store.filterchage && store.jfredo.push({
                 type: "filtershow",
                 data: [],
                 curdata: [],
-                sheetIndex: h.currentSheetIndex,
-                filter_save: h.luckysheet_filter_save
+                sheetIndex: store.currentSheetIndex,
+                filter_save: store.luckysheet_filter_save
             })
     }
     function Dl(e, n) {
-        if ($("#luckysheet-filter-selected-sheet" + h.currentSheetIndex).remove(),
-            $("#luckysheet-filter-options-sheet" + h.currentSheetIndex).remove(),
+        if ($("#luckysheet-filter-selected-sheet" + store.currentSheetIndex).remove(),
+            $("#luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
             e == null || JSON.stringify(e) == "{}")
             return;
         let t = e.row[0]
             , l = e.row[1]
             , a = e.column[0]
             , o = e.column[1]
-            , s = h.visibledatarow[l]
-            , u = t - 1 == -1 ? 0 : h.visibledatarow[t - 1]
-            , d = h.visibledatacolumn[o]
-            , f = a - 1 == -1 ? 0 : h.visibledatacolumn[a - 1]
-            , m = '<div id="luckysheet-filter-selected-sheet' + h.currentSheetIndex + '" class="luckysheet-cell-selected luckysheet-filter-selected"  style="left:' + f + "px;width:" + (d - f - 1) + "px;top:" + u + "px;height:" + (s - u - 1) + 'px;display:block;border-color:#897BFF;z-index:20;background:none;"></div>';
+            , s = store.visibledatarow[l]
+            , u = t - 1 == -1 ? 0 : store.visibledatarow[t - 1]
+            , d = store.visibledatacolumn[o]
+            , f = a - 1 == -1 ? 0 : store.visibledatacolumn[a - 1]
+            , m = '<div id="luckysheet-filter-selected-sheet' + store.currentSheetIndex + '" class="luckysheet-cell-selected luckysheet-filter-selected"  style="left:' + f + "px;width:" + (d - f - 1) + "px;top:" + u + "px;height:" + (s - u - 1) + 'px;display:block;border-color:#897BFF;z-index:20;background:none;"></div>';
         $("#luckysheet-cell-main").append(m);
         let g = "";
         for (let v = a; v <= o; v++)
             if (n == null || n[v - a] == null)
-                g += '<div data-rowhidden="" data-str="' + t + '" data-edr="' + l + '" data-cindex="' + v + '" data-stc="' + a + '" data-edc="' + o + '" class="luckysheet-filter-options" style="left:' + (h.visibledatacolumn[v] - 20) + "px;top:" + u + 'px;display:block;"><i class="fa fa-caret-down" aria-hidden="true"></i></div>';
+                g += '<div data-rowhidden="" data-str="' + t + '" data-edr="' + l + '" data-cindex="' + v + '" data-stc="' + a + '" data-edc="' + o + '" class="luckysheet-filter-options" style="left:' + (store.visibledatacolumn[v] - 20) + "px;top:" + u + 'px;display:block;"><i class="fa fa-caret-down" aria-hidden="true"></i></div>';
             else {
                 let k;
                 if (n[v - a].caljs != null) {
@@ -167,18 +167,18 @@ import { En, ht, sn } from "./099-ht.js";
                         k = 'data-caljs="' + JSON.stringify(n[v - a].caljs) + '" data-byconditionvalue="' + n[v - a].caljs.value + '" data-byconditiontype="' + n[v - a].caljs.type + '" data-byconditiontext="' + n[v - a].caljs.text + '" ' + b + w
                 } else
                     k = "";
-                g += '<div data-rowhidden="' + JSON.stringify(n[v - a].rowhidden).replace(/\"/g, "'") + '" ' + k + ' data-str="' + t + '" data-edr="' + l + '" data-cindex="' + v + '" data-stc="' + a + '" data-edc="' + o + '" class="luckysheet-filter-options luckysheet-filter-options-active" style="left:' + (h.visibledatacolumn[v] - 20) + "px;top:" + u + 'px;display:block;"><i class="fa fa-filter luckysheet-mousedown-cancel" aria-hidden="true"></i></div>'
+                g += '<div data-rowhidden="' + JSON.stringify(n[v - a].rowhidden).replace(/\"/g, "'") + '" ' + k + ' data-str="' + t + '" data-edr="' + l + '" data-cindex="' + v + '" data-stc="' + a + '" data-edc="' + o + '" class="luckysheet-filter-options luckysheet-filter-options-active" style="left:' + (store.visibledatacolumn[v] - 20) + "px;top:" + u + 'px;display:block;"><i class="fa fa-filter luckysheet-mousedown-cancel" aria-hidden="true"></i></div>'
             }
-        $("#luckysheet-cell-main").append('<div id="luckysheet-filter-options-sheet' + h.currentSheetIndex + '" class="luckysheet-filter-options-c">' + g + "</div>"),
+        $("#luckysheet-cell-main").append('<div id="luckysheet-filter-options-sheet' + store.currentSheetIndex + '" class="luckysheet-filter-options-c">' + g + "</div>"),
             $("#luckysheet-rightclick-menu").hide(),
             $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
             $("#luckysheet-cell-main").scrollTop() > e.top_move && $("#luckysheet-scrollbar-y").scrollTop(e.top_move);
-        let y = h.luckysheetfile[K(h.currentSheetIndex)];
+        let y = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
         y.filter_select = e
     }
     function Qd() {
         let e = null
-            , n = Q()
+            , n = getLocale()
             , t = n.filter
             , l = n.button;
         $("#luckysheetfilter").click(Si);
@@ -272,7 +272,7 @@ import { En, ht, sn } from "./099-ht.js";
                     clearTimeout(e)
             }),
             $("#luckysheet-cell-main").on("click", ".luckysheet-filter-options", function (s) {
-                if (!It(h.currentSheetIndex, "filter"))
+                if (!It(store.currentSheetIndex, "filter"))
                     return;
                 let u = $(s.currentTarget)
                     , d = u.offset()
@@ -316,7 +316,7 @@ import { En, ht, sn } from "./099-ht.js";
                 });
                 $("#luckysheet-filter-byvalue-select").empty().append(S.el);
                 let _ = {};
-                $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").not(this).each(function () {
+                $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").not(this).each(function () {
                     let A = $(this)
                         , R = A.data("rowhidden");
                     if (R == "")
@@ -325,17 +325,17 @@ import { En, ht, sn } from "./099-ht.js";
                     for (let I in R)
                         _[I] = 0
                 });
-                let T = h.flowdata;
+                let T = store.flowdata;
                 return setTimeout(function () {
                     let A = {}
                         , R = {}
                         , I = {}
                         , F = {};
                     for (let E = y + 1; E <= v; E++) {
-                        if (E in _ || h.flowdata[E] == null)
+                        if (E in _ || store.flowdata[E] == null)
                             continue;
-                        let P = h.flowdata[E][k];
-                        if (P != null && !fe(P.v) && P.ct != null && P.ct.t == "d") {
+                        let P = store.flowdata[E][k];
+                        if (P != null && !isRealNull(P.v) && P.ct != null && P.ct.t == "d") {
                             let z = mt("YYYY-MM-DD", P.v)
                                 , O = z.split("-")[0]
                                 , V = z.split("-")[1]
@@ -349,13 +349,13 @@ import { En, ht, sn } from "./099-ht.js";
                                     R[q] = 0)
                         } else {
                             let z, O;
-                            if ((P == null || fe(P.v)) && (P == null ? void 0 : P.mc)) {
+                            if ((P == null || isRealNull(P.v)) && (P == null ? void 0 : P.mc)) {
                                 let { r: V, c: q } = P.mc
-                                    , Y = h.flowdata[V][q];
+                                    , Y = store.flowdata[V][q];
                                 z = Y.v,
                                     O = Y.m
                             } else
-                                P == null || fe(P.v) ? (z = null,
+                                P == null || isRealNull(P.v) ? (z = null,
                                     O = null) : (z = P.v,
                                         O = P.m);
                             z in I || (I[z] = {}),
@@ -425,8 +425,8 @@ import { En, ht, sn } from "./099-ht.js";
                     , k = Zt.getComputeMap()
                     , b = $e.getComputeMap();
                 for (let P = u + 1; P <= d; P++) {
-                    let z = h.flowdata[P][f]
-                        , O = be.checkstatus(h.flowdata, P, f, "bg");
+                    let z = store.flowdata[P][f]
+                        , O = be.checkstatus(store.flowdata, P, f, "bg");
                     O == null && (O = "#ffffff");
                     let V = Zt.checksAF(P, f, k);
                     V != null && (O = V[1]);
@@ -434,14 +434,14 @@ import { En, ht, sn } from "./099-ht.js";
                     q != null && q.cellColor != null && (O = q.cellColor),
                         O.indexOf("rgb") > -1 && (O = En(O)),
                         O.length == 4 && (O = O.substr(0, 1) + O.substr(1, 1).repeat(2) + O.substr(2, 1).repeat(2) + O.substr(3, 1).repeat(2));
-                    let Y = be.checkstatus(h.flowdata, P, f, "fc");
+                    let Y = be.checkstatus(store.flowdata, P, f, "fc");
                     V != null && (Y = V[0]),
                         q != null && q.textColor != null && (Y = q.textColor),
                         Y.indexOf("rgb") > -1 && (Y = En(Y)),
                         Y.length == 4 && (Y = Y.substr(0, 1) + Y.substr(1, 1).repeat(2) + Y.substr(2, 1).repeat(2) + Y.substr(3, 1).repeat(2)),
-                        h.config != null && h.config.rowhidden != null && P in h.config.rowhidden ? (y[O] = 1,
-                            z != null && !fe(z.v) && (v[Y] = 1)) : (y[O] = 0,
-                                z != null && !fe(z.v) && (v[Y] = 0))
+                        store.config != null && store.config.rowhidden != null && P in store.config.rowhidden ? (y[O] = 1,
+                            z != null && !isRealNull(z.v) && (v[Y] = 1)) : (y[O] = 0,
+                                z != null && !isRealNull(z.v) && (v[Y] = 0))
                 }
                 let w = "";
                 if (JSON.stringify(y).length > 2 && Object.keys(y).length > 1) {
@@ -509,7 +509,7 @@ import { En, ht, sn } from "./099-ht.js";
                     , k = m.data("stc")
                     , b = m.data("edc")
                     , w = {};
-                $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").not($("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").eq(v - k).get(0)).each(function () {
+                $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").not($("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").eq(v - k).get(0)).each(function () {
                     let D = $(this)
                         , E = D.data("rowhidden");
                     if (E == "")
@@ -524,10 +524,10 @@ import { En, ht, sn } from "./099-ht.js";
                     , _ = Zt.getComputeMap()
                     , T = $e.getComputeMap();
                 for (let D = g + 1; D <= y; D++) {
-                    if (D in w || h.flowdata[D] == null)
+                    if (D in w || store.flowdata[D] == null)
                         continue;
-                    let E = h.flowdata[D][v]
-                        , P = be.checkstatus(h.flowdata, D, v, "bg")
+                    let E = store.flowdata[D][v]
+                        , P = be.checkstatus(store.flowdata, D, v, "bg")
                         , z = Zt.checksAF(D, v, _);
                     z != null && (P = z[1]);
                     let O = $e.checksCF(D, v, T);
@@ -535,40 +535,40 @@ import { En, ht, sn } from "./099-ht.js";
                         P = P == null ? "#ffffff" : P,
                         P.indexOf("rgb") > -1 && (P = En(P)),
                         P.length == 4 && (P = P.substr(0, 1) + P.substr(1, 1).repeat(2) + P.substr(2, 1).repeat(2) + P.substr(3, 1).repeat(2));
-                    let V = be.checkstatus(h.flowdata, D, v, "fc");
+                    let V = be.checkstatus(store.flowdata, D, v, "fc");
                     z != null && (V = z[0]),
                         O != null && O.textColor != null && (V = O.textColor),
                         V.indexOf("rgb") > -1 && (V = En(V)),
                         V.length == 4 && (V = V.substr(0, 1) + V.substr(1, 1).repeat(2) + V.substr(2, 1).repeat(2) + V.substr(3, 1).repeat(2)),
-                        d && f ? !(P in s) && (!(V in u) || E == null || fe(E.v)) && (C[D] = 0) : d ? P in s || (C[D] = 0) : f && (!(V in u) || E == null || fe(E.v)) && (C[D] = 0)
+                        d && f ? !(P in s) && (!(V in u) || E == null || isRealNull(E.v)) && (C[D] = 0) : d ? P in s || (C[D] = 0) : f && (!(V in u) || E == null || isRealNull(E.v)) && (C[D] = 0)
                 }
-                let A = $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").eq(v - k)
+                let A = $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").eq(v - k)
                     , R = Object.keys(C).length > 0
                     , I = $.extend(!0, w, C)
                     , F = Ln.parseJsonParm(A.data("rowhidden"));
                 zn(A, R, C, S, !0, g, y, v, k, b);
-                let N = lsDeepCopyObject(h.config);
+                let N = lsDeepCopyObject(store.config);
                 if (N.rowhidden = I,
-                    h.clearjfundo) {
+                    store.clearjfundo) {
                     let D = {};
                     D.type = "datachangeAll_filter",
-                        D.sheetIndex = h.currentSheetIndex,
-                        D.config = lsDeepCopyObject(h.config),
+                        D.sheetIndex = store.currentSheetIndex,
+                        D.config = lsDeepCopyObject(store.config),
                         D.curconfig = N,
                         D.optionstate = R,
                         D.optionsindex = v - k,
                         D.rowhidden = lsDeepCopyObject(C),
                         D.rowhidenPre = lsDeepCopyObject(F),
                         S != null && (D.caljs = S),
-                        h.jfundo.length = 0,
-                        h.jfredo.push(D)
+                        store.jfundo.length = 0,
+                        store.jfredo.push(D)
                 }
-                h.config = N,
-                    h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
-                    ne.saveParam("cg", h.currentSheetIndex, N.rowhidden, {
+                store.config = N,
+                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+                    server.saveParam("cg", store.currentSheetIndex, N.rowhidden, {
                         k: "rowhidden"
                     }),
-                    Ct(h.flowdata.length, h.flowdata[0].length),
+                    Ct(store.flowdata.length, store.flowdata[0].length),
                     $("#luckysheet-filter-menu, #luckysheet-filter-submenu, #luckysheet-filter-orderby-color-submenu").hide(),
                     tl()
             }),
@@ -659,19 +659,19 @@ import { En, ht, sn } from "./099-ht.js";
                     })
             }),
             $("#luckysheet-filter-initial").click(function () {
-                if (!It(h.currentSheetIndex, "filter"))
+                if (!It(store.currentSheetIndex, "filter"))
                     return;
                 $("#luckysheet-filter-menu .luckysheet-filter-selected-input").hide().find("input").val(),
                     $("#luckysheet-filter-selected span").data("type", "0").data("type", null).text(t.conditionNone);
                 let s = {};
                 s.type = "datachangeAll_filter_clear",
-                    s.sheetIndex = h.currentSheetIndex,
-                    s.config = lsDeepCopyObject(h.config),
-                    h.config.rowhidden = {},
-                    s.curconfig = lsDeepCopyObject(h.config),
-                    s.filter_save = lsDeepCopyObject(h.luckysheet_filter_save);
+                    s.sheetIndex = store.currentSheetIndex,
+                    s.config = lsDeepCopyObject(store.config),
+                    store.config.rowhidden = {},
+                    s.curconfig = lsDeepCopyObject(store.config),
+                    s.filter_save = lsDeepCopyObject(store.luckysheet_filter_save);
                 let u = [];
-                $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function () {
+                $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function () {
                     let d = $(this)
                         , f = d.hasClass("luckysheet-filter-options-active")
                         , m = Ln.parseJsonParm(d.data("rowhidden"))
@@ -688,18 +688,18 @@ import { En, ht, sn } from "./099-ht.js";
                     })
                 }),
                     s.optiongroups = u,
-                    h.jfundo.length = 0,
-                    h.jfredo.push(s),
-                    $("#luckysheet-filter-selected-sheet" + h.currentSheetIndex + ", #luckysheet-filter-options-sheet" + h.currentSheetIndex).remove(),
+                    store.jfundo.length = 0,
+                    store.jfredo.push(s),
+                    $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
                     $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
-                    h.luckysheetfile[K(h.currentSheetIndex)].filter = null,
-                    h.luckysheetfile[K(h.currentSheetIndex)].filter_select = null,
-                    ne.saveParam("fsc", h.currentSheetIndex, null),
-                    h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
-                    ne.saveParam("cg", h.currentSheetIndex, {}, {
+                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter = null,
+                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select = null,
+                    server.saveParam("fsc", store.currentSheetIndex, null),
+                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+                    server.saveParam("cg", store.currentSheetIndex, {}, {
                         k: "rowhidden"
                     }),
-                    Ct(h.flowdata.length, h.flowdata[0].length)
+                    Ct(store.flowdata.length, store.flowdata[0].length)
             }),
             $("#luckysheet-filter-byvalue-input").on("input propertychange", function () {
                 let s = $(this).val().toString();
@@ -726,7 +726,7 @@ import { En, ht, sn } from "./099-ht.js";
                     , m = s.data("stc")
                     , g = s.data("edc")
                     , y = {};
-                $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").not($("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").eq(f - m).get(0)).each(function () {
+                $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").not($("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").eq(f - m).get(0)).each(function () {
                     let T = $(this)
                         , A = T.data("rowhidden");
                     if (A == "")
@@ -755,69 +755,69 @@ import { En, ht, sn } from "./099-ht.js";
                         b.type = "1",
                             b.value1 = $("#luckysheet-filter-menu .luckysheet-filter-selected-input").eq(0).find("input").val();
                     for (let I = u + 1; I <= d; I++) {
-                        if (I in y || h.flowdata[I] == null)
+                        if (I in y || store.flowdata[I] == null)
                             continue;
-                        let F = h.flowdata[I][f];
+                        let F = store.flowdata[I][f];
                         if (R == "cellnull")
-                            F != null && !fe(F.v) && (k[I] = 0);
+                            F != null && !isRealNull(F.v) && (k[I] = 0);
                         else if (R == "cellnonull")
-                            (F == null || fe(F.v)) && (k[I] = 0);
+                            (F == null || isRealNull(F.v)) && (k[I] = 0);
                         else if (R == "textinclude") {
                             let N = b.value1;
-                            (F == null || fe(F.v) || F.m.indexOf(N) == -1) && (k[I] = 0)
+                            (F == null || isRealNull(F.v) || F.m.indexOf(N) == -1) && (k[I] = 0)
                         } else if (R == "textnotinclude") {
                             let N = b.value1;
-                            F == null || fe(F.v) || F.m.indexOf(N) > -1 && (k[I] = 0)
+                            F == null || isRealNull(F.v) || F.m.indexOf(N) > -1 && (k[I] = 0)
                         } else if (R == "textstart") {
                             let N = b.value1
                                 , D = N.length;
-                            (F == null || fe(F.v) || F.m.substr(0, D) != N) && (k[I] = 0)
+                            (F == null || isRealNull(F.v) || F.m.substr(0, D) != N) && (k[I] = 0)
                         } else if (R == "textend") {
                             let N = b.value1
                                 , D = N.length;
-                            (F == null || fe(F.v) || D > F.m.length || F.m.substr(F.m.length - D, D) != N) && (k[I] = 0)
+                            (F == null || isRealNull(F.v) || D > F.m.length || F.m.substr(F.m.length - D, D) != N) && (k[I] = 0)
                         } else if (R == "textequal") {
                             let N = b.value1;
-                            (F == null || fe(F.v) || F.m != N) && (k[I] = 0)
+                            (F == null || isRealNull(F.v) || F.m != N) && (k[I] = 0)
                         } else if (R == "dateequal") {
-                            let N = it(b.value1)[2];
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) != N && (k[I] = 0) : k[I] = 0
+                            let N = generateCellValue(b.value1)[2];
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) != N && (k[I] = 0) : k[I] = 0
                         } else if (R == "datelessthan") {
-                            let N = it(b.value1)[2];
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) >= N && (k[I] = 0) : k[I] = 0
+                            let N = generateCellValue(b.value1)[2];
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) >= N && (k[I] = 0) : k[I] = 0
                         } else if (R == "datemorethan") {
-                            let N = it(b.value1)[2];
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) <= N && (k[I] = 0) : k[I] = 0
+                            let N = generateCellValue(b.value1)[2];
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "d" ? parseInt(F.v) <= N && (k[I] = 0) : k[I] = 0
                         } else if (R == "morethan") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v <= N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v <= N && (k[I] = 0) : k[I] = 0
                         } else if (R == "moreequalthan") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v < N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v < N && (k[I] = 0) : k[I] = 0
                         } else if (R == "lessthan") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v >= N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v >= N && (k[I] = 0) : k[I] = 0
                         } else if (R == "lessequalthan") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v > N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v > N && (k[I] = 0) : k[I] = 0
                         } else if (R == "equal") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v != N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v != N && (k[I] = 0) : k[I] = 0
                         } else if (R == "noequal") {
                             let N = parseFloat(b.value1);
-                            F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v == N && (k[I] = 0) : k[I] = 0
+                            F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v == N && (k[I] = 0) : k[I] = 0
                         } else if (R == "include") {
                             let N = parseFloat(b.value1), D = parseFloat(b.value2), E, P;
                             N < D ? (E = N,
                                 P = D) : (P = N,
                                     E = D),
-                                F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? (F.v < E || F.v > P) && (k[I] = 0) : k[I] = 0
+                                F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? (F.v < E || F.v > P) && (k[I] = 0) : k[I] = 0
                         } else if (R == "noinclude") {
                             let N = parseFloat(b.value1), D = parseFloat(b.value2), E, P;
                             N < D ? (E = N,
                                 P = D) : (P = N,
                                     E = D),
-                                F == null || fe(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v >= E && F.v <= P && (k[I] = 0) : k[I] = 0
+                                F == null || isRealNull(F.v) ? k[I] = 0 : F.ct != null && F.ct.t == "n" ? F.v >= E && F.v <= P && (k[I] = 0) : k[I] = 0
                         }
                     }
                 } else {
@@ -839,14 +839,14 @@ import { En, ht, sn } from "./099-ht.js";
                         }
                     });
                     for (let T = u + 1; T <= d; T++) {
-                        if (T in y || h.flowdata[T] == null)
+                        if (T in y || store.flowdata[T] == null)
                             continue;
-                        let A = h.flowdata[T][f], R;
-                        if ((A == null || fe(A.v)) && (A == null ? void 0 : A.mc)) {
+                        let A = store.flowdata[T][f], R;
+                        if ((A == null || isRealNull(A.v)) && (A == null ? void 0 : A.mc)) {
                             let { r: I, c: F } = A.mc
-                                , N = h.flowdata[I][F];
+                                , N = store.flowdata[I][F];
                             R = N.v + "#$$$#" + N.m
-                        } else if (A == null || fe(A.v))
+                        } else if (A == null || isRealNull(A.v))
                             R = "null#$$$#null";
                         else if (A.ct != null && A.ct.t == "d") {
                             let I = mt("YYYY-MM-DD", A.v);
@@ -856,38 +856,38 @@ import { En, ht, sn } from "./099-ht.js";
                         R in v && (k[T] = 0)
                     }
                 }
-                let w = $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").eq(f - m)
+                let w = $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").eq(f - m)
                     , x = $("#luckysheet-filter-byvalue-select .ListBox input[type='checkbox']:visible:checked").length < $("#luckysheet-filter-byvalue-select .ListBox input[type='checkbox']:visible").length || $("#luckysheet-filter-byvalue-input").val().length > 0 || $("#luckysheet-filter-bycondition").next().is(":visible") && $("#luckysheet-filter-byvalue").next().is(":hidden") && $("#luckysheet-filter-selected span").data("value") != "null"
                     , C = $.extend(!0, y, k)
                     , S = Ln.parseJsonParm(w.data("rowhidden"));
                 zn(w, x, k, b, !0, u, d, f, m, g);
-                let _ = lsDeepCopyObject(h.config);
+                let _ = lsDeepCopyObject(store.config);
                 if (_.rowhidden = C,
-                    h.clearjfundo) {
+                    store.clearjfundo) {
                     let T = {};
                     T.type = "datachangeAll_filter",
-                        T.sheetIndex = h.currentSheetIndex,
-                        T.config = lsDeepCopyObject(h.config),
+                        T.sheetIndex = store.currentSheetIndex,
+                        T.config = lsDeepCopyObject(store.config),
                         T.curconfig = _,
                         T.optionstate = x,
                         T.optionsindex = f - m,
                         T.rowhidden = lsDeepCopyObject(k),
                         T.rowhidenPre = lsDeepCopyObject(S),
                         b != null && (T.caljs = b),
-                        h.jfundo.length = 0,
-                        h.jfredo.push(T)
+                        store.jfundo.length = 0,
+                        store.jfredo.push(T)
                 }
-                h.config = _,
-                    h.luckysheetfile[K(h.currentSheetIndex)].config = h.config,
-                    ne.saveParam("cg", h.currentSheetIndex, _.rowhidden, {
+                store.config = _,
+                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+                    server.saveParam("cg", store.currentSheetIndex, _.rowhidden, {
                         k: "rowhidden"
                     }),
-                    Ct(h.flowdata.length, h.flowdata[0].length),
+                    Ct(store.flowdata.length, store.flowdata[0].length),
                     $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
                     tl()
             })
     }
-    var kn = Ie(() => {
+    var kn = lazyInit(() => {
         Et();
         Kt();
         Mt();

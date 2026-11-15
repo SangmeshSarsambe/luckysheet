@@ -1,9 +1,9 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Gn, jt, pl, ya } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { ur, va } from "./015-va.browser.js";
 import { mo, xi } from "./027-mo.js";
 import { pn, xl } from "./029-pn.js";
@@ -11,86 +11,86 @@ import { Yt, qs } from "./030-Yt.js";
 import { Pr, ot } from "./031-Pr.js";
 import { Lr, Tr, dr } from "./033-dr.js";
 import { Na, Zt } from "./042-Na.alternate-format.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
-import { Je, Pl } from "./049-Pl.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
+import { methods, Pl } from "./049-Pl.js";
 import { Ks, za } from "./051-za.js";
 import { Be, on } from "./059-on.pivot-table.js";
 import { Kl, fc } from "./060-fc.sparkline.js";
 import { $e, mr } from "./067-mr.condition-format.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { L, ht, lt, ra } from "./099-ht.js";
+import { typeOf, ht, columnIndexToLetters, ra } from "./099-ht.js";
 
     function ua(e, n, t) {
         e == null && (e = $("#luckysheet-cell-main").scrollTop()),
-            n == null && (n = h.luckysheetTableContentHW[1]),
-            t == null && (t = h.columnHeaderHeight);
+            n == null && (n = store.luckysheetTableContentHW[1]),
+            t == null && (t = store.columnHeaderHeight);
         let l = $("#luckysheetTableContent").get(0).getContext("2d");
         l.save(),
-            l.scale(h.devicePixelRatio, h.devicePixelRatio),
-            l.clearRect(0, t, h.rowHeaderWidth - 1, n),
+            l.scale(store.devicePixelRatio, store.devicePixelRatio),
+            l.clearRect(0, t, store.rowHeaderWidth - 1, n),
             l.font = Gn(),
             l.textBaseline = pl.textBaseline,
             l.fillStyle = pl.fillStyle;
         let a, o;
-        a = ot(h.visibledatarow, e),
-            o = ot(h.visibledatarow, e + n),
+        a = ot(store.visibledatarow, e),
+            o = ot(store.visibledatarow, e + n),
             a == -1 && (a = 0),
-            o == -1 && (o = h.visibledatarow.length - 1),
+            o == -1 && (o = store.visibledatarow.length - 1),
             l.save(),
             l.beginPath(),
-            l.rect(0, t - 1, h.rowHeaderWidth - 1, n - 2),
+            l.rect(0, t - 1, store.rowHeaderWidth - 1, n - 2),
             l.clip();
         let s, u, d = .5, f;
         for (let m = a; m <= o; m++) {
-            m == 0 ? u = -e - 1 : u = h.visibledatarow[m - 1] - e - 1,
-                s = h.visibledatarow[m] - e;
+            m == 0 ? u = -e - 1 : u = store.visibledatarow[m - 1] - e - 1,
+                s = store.visibledatarow[m] - e;
             let g = a == m ? -2 : 0
                 , y = o == m ? -2 : 0;
-            if (!!Je.createHookFunction("rowTitleCellRenderBefore", m + 1, {
+            if (!!methods.createHookFunction("rowTitleCellRenderBefore", m + 1, {
                 r: m,
                 top: u + t + g,
-                width: h.rowHeaderWidth - 1,
+                width: store.rowHeaderWidth - 1,
                 height: s - u + 1 + y - g
             }, l)) {
-                if (!(h.config.rowhidden != null && h.config.rowhidden[m] != null)) {
+                if (!(store.config.rowhidden != null && store.config.rowhidden[m] != null)) {
                     l.fillStyle = "#ffffff",
-                        l.fillRect(0, u + t + g, h.rowHeaderWidth - 1, s - u + 1 + y - g),
+                        l.fillRect(0, u + t + g, store.rowHeaderWidth - 1, s - u + 1 + y - g),
                         l.fillStyle = "#000000",
                         l.save(),
-                        l.scale(h.zoomRatio, h.zoomRatio);
+                        l.scale(store.zoomRatio, store.zoomRatio);
                     let v = Lr(m + 1, l)
-                        , k = (h.rowHeaderWidth - v.width) / 2
+                        , k = (store.rowHeaderWidth - v.width) / 2
                         , b = u + (s - u) / 2 + t;
-                    l.fillText(m + 1, k / h.zoomRatio, b / h.zoomRatio),
+                    l.fillText(m + 1, k / store.zoomRatio, b / store.zoomRatio),
                         l.restore()
                 }
                 l.beginPath(),
-                    l.moveTo(h.rowHeaderWidth - 2 + d, u + t - 2),
-                    l.lineTo(h.rowHeaderWidth - 2 + d, s + t - 2),
+                    l.moveTo(store.rowHeaderWidth - 2 + d, u + t - 2),
+                    l.lineTo(store.rowHeaderWidth - 2 + d, s + t - 2),
                     l.lineWidth = 1,
                     l.strokeStyle = pl.strokeStyle,
                     l.stroke(),
                     l.closePath(),
-                    h.config.rowhidden != null && h.config.rowhidden[m] == null && h.config.rowhidden[m + 1] != null ? (l.beginPath(),
+                    store.config.rowhidden != null && store.config.rowhidden[m] == null && store.config.rowhidden[m + 1] != null ? (l.beginPath(),
                         l.moveTo(-1, s + t - 4 + d),
-                        l.lineTo(h.rowHeaderWidth - 1, s + t - 4 + d),
+                        l.lineTo(store.rowHeaderWidth - 1, s + t - 4 + d),
                         l.closePath(),
-                        l.stroke()) : (h.config.rowhidden == null || h.config.rowhidden[m] == null) && (l.beginPath(),
+                        l.stroke()) : (store.config.rowhidden == null || store.config.rowhidden[m] == null) && (l.beginPath(),
                             l.moveTo(-1, s + t - 2 + d),
-                            l.lineTo(h.rowHeaderWidth - 1, s + t - 2 + d),
+                            l.lineTo(store.rowHeaderWidth - 1, s + t - 2 + d),
                             l.closePath(),
                             l.stroke()),
-                    h.config.rowhidden != null && h.config.rowhidden[m - 1] != null && f != null && (l.beginPath(),
+                    store.config.rowhidden != null && store.config.rowhidden[m - 1] != null && f != null && (l.beginPath(),
                         l.moveTo(-1, f + t + d),
-                        l.lineTo(h.rowHeaderWidth - 1, f + t + d),
+                        l.lineTo(store.rowHeaderWidth - 1, f + t + d),
                         l.closePath(),
                         l.stroke()),
                     f = s,
-                    Je.createHookFunction("rowTitleCellRenderAfter", m + 1, {
+                    methods.createHookFunction("rowTitleCellRenderAfter", m + 1, {
                         r: m,
                         top: u + t + g,
-                        width: h.rowHeaderWidth - 1,
+                        width: store.rowHeaderWidth - 1,
                         height: s - u + 1 + y - g
                     }, l)
             }
@@ -100,76 +100,76 @@ import { L, ht, lt, ra } from "./099-ht.js";
     }
     function ha(e, n, t) {
         e == null && (e = $("#luckysheet-cell-main").scrollLeft()),
-            n == null && (n = h.luckysheetTableContentHW[0]),
-            t == null && (t = h.rowHeaderWidth);
+            n == null && (n = store.luckysheetTableContentHW[0]),
+            t == null && (t = store.rowHeaderWidth);
         let l = $("#luckysheetTableContent").get(0).getContext("2d");
         l.save(),
-            l.scale(h.devicePixelRatio, h.devicePixelRatio),
-            l.clearRect(t, 0, n, h.columnHeaderHeight - 1),
+            l.scale(store.devicePixelRatio, store.devicePixelRatio),
+            l.clearRect(t, 0, n, store.columnHeaderHeight - 1),
             l.font = Gn(),
             l.textBaseline = pl.textBaseline,
             l.fillStyle = pl.fillStyle;
         let a, o;
-        a = ot(h.visibledatacolumn, e),
-            o = ot(h.visibledatacolumn, e + n),
+        a = ot(store.visibledatacolumn, e),
+            o = ot(store.visibledatacolumn, e + n),
             a == -1 && (a = 0),
-            o == -1 && (o = h.visibledatacolumn.length - 1),
+            o == -1 && (o = store.visibledatacolumn.length - 1),
             l.save(),
             l.beginPath(),
-            l.rect(t - 1, 0, n, h.columnHeaderHeight - 1),
+            l.rect(t - 1, 0, n, store.columnHeaderHeight - 1),
             l.clip();
         let s, u, d = .5, f;
         for (let m = a; m <= o; m++) {
-            m == 0 ? u = -e : u = h.visibledatacolumn[m - 1] - e,
-                s = h.visibledatacolumn[m] - e;
-            let g = lt(m);
-            if (!!Je.createHookFunction("columnTitleCellRenderBefore", g, {
+            m == 0 ? u = -e : u = store.visibledatacolumn[m - 1] - e,
+                s = store.visibledatacolumn[m] - e;
+            let g = columnIndexToLetters(m);
+            if (!!methods.createHookFunction("columnTitleCellRenderBefore", g, {
                 c: m,
                 left: u + t - 1,
                 width: s - u,
-                height: h.columnHeaderHeight - 1
+                height: store.columnHeaderHeight - 1
             }, l)) {
-                if (!(h.config.colhidden != null && h.config.colhidden[m] != null)) {
+                if (!(store.config.colhidden != null && store.config.colhidden[m] != null)) {
                     l.fillStyle = "#ffffff",
-                        l.fillRect(u + t - 1, 0, s - u, h.columnHeaderHeight - 1),
+                        l.fillRect(u + t - 1, 0, s - u, store.columnHeaderHeight - 1),
                         l.fillStyle = "#000000",
                         l.save(),
-                        l.scale(h.zoomRatio, h.zoomRatio);
+                        l.scale(store.zoomRatio, store.zoomRatio);
                     let y = Lr(g, l)
                         , v = Math.round(u + (s - u) / 2 + t - y.width / 2)
-                        , k = Math.round(h.columnHeaderHeight / 2);
-                    l.fillText(g, v / h.zoomRatio, k / h.zoomRatio),
+                        , k = Math.round(store.columnHeaderHeight / 2);
+                    l.fillText(g, v / store.zoomRatio, k / store.zoomRatio),
                         l.restore()
                 }
-                h.config.colhidden != null && h.config.colhidden[m] == null && h.config.colhidden[m + 1] != null ? (l.beginPath(),
+                store.config.colhidden != null && store.config.colhidden[m] == null && store.config.colhidden[m + 1] != null ? (l.beginPath(),
                     l.moveTo(s + t - 4 + d, 0),
-                    l.lineTo(s + t - 4 + d, h.columnHeaderHeight - 2),
+                    l.lineTo(s + t - 4 + d, store.columnHeaderHeight - 2),
                     l.lineWidth = 1,
                     l.strokeStyle = pl.strokeStyle,
                     l.closePath(),
-                    l.stroke()) : (h.config.colhidden == null || h.config.colhidden[m] == null) && (l.beginPath(),
+                    l.stroke()) : (store.config.colhidden == null || store.config.colhidden[m] == null) && (l.beginPath(),
                         l.moveTo(s + t - 2 + d, 0),
-                        l.lineTo(s + t - 2 + d, h.columnHeaderHeight - 2),
+                        l.lineTo(s + t - 2 + d, store.columnHeaderHeight - 2),
                         l.lineWidth = 1,
                         l.strokeStyle = pl.strokeStyle,
                         l.closePath(),
                         l.stroke()),
-                    h.config.colhidden != null && h.config.colhidden[m - 1] != null && f != null && (l.beginPath(),
+                    store.config.colhidden != null && store.config.colhidden[m - 1] != null && f != null && (l.beginPath(),
                         l.moveTo(f + t + d, 0),
-                        l.lineTo(f + t + d, h.columnHeaderHeight - 2),
+                        l.lineTo(f + t + d, store.columnHeaderHeight - 2),
                         l.closePath(),
                         l.stroke()),
                     l.beginPath(),
-                    l.moveTo(u + t - 1, h.columnHeaderHeight - 2 + d),
-                    l.lineTo(s + t - 1, h.columnHeaderHeight - 2 + d),
+                    l.moveTo(u + t - 1, store.columnHeaderHeight - 2 + d),
+                    l.lineTo(s + t - 1, store.columnHeaderHeight - 2 + d),
                     l.stroke(),
                     l.closePath(),
                     f = s,
-                    Je.createHookFunction("columnTitleCellRenderAfter", g, {
+                    methods.createHookFunction("columnTitleCellRenderAfter", g, {
                         c: m,
                         left: u + t - 1,
                         width: s - u,
-                        height: h.columnHeaderHeight - 1
+                        height: store.columnHeaderHeight - 1
                     }, l)
             }
         }
@@ -177,22 +177,22 @@ import { L, ht, lt, ra } from "./099-ht.js";
             l.restore()
     }
     function Vl(e, n, t, l, a, o, s, u, d) {
-        if (h.flowdata == null)
+        if (store.flowdata == null)
             return;
-        let f = ve.getSheetByIndex();
-        clearTimeout(h.measureTextCacheTimeOut),
+        let f = sheetManage.getSheetByIndex();
+        clearTimeout(store.measureTextCacheTimeOut),
             e == null && (e = $("#luckysheet-cell-main").scrollLeft()),
             n == null && (n = $("#luckysheet-cell-main").scrollTop()),
-            t == null && (t = h.luckysheetTableContentHW[0]),
-            l == null && (l = h.luckysheetTableContentHW[1]),
-            a == null && (a = h.rowHeaderWidth),
-            o == null && (o = h.columnHeaderHeight),
+            t == null && (t = store.luckysheetTableContentHW[0]),
+            l == null && (l = store.luckysheetTableContentHW[1]),
+            a == null && (a = store.rowHeaderWidth),
+            o == null && (o = store.columnHeaderHeight),
             s == null && (s = 0),
             u == null && (u = 0);
         let m = null;
         if (d == null)
             m = $("#luckysheetTableContent").get(0).getContext("2d");
-        else if (L(d) == "object")
+        else if (typeOf(d) == "object")
             try {
                 m = d.get(0).getContext("2d")
             } catch (E) {
@@ -201,28 +201,28 @@ import { L, ht, lt, ra } from "./099-ht.js";
         else
             m = $("#" + d).get(0).getContext("2d");
         m.save(),
-            m.scale(h.devicePixelRatio, h.devicePixelRatio),
-            m.clearRect(0, 0, h.luckysheetTableContentHW[0], h.luckysheetTableContentHW[1]);
+            m.scale(store.devicePixelRatio, store.devicePixelRatio),
+            m.clearRect(0, 0, store.luckysheetTableContentHW[0], store.luckysheetTableContentHW[1]);
         let g, y, v, k;
-        g = ot(h.visibledatarow, n),
-            y = ot(h.visibledatarow, n + l),
+        g = ot(store.visibledatarow, n),
+            y = ot(store.visibledatarow, n + l),
             g == -1 && (g = 0),
             g += u,
-            y == -1 && (y = h.visibledatarow.length - 1),
+            y == -1 && (y = store.visibledatarow.length - 1),
             y += u,
-            y >= h.visibledatarow.length && (y = h.visibledatarow.length - 1),
-            v = ot(h.visibledatacolumn, e),
-            k = ot(h.visibledatacolumn, e + t),
+            y >= store.visibledatarow.length && (y = store.visibledatarow.length - 1),
+            v = ot(store.visibledatacolumn, e),
+            k = ot(store.visibledatacolumn, e + t),
             v == -1 && (v = 0),
             v += s,
-            k == -1 && (k = h.visibledatacolumn.length - 1),
+            k == -1 && (k = store.visibledatacolumn.length - 1),
             k += s,
-            k >= h.visibledatacolumn.length && (k = h.visibledatacolumn.length - 1);
+            k >= store.visibledatacolumn.length && (k = store.visibledatacolumn.length - 1);
         let b, w, x, C;
-        g == 0 ? b = 0 : b = h.visibledatarow[g - 1],
-            w = h.visibledatarow[y],
-            v == 0 ? x = 0 : x = h.visibledatacolumn[v - 1],
-            C = h.visibledatacolumn[k],
+        g == 0 ? b = 0 : b = store.visibledatarow[g - 1],
+            w = store.visibledatarow[y],
+            v == 0 ? x = 0 : x = store.visibledatacolumn[v - 1],
+            C = store.visibledatacolumn[k],
             m.fillStyle = "#ffffff",
             m.fillRect(a - 1, o - 1, C - e, w - n),
             m.font = Gn(),
@@ -231,23 +231,23 @@ import { L, ht, lt, ra } from "./099-ht.js";
             , _ = {}
             , T = {}
             , A = .5;
-        Je.createHookFunction("cellAllRenderBefore", h.flowdata, f, m);
+        methods.createHookFunction("cellAllRenderBefore", store.flowdata, f, m);
         for (let E = g; E <= y; E++) {
             let P;
-            E == 0 ? P = -n - 1 : P = h.visibledatarow[E - 1] - n - 1;
-            let z = h.visibledatarow[E] - n;
-            if (!(h.config.rowhidden != null && h.config.rowhidden[E] != null))
+            E == 0 ? P = -n - 1 : P = store.visibledatarow[E - 1] - n - 1;
+            let z = store.visibledatarow[E] - n;
+            if (!(store.config.rowhidden != null && store.config.rowhidden[E] != null))
                 for (let O = v; O <= k; O++) {
                     let V;
-                    O == 0 ? V = -e : V = h.visibledatacolumn[O - 1] - e;
-                    let q = h.visibledatacolumn[O] - e;
-                    if (h.config.colhidden != null && h.config.colhidden[O] != null)
+                    O == 0 ? V = -e : V = store.visibledatacolumn[O - 1] - e;
+                    let q = store.visibledatacolumn[O] - e;
+                    if (store.config.colhidden != null && store.config.colhidden[O] != null)
                         continue;
-                    let Y = h.defaultcollen;
-                    if (h.config.columnlen != null && h.config.columnlen[O] != null && (Y = h.config.columnlen[O]),
-                        h.flowdata[E] != null && h.flowdata[E][O] != null) {
-                        let X = h.flowdata[E][O];
-                        if (L(X) == "object" && "mc" in X)
+                    let Y = store.defaultcollen;
+                    if (store.config.columnlen != null && store.config.columnlen[O] != null && (Y = store.config.columnlen[O]),
+                        store.flowdata[E] != null && store.flowdata[E][O] != null) {
+                        let X = store.flowdata[E][O];
+                        if (typeOf(X) == "object" && "mc" in X)
                             if (T[E + "_" + O] = {
                                 start_r: P,
                                 start_c: V,
@@ -292,7 +292,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         }
                 }
         }
-        let R = xi(h.luckysheetfile[K(h.currentSheetIndex)].dynamicArray)
+        let R = xi(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].dynamicArray)
             , I = Zt.getComputeMap()
             , F = $e.getComputeMap()
             , N = yp(m, v, k, g, y)
@@ -306,16 +306,16 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 , Y = P.end_r
                 , X = P.end_c
                 , ee = P.firstcolumnlen;
-            if (h.flowdata[z] != null)
-                if (h.flowdata[z][O] == null)
+            if (store.flowdata[z] != null)
+                if (store.flowdata[z][O] == null)
                     mc(z, O, V, q, Y, X, m, I, F, a, o, R, N, v, k, n, e, A);
                 else {
-                    let te = h.flowdata[z][O]
+                    let te = store.flowdata[z][O]
                         , ce = null;
                     if (typeof te == "object" && "mc" in te ? D.push(S[E]) : ce = qs(z, O),
                         ce == null || ce.toString().length == 0) {
                         mc(z, O, V, q, Y, X, m, I, F, a, o, R, N, v, k, n, e, A);
-                        let se = be.borderfix(h.flowdata, z, O)
+                        let se = be.borderfix(store.flowdata, z, O)
                             , ie = [q + a + se[0], V + o + se[1], X - q - 3 + se[2], Y - V - 3 - 1 + se[3]];
                         bf(z, O, ie[0], ie[1], "luckysheetTableContent", m)
                     } else
@@ -332,20 +332,20 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 , Y = P.end_r - 1
                 , X = P.end_c - 1
                 , ee = P.firstcolumnlen
-                , te = h.flowdata[z][O]
+                , te = store.flowdata[z][O]
                 , ce = null
                 , se = te.mc;
             ce = qs(se.r, se.c),
                 z = se.r,
                 O = se.c;
-            let ie = h.flowdata[z][O];
-            if (O == 0 ? q = -e : q = h.visibledatacolumn[O - 1] - e,
-                z == 0 ? V = -n - 1 : V = h.visibledatarow[z - 1] - n - 1,
-                Y = h.visibledatarow[z + ie.mc.rs - 1] - n,
-                X = h.visibledatacolumn[O + ie.mc.cs - 1] - e,
+            let ie = store.flowdata[z][O];
+            if (O == 0 ? q = -e : q = store.visibledatacolumn[O - 1] - e,
+                z == 0 ? V = -n - 1 : V = store.visibledatarow[z - 1] - n - 1,
+                Y = store.visibledatarow[z + ie.mc.rs - 1] - n,
+                X = store.visibledatacolumn[O + ie.mc.cs - 1] - e,
                 ce == null || ce.toString().length == 0) {
                 mc(z, O, V, q, Y, X, m, I, F, a, o, R, N, v, k, n, e, A, !0);
-                let ue = be.borderfix(h.flowdata, z, O)
+                let ue = be.borderfix(store.flowdata, z, O)
                     , he = [q + a + ue[0], V + o + ue[1], X - q - 3 + ue[2], Y - V - 3 - 1 + ue[3]];
                 bf(z, O, he[0], he[1], "luckysheetTableContent", m)
             } else
@@ -354,13 +354,13 @@ import { L, ht, lt, ra } from "./099-ht.js";
         }
         for (let E = g; E <= y; E++) {
             let P;
-            E == 0 ? P = -n - 1 : P = h.visibledatarow[E - 1] - n - 1;
-            let z = h.visibledatarow[E] - n;
+            E == 0 ? P = -n - 1 : P = store.visibledatarow[E - 1] - n - 1;
+            let z = store.visibledatarow[E] - n;
             for (let O = v; O <= k; O++) {
                 let V;
-                O == 0 ? V = -e : V = h.visibledatacolumn[O - 1] - e;
-                let q = h.visibledatacolumn[O] - e;
-                !!h.luckysheetcurrentisPivotTable && Be.drawPivotTable ? ((O == 0 || O == 5) && E <= 11 && (m.beginPath(),
+                O == 0 ? V = -e : V = store.visibledatacolumn[O - 1] - e;
+                let q = store.visibledatacolumn[O] - e;
+                !!store.luckysheetcurrentisPivotTable && Be.drawPivotTable ? ((O == 0 || O == 5) && E <= 11 && (m.beginPath(),
                     m.moveTo(q - 2 + A + a, P + o),
                     m.lineTo(q - 2 + A + a, z - 2 + A + o),
                     m.lineWidth = 1,
@@ -378,8 +378,8 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         m.font = "bold 30px Arial",
                         m.fillStyle = "#626675",
                         m.textAlign = "center",
-                        m.fillText(Q().pivotTable.title, V + (q - V) / 2 + 4 + a, P + (z - P) / 2 - 1 + o),
-                        m.restore())) : h.luckysheetcurrentisPivotTable && O < Be.pivotTableBoundary[1] && E < Be.pivotTableBoundary[0] && (m.beginPath(),
+                        m.fillText(getLocale().pivotTable.title, V + (q - V) / 2 + 4 + a, P + (z - P) / 2 - 1 + o),
+                        m.restore())) : store.luckysheetcurrentisPivotTable && O < Be.pivotTableBoundary[1] && E < Be.pivotTableBoundary[0] && (m.beginPath(),
                             m.moveTo(q - 2 + A + a, P + o),
                             m.lineTo(q - 2 + A + a, z - 2 + A + o),
                             m.lineWidth = 1,
@@ -395,7 +395,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                             m.stroke())
             }
         }
-        if (h.config.borderInfo != null && h.config.borderInfo.length > 0) {
+        if (store.config.borderInfo != null && store.config.borderInfo.length > 0) {
             let E = function (q, Y, X, ee, te, ce, se, ie, ue) {
                 let he = q
                     , J = ee - 2 + A + se
@@ -469,29 +469,29 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 }
             }
         }
-        k == h.visibledatacolumn.length - 1 && m.clearRect(C - e + a - 1, o - 1, h.ch_width - h.visibledatacolumn[k], w - n),
+        k == store.visibledatacolumn.length - 1 && m.clearRect(C - e + a - 1, o - 1, store.ch_width - store.visibledatacolumn[k], w - n),
             m.restore(),
-            h.measureTextCacheTimeOut = setTimeout(() => {
-                h.measureTextCache = {},
-                    h.measureTextCellInfoCache = {},
-                    h.cellOverflowMapCache = {}
+            store.measureTextCacheTimeOut = setTimeout(() => {
+                store.measureTextCache = {},
+                    store.measureTextCellInfoCache = {},
+                    store.cellOverflowMapCache = {}
             }
                 , 500)
     }
     function yp(e, n, t, l, a) {
         let o = {}
-            , s = h.flowdata;
+            , s = store.flowdata;
         for (let u = l; u <= a; u++) {
             if (s[u] == null)
                 continue;
-            if (h.cellOverflowMapCache[u] != null) {
-                o[u] = h.cellOverflowMapCache[u];
+            if (store.cellOverflowMapCache[u] != null) {
+                o[u] = store.cellOverflowMapCache[u];
                 continue
             }
             let d = !1;
             for (let f = 0; f < s[u].length; f++) {
                 let m = s[u][f];
-                if (!(h.config.colhidden != null && h.config.colhidden[f] != null) && m != null && (!fe(m.v) || xl(m)) && m.mc == null && m.tb == "1") {
+                if (!(store.config.colhidden != null && store.config.colhidden[f] != null) && m != null && (!isRealNull(m.v) || xl(m)) && m.mc == null && m.tb == "1") {
                     let g = be.checkstatus(s, u, f, "ht")
                         , y = Tr(m, e, {
                             r: u,
@@ -499,7 +499,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         })
                         , v = 0;
                     y != null && (v = y.textWidthAll);
-                    let k = f - 1 < 0 ? 0 : h.visibledatacolumn[f - 1], b = h.visibledatacolumn[f], w, x;
+                    let k = f - 1 < 0 ? 0 : store.visibledatacolumn[f - 1], b = store.visibledatacolumn[f], w, x;
                     if (b - k < v) {
                         if (g == "0") {
                             let C = Ba(u, f, f - 1, "forward", g, v)
@@ -530,12 +530,12 @@ import { L, ht, lt, ra } from "./099-ht.js";
                     }
                 }
             }
-            d && (h.cellOverflowMapCache[u] = o[u])
+            d && (store.cellOverflowMapCache[u] = o[u])
         }
         return o
     }
     function Ba(e, n, t, l, a, o) {
-        let s = h.flowdata;
+        let s = store.flowdata;
         if (l == "forward" && t < 0)
             return {
                 success: !1,
@@ -549,19 +549,19 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 c: t
             };
         let u = s[e][t];
-        if (u != null && (!fe(u.v) || u.mc != null))
+        if (u != null && (!isRealNull(u.v) || u.mc != null))
             return {
                 success: !1,
                 r: e,
                 c: t
             };
-        let d = n - 1 < 0 ? 0 : h.visibledatacolumn[n - 1]
-            , f = h.visibledatacolumn[n]
+        let d = n - 1 < 0 ? 0 : store.visibledatacolumn[n - 1]
+            , f = store.visibledatacolumn[n]
             , m = o - (f - d);
         a == "0" ? (d -= m / 2,
             f += m / 2) : a == "1" ? f += m : a == "2" && (d -= m);
-        let g = t - 1 < 0 ? 0 : h.visibledatacolumn[t - 1]
-            , y = h.visibledatacolumn[t];
+        let g = t - 1 < 0 ? 0 : store.visibledatacolumn[t - 1]
+            , y = store.visibledatacolumn[t];
         if (l == "forward")
             return d < g ? Ba(e, n, t - 1, l, a, o) : d < y ? {
                 success: !0,
@@ -618,20 +618,20 @@ import { L, ht, lt, ra } from "./099-ht.js";
             , o = t.pos_y;
         if (l != null) {
             e.rotate != 0 && e.type != "verticalWrap" && (n.save(),
-                n.translate((a + e.textLeftAll) / h.zoomRatio, (o + e.textTopAll) / h.zoomRatio),
+                n.translate((a + e.textLeftAll) / store.zoomRatio, (o + e.textTopAll) / store.zoomRatio),
                 n.rotate(-e.rotate * Math.PI / 180),
-                n.translate(-(e.textLeftAll + a) / h.zoomRatio, -(o + e.textTopAll) / h.zoomRatio));
+                n.translate(-(e.textLeftAll + a) / store.zoomRatio, -(o + e.textTopAll) / store.zoomRatio));
             for (let s = 0; s < l.length; s++) {
                 let u = l[s];
                 u.inline === !0 && u.style != null ? (n.font = u.style.fontset,
                     n.fillStyle = u.style.fc) : n.font = u.style;
                 let d = typeof u.content == "object" ? u.content.m : u.content;
-                if (n.fillText(d, (a + u.left) / h.zoomRatio, (o + u.top) / h.zoomRatio),
+                if (n.fillText(d, (a + u.left) / store.zoomRatio, (o + u.top) / store.zoomRatio),
                     u.cancelLine != null) {
                     let f = u.cancelLine;
                     n.beginPath(),
-                        n.moveTo(Math.floor((a + f.startX) / h.zoomRatio) + .5, Math.floor((o + f.startY) / h.zoomRatio) + .5),
-                        n.lineTo(Math.floor((a + f.endX) / h.zoomRatio) + .5, Math.floor((o + f.endY) / h.zoomRatio) + .5),
+                        n.moveTo(Math.floor((a + f.startX) / store.zoomRatio) + .5, Math.floor((o + f.startY) / store.zoomRatio) + .5),
+                        n.lineTo(Math.floor((a + f.endX) / store.zoomRatio) + .5, Math.floor((o + f.endY) / store.zoomRatio) + .5),
                         n.lineWidth = Math.floor(f.fs / 9),
                         n.strokeStyle = n.fillStyle,
                         n.stroke(),
@@ -642,8 +642,8 @@ import { L, ht, lt, ra } from "./099-ht.js";
                     for (let m = 0; m < f.length; m++) {
                         let g = f[m];
                         n.beginPath(),
-                            n.moveTo(Math.floor((a + g.startX) / h.zoomRatio) + .5, Math.floor((o + g.startY) / h.zoomRatio)),
-                            n.lineTo(Math.floor((a + g.endX) / h.zoomRatio) + .5, Math.floor((o + g.endY) / h.zoomRatio) + .5),
+                            n.moveTo(Math.floor((a + g.startX) / store.zoomRatio) + .5, Math.floor((o + g.startY) / store.zoomRatio)),
+                            n.lineTo(Math.floor((a + g.endX) / store.zoomRatio) + .5, Math.floor((o + g.endY) / store.zoomRatio) + .5),
                             n.lineWidth = Math.floor(g.fs / 9),
                             n.strokeStyle = n.fillStyle,
                             n.stroke(),
@@ -654,7 +654,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
             e.rotate != 0 && e.type != "verticalWrap" && n.restore()
         }
     }
-    var bf, mc, wf, xf, Fi = Ie(() => {
+    var bf, mc, wf, xf, Fi = lazyInit(() => {
         on();
         mr();
         Na();
@@ -677,19 +677,19 @@ import { L, ht, lt, ra } from "./099-ht.js";
         vt();
         gl();
         bf = function (e, n, t, l, a, o) {
-            if (h.flowdata[e] == null || h.flowdata[e][n] == null)
+            if (store.flowdata[e] == null || store.flowdata[e][n] == null)
                 return;
-            let s = h.flowdata[e][n].spl;
+            let s = store.flowdata[e][n].spl;
             if (s != null) {
                 if (typeof s == "string" && (s = new Function("return " + s)()),
-                    L(s) == "object") {
+                    typeOf(s) == "object") {
                     let u = s
                         , d = u.offsetX
                         , f = u.offsetY;
                     d = d == null ? 0 : d,
                         f = f == null ? 0 : f,
                         Kl.render(u.shapeseq, u.shapes, t + d, l + f, u.pixelWidth, u.pixelHeight, a, o)
-                } else if (L(s) == "array" && L(s[0]) == "object")
+                } else if (typeOf(s) == "array" && typeOf(s[0]) == "object")
                     for (let u = 0; u < s.length; u++) {
                         let d = s[u]
                             , f = d.offsetX
@@ -704,21 +704,21 @@ import { L, ht, lt, ra } from "./099-ht.js";
             mc = function (e, n, t, l, a, o, s, u, d, f, m, g, y, v, k, b, w, x, C) {
                 let S = Zt.checksAF(e, n, u)
                     , _ = $e.checksCF(e, n, d)
-                    , T = be.borderfix(h.flowdata, e, n)
-                    , A = be.checkstatus(h.flowdata, e, n, "bg");
+                    , T = be.borderfix(store.flowdata, e, n)
+                    , A = be.checkstatus(store.flowdata, e, n, "bg");
                 S != null && S[1] != null && (A = S[1]),
                     _ != null && _.cellColor != null && (A = _.cellColor),
-                    h.flowdata[e][n] != null && h.flowdata[e][n].tc != null && (A = h.flowdata[e][n].tc),
+                    store.flowdata[e][n] != null && store.flowdata[e][n].tc != null && (A = store.flowdata[e][n].tc),
                     A == null ? s.fillStyle = "#FFFFFF" : s.fillStyle = A;
                 let R = [l + f + T[0] + 1, t + m + T[1] + 1, o - l + T[2] - (C ? 1 : 0) - 1, a - t + T[3] - 1];
-                if (!Je.createHookFunction("cellRenderBefore", h.flowdata[e][n], {
+                if (!methods.createHookFunction("cellRenderBefore", store.flowdata[e][n], {
                     r: e,
                     c: n,
                     start_r: R[1],
                     start_c: R[0],
                     end_r: R[3] + R[1],
                     end_c: R[2] + R[0]
-                }, ve.getSheetByIndex(), s))
+                }, sheetManage.getSheetByIndex(), s))
                     return;
                 if (s.fillRect(R[0], R[1], R[2], R[3]),
                     e + "_" + n in g) {
@@ -732,9 +732,9 @@ import { L, ht, lt, ra } from "./099-ht.js";
                     s.textBaseline = "bottom",
                         s.fillText(F == null ? "" : F, D, P)
                 }
-                if (h.flowdata[e][n] != null && h.flowdata[e][n].ps != null) {
-                    let F = 8 * h.zoomRatio
-                        , N = 8 * h.zoomRatio;
+                if (store.flowdata[e][n] != null && store.flowdata[e][n].ps != null) {
+                    let F = 8 * store.zoomRatio
+                        , N = 8 * store.zoomRatio;
                     s.beginPath(),
                         s.moveTo(o + f - 1 - F, t + m),
                         s.lineTo(o + f - 1, t + m),
@@ -745,60 +745,60 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 }
                 let I = pc(y, e, n, v, k);
                 I.colLast && xf(I.rowIndex, I.colIndex, I.stc, I.edc, s, b, w, f, m, u, d),
-                    (!I.colIn || I.colLast) && !h.luckysheetcurrentisPivotTable && h.showGridLines && (s.beginPath(),
+                    (!I.colIn || I.colLast) && !store.luckysheetcurrentisPivotTable && store.showGridLines && (s.beginPath(),
                         s.moveTo(o + f - 2 + x, t + m),
                         s.lineTo(o + f - 2 + x, a + m),
                         s.lineWidth = 1,
                         s.strokeStyle = pl.strokeStyle,
                         s.stroke(),
                         s.closePath()),
-                    !h.luckysheetcurrentisPivotTable && h.showGridLines && (s.beginPath(),
+                    !store.luckysheetcurrentisPivotTable && store.showGridLines && (s.beginPath(),
                         s.moveTo(l + f - 1, a + m - 2 + x),
                         s.lineTo(o + f - 1, a + m - 2 + x),
                         s.lineWidth = 1,
                         s.strokeStyle = pl.strokeStyle,
                         s.stroke(),
                         s.closePath()),
-                    Je.createHookFunction("cellRenderAfter", h.flowdata[e][n], {
+                    methods.createHookFunction("cellRenderAfter", store.flowdata[e][n], {
                         r: e,
                         c: n,
                         start_r: R[1],
                         start_c: R[0],
                         end_r: R[3] + R[1],
                         end_c: R[2] + R[0]
-                    }, ve.getSheetByIndex(), s)
+                    }, sheetManage.getSheetByIndex(), s)
             }
             ,
             wf = function (e, n, t, l, a, o, s, u, d, f, m, g, y, v, k, b, w, x, C, S) {
-                let _ = h.flowdata[e][n]
+                let _ = store.flowdata[e][n]
                     , T = o - l - 2
                     , A = a - t - 2
                     , R = 2
                     , I = 2
-                    , F = be.checkstatus(h.flowdata, e, n, "ht")
-                    , N = be.checkstatus(h.flowdata, e, n, "vt")
+                    , F = be.checkstatus(store.flowdata, e, n, "ht")
+                    , N = be.checkstatus(store.flowdata, e, n, "vt")
                     , D = Zt.checksAF(e, n, d)
                     , E = $e.checksCF(e, n, f)
-                    , P = be.checkstatus(h.flowdata, e, n, "bg");
+                    , P = be.checkstatus(store.flowdata, e, n, "bg");
                 D != null && D[1] != null && (P = D[1]),
                     E != null && E.cellColor != null && (P = E.cellColor),
                     P == null ? u.fillStyle = "#FFFFFF" : u.fillStyle = P;
-                let z = be.borderfix(h.flowdata, e, n)
+                let z = be.borderfix(store.flowdata, e, n)
                     , O = [l + m + z[0] + 1, t + g + z[1] + 1, o - l + z[2] - (S ? 1 : 0) - 1, a - t + z[3] + 1];
-                if (!Je.createHookFunction("cellRenderBefore", h.flowdata[e][n], {
+                if (!methods.createHookFunction("cellRenderBefore", store.flowdata[e][n], {
                     r: e,
                     c: n,
                     start_r: O[1],
                     start_c: O[0],
                     end_r: O[3] + O[1],
                     end_c: O[2] + O[0]
-                }, ve.getSheetByIndex(), u))
+                }, sheetManage.getSheetByIndex(), u))
                     return;
                 u.fillRect(O[0], O[1], O[2], O[3]);
-                let V = Xe.dataVerification;
-                if (V != null && V[e + "_" + n] != null && !Xe.validateCellData(s, V[e + "_" + n])) {
-                    let X = 5 * h.zoomRatio
-                        , ee = 5 * h.zoomRatio;
+                let V = dataVerificationCtrl.dataVerification;
+                if (V != null && V[e + "_" + n] != null && !dataVerificationCtrl.validateCellData(s, V[e + "_" + n])) {
+                    let X = 5 * store.zoomRatio
+                        , ee = 5 * store.zoomRatio;
                     u.beginPath(),
                         u.moveTo(l + m, t + g),
                         u.lineTo(l + m + X, t + g),
@@ -808,8 +808,8 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         u.closePath()
                 }
                 if (_.ps != null) {
-                    let X = 8 * h.zoomRatio
-                        , ee = 8 * h.zoomRatio;
+                    let X = 8 * store.zoomRatio
+                        , ee = 8 * store.zoomRatio;
                     u.beginPath(),
                         u.moveTo(o + m - X, t + g),
                         u.lineTo(o + m, t + g),
@@ -818,9 +818,9 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         u.fill(),
                         u.closePath()
                 }
-                if (_.qp == 1 && B(_.v)) {
-                    let X = 6 * h.zoomRatio
-                        , ee = 6 * h.zoomRatio;
+                if (_.qp == 1 && isRealNumber(_.v)) {
+                    let X = 6 * store.zoomRatio
+                        , ee = 6 * store.zoomRatio;
                     u.beginPath(),
                         u.moveTo(l + m + X - 1, t + g),
                         u.lineTo(l + m - 1, t + g),
@@ -840,7 +840,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         u.beginPath(),
                         u.rect(X, ee, T, A),
                         u.clip(),
-                        u.scale(h.zoomRatio, h.zoomRatio);
+                        u.scale(store.zoomRatio, store.zoomRatio);
                     let te = Lr(s, u)
                         , ce = te.width + 14
                         , se = te.actualBoundingBoxDescent + te.actualBoundingBoxAscent
@@ -849,15 +849,15 @@ import { L, ht, lt, ra } from "./099-ht.js";
                     let ue = A > se ? A : se
                         , he = ee + ue - I;
                     u.textBaseline = "bottom";
-                    let J = he - 13 * h.zoomRatio;
+                    let J = he - 13 * store.zoomRatio;
                     N == "0" ? (he = ee + ue / 2,
                         u.textBaseline = "middle",
-                        J = he - 6 * h.zoomRatio) : N == "1" && (he = ee + I,
+                        J = he - 6 * store.zoomRatio) : N == "1" && (he = ee + I,
                             u.textBaseline = "top",
-                            J = he + 1 * h.zoomRatio),
-                        ie = ie / h.zoomRatio,
-                        he = he / h.zoomRatio,
-                        J = J / h.zoomRatio,
+                            J = he + 1 * store.zoomRatio),
+                        ie = ie / store.zoomRatio,
+                        he = he / store.zoomRatio,
+                        J = J / store.zoomRatio,
                         u.lineWidth = 1,
                         u.strokeStyle = "#000",
                         u.strokeRect(ie, J, 10, 10),
@@ -867,7 +867,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                             u.lineTo(ie + 9, J + 2),
                             u.stroke(),
                             u.closePath()),
-                        u.fillStyle = be.checkstatus(h.flowdata, e, n, "fc"),
+                        u.fillStyle = be.checkstatus(store.flowdata, e, n, "fc"),
                         u.fillText(s == null ? "" : s, ie + 14, he),
                         u.restore()
                 } else {
@@ -949,7 +949,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         u.beginPath(),
                         u.rect(X, ee, T, A),
                         u.clip(),
-                        u.scale(h.zoomRatio, h.zoomRatio);
+                        u.scale(store.zoomRatio, store.zoomRatio);
                     let te = Tr(_, u, {
                         cellWidth: T,
                         cellHeight: A,
@@ -965,12 +965,12 @@ import { L, ht, lt, ra } from "./099-ht.js";
                             , ue = X + ie.left
                             , he = ee + ie.top - te.textHeightAll;
                         N == "0" ? he = ee + A / 2 - te.textHeightAll / 2 : N == "1" ? he = ee : N == "2" && (he = he - te.desc),
-                            he = he / h.zoomRatio,
-                            ue = ue / h.zoomRatio,
-                            u.drawImage(ya, ce * 42, se * 32, 32, 32, X / h.zoomRatio, he, te.textHeightAll / h.zoomRatio, te.textHeightAll / h.zoomRatio),
-                            F != "0" && F != "2" && (ue = ue + te.textHeightAll / h.zoomRatio)
+                            he = he / store.zoomRatio,
+                            ue = ue / store.zoomRatio,
+                            u.drawImage(ya, ce * 42, se * 32, 32, 32, X / store.zoomRatio, he, te.textHeightAll / store.zoomRatio, te.textHeightAll / store.zoomRatio),
+                            F != "0" && F != "2" && (ue = ue + te.textHeightAll / store.zoomRatio)
                     }
-                    u.fillStyle = be.checkstatus(h.flowdata, e, n, "fc"),
+                    u.fillStyle = be.checkstatus(store.flowdata, e, n, "fc"),
                         D != null && D[0] != null && (u.fillStyle = D[0]),
                         E != null && E.textColor != null && (u.fillStyle = E.textColor),
                         _.ct && _.ct.fa && _.ct.fa.indexOf("[Red]") > -1 && _.ct.t == "n" && _.v < 0 && (u.fillStyle = "#ff0000"),
@@ -980,37 +980,37 @@ import { L, ht, lt, ra } from "./099-ht.js";
                         }),
                         u.restore()
                 }
-                q && !h.luckysheetcurrentisPivotTable && h.showGridLines && (u.beginPath(),
+                q && !store.luckysheetcurrentisPivotTable && store.showGridLines && (u.beginPath(),
                     u.moveTo(o + m - 2 + C, t + g),
                     u.lineTo(o + m - 2 + C, a + g),
                     u.lineWidth = 1,
                     u.strokeStyle = pl.strokeStyle,
                     u.stroke(),
                     u.closePath()),
-                    !h.luckysheetcurrentisPivotTable && h.showGridLines && (u.beginPath(),
+                    !store.luckysheetcurrentisPivotTable && store.showGridLines && (u.beginPath(),
                         u.moveTo(l + m - 1, a + g - 2 + C),
                         u.lineTo(o + m - 1, a + g - 2 + C),
                         u.lineWidth = 1,
                         u.strokeStyle = pl.strokeStyle,
                         u.stroke(),
                         u.closePath()),
-                    Je.createHookFunction("cellRenderAfter", h.flowdata[e][n], {
+                    methods.createHookFunction("cellRenderAfter", store.flowdata[e][n], {
                         r: e,
                         c: n,
                         start_r: O[1],
                         start_c: O[0],
                         end_r: O[3] + O[1],
                         end_c: O[2] + O[0]
-                    }, ve.getSheetByIndex(), u)
+                    }, sheetManage.getSheetByIndex(), u)
             }
             ,
             xf = function (e, n, t, l, a, o, s, u, d, f, m) {
                 let g;
-                e == 0 ? g = -o - 1 : g = h.visibledatarow[e - 1] - o - 1;
-                let y = h.visibledatarow[e] - o, v;
-                t == 0 ? v = -s : v = h.visibledatacolumn[t - 1] - s;
-                let k = h.visibledatacolumn[l] - s
-                    , b = h.flowdata[e][n]
+                e == 0 ? g = -o - 1 : g = store.visibledatarow[e - 1] - o - 1;
+                let y = store.visibledatarow[e] - o, v;
+                t == 0 ? v = -s : v = store.visibledatacolumn[t - 1] - s;
+                let k = store.visibledatacolumn[l] - s
+                    , b = store.flowdata[e][n]
                     , w = k - v - 2
                     , x = y - g - 2
                     , C = 2
@@ -1023,7 +1023,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                     a.beginPath(),
                     a.rect(_, T, w, x),
                     a.clip(),
-                    a.scale(h.zoomRatio, h.zoomRatio);
+                    a.scale(store.zoomRatio, store.zoomRatio);
                 let R = Tr(b, a, {
                     cellWidth: w,
                     cellHeight: x,
@@ -1034,7 +1034,7 @@ import { L, ht, lt, ra } from "./099-ht.js";
                 })
                     , I = Zt.checksAF(e, n, f)
                     , F = $e.checksCF(e, n, m);
-                a.fillStyle = be.checkstatus(h.flowdata, e, n, "fc"),
+                a.fillStyle = be.checkstatus(store.flowdata, e, n, "fc"),
                     I != null && I[0] != null && (a.fillStyle = I[0]),
                     F != null && F.textColor != null && (a.fillStyle = F.textColor),
                     _f(R, a, {

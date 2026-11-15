@@ -1,16 +1,16 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Kt, we } from "./026-Kt.flowdata-control.js";
+import { Kt, editor } from "./026-Kt.flowdata-control.js";
 import { Oe, Yt } from "./030-Yt.js";
-import { At, fr } from "./039-fr.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { U, el } from "./066-el.dialogs.js";
-import { Xt, tt } from "./093-Xt.js";
+import { setCellValue, fr } from "./039-fr.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { ht, xe } from "./099-ht.js";
 
-    var Ry, eu, dm = Ie(() => {
+    var Ry, eu, dm = lazyInit(() => {
         ht();
         jt();
         Xt();
@@ -24,7 +24,7 @@ import { ht, xe } from "./099-ht.js";
         Ry = {
             createDialog: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.splitText
                     , l = n.punctuation
                     , a = n.button;
@@ -55,7 +55,7 @@ import { ht, xe } from "./099-ht.js";
             },
             init: function () {
                 let e = this
-                    , t = Q().splitText;
+                    , t = getLocale().splitText;
                 $(document).off("change.SPCinpcheckbox").on("change.SPCcheckbox", "#luckysheet-splitColumn-dialog .box input[type='checkbox']", function () {
                     let l = e.getRegStr()
                         , a = e.getDataArr(l);
@@ -73,14 +73,14 @@ import { ht, xe } from "./099-ht.js";
                             $("#luckysheet-splitColumn-dialog").hide();
                         let l = e.getRegStr()
                             , a = e.getDataArr(l)
-                            , o = h.luckysheet_select_save[0].row[0]
-                            , s = h.luckysheet_select_save[0].column[0];
+                            , o = store.luckysheet_select_save[0].row[0]
+                            , s = store.luckysheet_select_save[0].column[0];
                         if (a[0].length == 1)
                             return;
                         let u = !1;
                         for (let d = 0; d < a.length; d++)
                             for (let f = 1; f < a[0].length; f++) {
-                                let m = h.flowdata[o + d][s + f];
+                                let m = store.flowdata[o + d][s + f];
                                 if (m != null && m.v != null) {
                                     u = !0;
                                     break
@@ -90,26 +90,26 @@ import { ht, xe } from "./099-ht.js";
                             let d = function () {
                                 e.update(o, s, a)
                             };
-                            U.confirm("", t.splitConfirmToExe, d)
+                            tooltip.confirm("", t.splitConfirmToExe, d)
                         } else
                             e.update(o, s, a)
                     })
             },
             update: function (e, n, t) {
-                let l = we.deepCopyFlowData(h.flowdata);
+                let l = editor.deepCopyFlowData(store.flowdata);
                 for (let u = 0; u < t.length; u++)
                     for (let d = 0; d < t[0].length; d++) {
                         let f = t[u][d];
-                        At(e + u, n + d, l, f)
+                        setCellValue(e + u, n + d, l, f)
                     }
-                let a = h.luckysheet_select_save[0].row[0]
-                    , o = h.luckysheet_select_save[0].column[0]
+                let a = store.luckysheet_select_save[0].row[0]
+                    , o = store.luckysheet_select_save[0].column[0]
                     , s = [{
                         row: [a, a + t.length - 1],
                         column: [o, o + t[0].length - 1]
                     }];
-                Ye(l, s),
-                    tt()
+                refreshGrid(l, s),
+                    showSelectionHighlight()
             },
             dataPreview: function (e) {
                 $("#luckysheet-splitColumn-dialog #splitColumnData").empty();
@@ -155,15 +155,15 @@ import { ht, xe } from "./099-ht.js";
             getDataArr: function (e) {
                 let n = this
                     , t = []
-                    , l = h.luckysheet_select_save[0].row[0]
-                    , a = h.luckysheet_select_save[0].row[1]
-                    , o = h.luckysheet_select_save[0].column[0];
+                    , l = store.luckysheet_select_save[0].row[0]
+                    , a = store.luckysheet_select_save[0].row[1]
+                    , o = store.luckysheet_select_save[0].column[0];
                 if (e != null && e != "") {
                     let s = new RegExp(e, "g")
                         , u = [];
                     for (let m = l; m <= a; m++) {
-                        let g = [], y = h.flowdata[m][o], v;
-                        y != null && y.m != null ? v = y.m : v = Oe(m, o, h.flowdata),
+                        let g = [], y = store.flowdata[m][o], v;
+                        y != null && y.m != null ? v = y.m : v = Oe(m, o, store.flowdata),
                             v == null && (v = ""),
                             g = v.toString().split(s),
                             u.push(g)
@@ -178,8 +178,8 @@ import { ht, xe } from "./099-ht.js";
                             u[m][g] != null && (t[m][g] = u[m][g])
                 } else
                     for (let s = l; s <= a; s++) {
-                        let u = [], d = h.flowdata[s][o], f;
-                        d != null && d.m != null ? f = d.m : f = Oe(s, o, h.flowdata),
+                        let u = [], d = store.flowdata[s][o], f;
+                        d != null && d.m != null ? f = d.m : f = Oe(s, o, store.flowdata),
                             f == null && (f = ""),
                             u.push(f),
                             t.push(u)

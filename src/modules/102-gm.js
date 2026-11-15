@@ -1,23 +1,23 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { At, fr } from "./039-fr.js";
+import { setCellValue, fr } from "./039-fr.js";
 import { _l, qr } from "./055-_l.js";
-import { Gt, Ye } from "./063-Gt.refresh-undo.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { ca, ht, xe } from "./099-ht.js";
 
     function Ay() {
-        let n = Q().cellFormat;
+        let n = getLocale().cellFormat;
         $("#luckysheet-cellFormat-confirm").click(function () {
             let t = $("#luckysheet-protection-check-locked").is(":checked")
                 , l = $("#luckysheet-protection-check-hidden").is(":checked");
             t = t == !0 ? 1 : 0,
                 l = l == !0 ? 1 : 0;
             let a = mm(function (o, s, u, d) {
-                o == null ? At(s, u, d, {
+                o == null ? setCellValue(s, u, d, {
                     lo: t,
                     hi: l
                 }) : (o.lo = t,
@@ -25,18 +25,18 @@ import { ca, ht, xe } from "./099-ht.js";
             }, function () {
                 alert(n.sheetDataIsNullAlert)
             });
-            Ye(a, void 0, void 0, !1),
+            refreshGrid(a, void 0, void 0, !1),
                 $("#luckysheet-cellFormat-config").hide(),
                 $("#luckysheet-modal-dialog-mask").hide()
         })
     }
     function mm(e, n) {
-        if (h.luckysheet_select_save != null && h.luckysheet_select_save.length > 0) {
-            let t = ve.getSheetByIndex()
+        if (store.luckysheet_select_save != null && store.luckysheet_select_save.length > 0) {
+            let t = sheetManage.getSheetByIndex()
                 , l = t.data;
             if (l != null)
-                for (let a = 0; a < h.luckysheet_select_save.length; a++) {
-                    let o = h.luckysheet_select_save[a]
+                for (let a = 0; a < store.luckysheet_select_save.length; a++) {
+                    let o = store.luckysheet_select_save[a]
                         , s = o.row
                         , u = o.column;
                     for (let d = s[0]; d <= s[1]; d++)
@@ -60,7 +60,7 @@ import { ca, ht, xe } from "./099-ht.js";
         if (fm)
             return;
         fm = !0;
-        let e = Q()
+        let e = getLocale()
             , n = e.cellFormat
             , t = e.button;
         $("body").append(xe(ft, {
@@ -92,18 +92,18 @@ import { ca, ht, xe } from "./099-ht.js";
     }
     function pm() {
         Dy();
-        let e = Q()
+        let e = getLocale()
             , n = e.cellFormat
             , t = e.button;
         if ($("#luckysheet-rightclick-menu").hide(),
-            !qr(h.currentSheetIndex))
+            !qr(store.currentSheetIndex))
             return;
         let l = !1
             , a = !1
             , o = 0
             , s = 0
             , u = 0;
-        if (h.luckysheet_select_save != null && h.luckysheet_select_save.length > 0)
+        if (store.luckysheet_select_save != null && store.luckysheet_select_save.length > 0)
             mm(function (m) {
                 (m == null || m.lo == null || m.lo == 1) && (l = !0,
                     o++),
@@ -125,7 +125,7 @@ import { ca, ht, xe } from "./099-ht.js";
             $("#luckysheet-protection-check-hidden").prop("checked", a).parent().next().html(f),
             ca("luckysheet-cellFormat-config")
     }
-    var fm, gm = Ie(() => {
+    var fm, gm = lazyInit(() => {
         Ze();
         ht();
         jt();

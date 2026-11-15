@@ -1,10 +1,10 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { ur, va } from "./015-va.browser.js";
 import { Yt, il } from "./030-Yt.js";
-import { Aa, Gt, Ye, Yl } from "./063-Gt.refresh-undo.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { refreshRange, Gt, refreshGrid, refreshGridAll } from "./063-Gt.refresh-undo.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 
     // (custom) Drop-in replacements for $.extend(true, [], x) and $.extend(true, {}, x).
     // Same result as jQuery's deep extend into a fresh target (plain objects and arrays
@@ -43,7 +43,7 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
         }
         return $.extend.apply($, [!0, {}].concat(Array.prototype.slice.call(arguments)))
     }
-    var E2, we, Kt = Ie(() => {
+    var E2, editor, Kt = lazyInit(() => {
         va();
         Ht();
         Yt();
@@ -82,7 +82,7 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
             deepCopyFlowData: function (e) {
                 // (custom) Always copies the live grid. The old Worker-prepared copy could be
                 // older than in-place changes made since it was posted.
-                return e == null && (e = h.flowdata),
+                return e == null && (e = store.flowdata),
                     Array.isArray(e) ? this._cloneGridValue(e) : lsDeepCopyArray(e)
             },
             webWorkerFlowDataCache: function (e) {
@@ -118,8 +118,8 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                 }
             },
             controlHandler: function (e, n) {
-                let l = this.deepCopyFlowData(h.flowdata)
-                    , a = n || h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                let l = this.deepCopyFlowData(store.flowdata)
+                    , a = n || store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , o = a.row == null ? 0 : a.row[0]
                     , s = a.column == null ? 0 : a.column[0]
                     , u = e.length
@@ -136,35 +136,35 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                     }
                     l[g + o] = y
                 }
-                f > 0 || m > 0 ? Yl(l[0].length, l.length, l, null, h.luckysheet_select_save, "datachangeAll") : Aa(l, h.luckysheet_select_save)
+                f > 0 || m > 0 ? refreshGridAll(l[0].length, l.length, l, null, store.luckysheet_select_save, "datachangeAll") : refreshRange(l, store.luckysheet_select_save)
             },
             clearRangeByindex: function (e, n, t, l, a) {
-                let o = K(a)
-                    , s = lsDeepCopyArray(h.luckysheetfile[o].data);
+                let o = sheetPosition(a)
+                    , s = lsDeepCopyArray(store.luckysheetfile[o].data);
                 for (let u = e; u <= n; u++) {
                     let d = [].concat(s[u]);
                     for (let f = t; f <= l; f++)
-                        p.delFunctionGroup(u, f),
-                            p.execFunctionGroup(u, f, ""),
+                        formula.delFunctionGroup(u, f),
+                            formula.execFunctionGroup(u, f, ""),
                             d[f] = null;
                     s[u] = d
                 }
-                if (a == h.currentSheetIndex) {
+                if (a == store.currentSheetIndex) {
                     let u = n - e + 1
                         , d = l - t + 1;
-                    u > 5e3 ? Ye(s, [{
+                    u > 5e3 ? refreshGrid(s, [{
                         row: [e, n],
                         column: [t, l]
-                    }]) : Aa(s, {
+                    }]) : refreshRange(s, {
                         row: [e, n],
                         column: [t, l]
                     })
                 } else
-                    h.luckysheetfile[o].data = s
+                    store.luckysheetfile[o].data = s
             },
             controlHandlerD: function (e) {
-                let t = this.deepCopyFlowData(h.flowdata)
-                    , l = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                let t = this.deepCopyFlowData(store.flowdata)
+                    , l = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , a = l.row[0]
                     , o = l.row[1]
                     , s = l.column[0]
@@ -187,11 +187,11 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                     row: [a, a + d - 1],
                     column: [s, s + f - 1]
                 }];
-                Ye(t, y)
+                refreshGrid(t, y)
             }
         },
-            we = E2
+            editor = E2
     }
     );
 
-export { Kt, lsDeepCopyArray, lsDeepCopyObject, we };
+export { Kt, lsDeepCopyArray, lsDeepCopyObject, editor };

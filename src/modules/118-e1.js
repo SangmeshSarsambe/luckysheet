@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Jm, au } from "./117-Jm.functions-list.js";
 
-    var Qm, e1 = Ie(() => {
+    var Qm, e1 = lazyInit(() => {
         Jm();
         Qm = e => (au.forEach(n => {
             let t = e[n.n];

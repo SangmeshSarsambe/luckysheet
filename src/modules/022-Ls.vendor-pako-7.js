@@ -1,10 +1,10 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 import { gs, hn } from "./016-gs.vendor-pako-1.js";
 import { ys } from "./017-ys.vendor-pako-2.js";
 import { Eh } from "./020-Eh.vendor-pako-5.js";
 import { Hh } from "./021-Hh.vendor-pako-6.js";
 
-    var xd = kl(Nr => {
+    var xd = lazyCommonJs(Nr => {
         "use strict";
         var hr = hn()
             , Rs = gs()
@@ -972,7 +972,7 @@ import { Hh } from "./021-Hh.vendor-pako-6.js";
         Nr.inflateInfo = "pako inflate (from Nodeca project)"
     }
     );
-    var Ls = kl((Kv, _d) => {
+    var Ls = lazyCommonJs((Kv, _d) => {
         "use strict";
         _d.exports = {
             Z_NO_FLUSH: 0,

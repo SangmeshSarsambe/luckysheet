@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Io, Mf } from "./075-Io.js";
 import { tu, vm } from "./104-tu.js";
 import { Bm, Hm } from "./113-Hm.js";
@@ -9,7 +9,7 @@ import { Bm, Hm } from "./113-Hm.js";
         }
         )
     }
-    var zy, Oy, qm = Ie(() => {
+    var zy, Oy, qm = lazyInit(() => {
         Io();
         Hm();
         tu();

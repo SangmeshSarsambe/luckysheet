@@ -1,21 +1,21 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Fr, Ul, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
 import { sa, wo } from "./047-sa.js";
 import { Xs, tf } from "./048-tf.js";
-import { Hl, W } from "./053-Hl.freeze.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
 import { Be, on } from "./059-on.pivot-table.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 
-    var La, lp, Je, Pl = Ie(() => {
+    var La, lp, methods, Pl = lazyInit(() => {
         Jt();
         jt();
         gl();
@@ -282,8 +282,8 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
             lp = {
                 addDataAjax: function (e, n, t, l) {
                     let a = this;
-                    n == null && (n = h.currentSheetIndex),
-                        t == null && (t = ne.loadSheetUrl),
+                    n == null && (n = store.currentSheetIndex),
+                        t == null && (t = server.loadSheetUrl),
                         $("#luckysheet-grid-window-1").append(Fr()),
                         e.currentPage++;
                     let o = "application/json;charset=UTF-8"
@@ -302,7 +302,7 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                                 , f = d.celldata;
                             wo(d.row, f),
                                 setTimeout(function () {
-                                    h.loadingObj.close()
+                                    store.loadingObj.close()
                                 }, 500),
                                 l && typeof l == "function" && l(d)
                         }
@@ -310,40 +310,40 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                 },
                 reload: function (e, n, t, l) {
                     let a = this;
-                    n == null && (n = h.currentSheetIndex),
-                        t == null && (t = ne.loadSheetUrl),
+                    n == null && (n = store.currentSheetIndex),
+                        t == null && (t = server.loadSheetUrl),
                         $("#luckysheet-grid-window-1").append(Fr());
                     let o = {
-                        gridKey: ne.gridKey,
+                        gridKey: server.gridKey,
                         index: n
                     };
                     e = $.extend(!0, e, o);
-                    let s = h.luckysheetfile[K(n)];
+                    let s = store.luckysheetfile[sheetPosition(n)];
                     $.post(t, e, function (u) {
                         let d = new Function("return " + u)();
                         s.celldata = d[n.toString()];
-                        let f = ve.buildGridData(s);
+                        let f = sheetManage.buildGridData(s);
                         setTimeout(function () {
-                            h.loadingObj.close()
+                            store.loadingObj.close()
                         }, 500),
                             s.data = f,
-                            h.flowdata = f,
-                            we.webWorkerFlowDataCache(f),
+                            store.flowdata = f,
+                            editor.webWorkerFlowDataCache(f),
                             Xs(f[0].length, f.length, f, null, !1),
                             s.load = "1",
-                            h.luckysheet_select_save.length = 0,
-                            h.luckysheet_selection_range = [],
-                            ne.saveParam("shs", null, h.currentSheetIndex),
-                            ve.changeSheet(n),
+                            store.luckysheet_select_save.length = 0,
+                            store.luckysheet_selection_range = [],
+                            server.saveParam("shs", null, store.currentSheetIndex),
+                            sheetManage.changeSheet(n),
                             l && typeof l == "function" && l()
                     })
                 },
                 clearSheetByIndex: function (e) {
-                    let n = K(e)
-                        , t = h.luckysheetfile[n];
-                    t.isPivotTable ? delete h.luckysheetfile[n] : (t.data = [],
-                        t.row = h.defaultrowNum,
-                        t.column = h.defaultcolumnNum,
+                    let n = sheetPosition(e)
+                        , t = store.luckysheetfile[n];
+                    t.isPivotTable ? delete store.luckysheetfile[n] : (t.data = [],
+                        t.row = store.defaultrowNum,
+                        t.column = store.defaultcolumnNum,
                         t.chart = [],
                         t.config = null,
                         t.filter = null,
@@ -353,27 +353,27 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                         t.calcChain = [],
                         t.status = 0,
                         t.load = 0,
-                        h.flowdata = [],
-                        we.webWorkerFlowDataCache(h.flowdata),
-                        $("#" + h.container + " .luckysheet-data-visualization-chart").remove(),
-                        $("#" + h.container + " .luckysheet-datavisual-selection-set").remove(),
+                        store.flowdata = [],
+                        editor.webWorkerFlowDataCache(store.flowdata),
+                        $("#" + store.container + " .luckysheet-data-visualization-chart").remove(),
+                        $("#" + store.container + " .luckysheet-datavisual-selection-set").remove(),
                         $("#luckysheet-row-count-show, #luckysheet-formula-functionrange-select, #luckysheet-row-count-show, #luckysheet-column-count-show, #luckysheet-change-size-line, #luckysheet-cell-selected-focus, #luckysheet-selection-copy, #luckysheet-cell-selected-extend, #luckysheet-cell-selected-move, #luckysheet-cell-selected").hide(),
                         delete t.load)
                 },
                 clear: function (e) {
                     let n = this;
                     if (e == "all")
-                        for (let t = 0; t < h.luckysheetfile.length; t++) {
-                            let l = h.luckysheetfile[t];
+                        for (let t = 0; t < store.luckysheetfile.length; t++) {
+                            let l = store.luckysheetfile[t];
                             n.clearSheetByIndex(l.index)
                         }
                     else
-                        e == null && (e = h.currentSheetIndex),
+                        e == null && (e = store.currentSheetIndex),
                             n.clearSheetByIndex(e);
-                    ve.changeSheet(h.luckysheetfile[0].index)
+                    sheetManage.changeSheet(store.luckysheetfile[0].index)
                 },
                 destroy: function () {
-                    $("#" + h.container).empty(),
+                    $("#" + store.container).empty(),
                         $("body > .luckysheet-cols-menu").remove(),
                         $("#luckysheet-modal-dialog-mask, #luckysheetTextSizeTest, #luckysheet-icon-morebtn-div").remove(),
                         $("#luckysheet-input-box").parent().remove(),
@@ -381,17 +381,17 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                         $(".chartSetting, .luckysheet-modal-dialog-slider").remove(),
                         $(document).off(".luckysheetEvent"),
                         $(document).off(".luckysheetProtection"),
-                        W.initialHorizontal = !0,
-                        W.initialVertical = !0;
+                        freeze.initialHorizontal = !0,
+                        freeze.initialVertical = !0;
                     let e = lsDeepCopyObject(La.defaultStore);
                     for (let s in e)
-                        s in h && (h[s] = e[s]);
+                        s in store && (store[s] = e[s]);
                     let n = lsDeepCopyObject(La.defaultFormula);
                     for (let s in n)
-                        s in p && (p[s] = n[s]);
+                        s in formula && (formula[s] = n[s]);
                     let t = lsDeepCopyObject(La.defaultSheet);
                     for (let s in t)
-                        s in ve && (ve[s] = t[s]);
+                        s in sheetManage && (sheetManage[s] = t[s]);
                     let l = lsDeepCopyObject(La.defaultPivotTable);
                     for (let s in l)
                         s in Be && (Be[s] = l[s]);
@@ -400,25 +400,25 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                         s in Re && (Re[s] = a[s]);
                     let o = lsDeepCopyObject(La.defaultDataVerification);
                     for (let s in o)
-                        s in Xe && (Xe[s] = o[s]);
+                        s in dataVerificationCtrl && (dataVerificationCtrl[s] = o[s]);
                     lsState.dependentSheets = null;
                     lsState.sheetRefRegex = null;
                     lsState.cellDataCache = null;
                     lsState.vlookupCache = {};
                     lsState.xlookupCache = {};
-                    if (typeof we !== "undefined" && we.deepCopyFlowDataWorker) {
-                        we.deepCopyFlowDataWorker.terminate();
-                        we.deepCopyFlowDataWorker = null;
-                        we.deepCopyFlowDataState = false;
+                    if (typeof editor !== "undefined" && editor.deepCopyFlowDataWorker) {
+                        editor.deepCopyFlowDataWorker.terminate();
+                        editor.deepCopyFlowDataWorker = null;
+                        editor.deepCopyFlowDataState = false;
                     }
-                    if (typeof p !== "undefined") {
-                        p.execFunctionGlobalData = null;
+                    if (typeof formula !== "undefined") {
+                        formula.execFunctionGlobalData = null;
                         lsState.compiledFormulas && lsState.compiledFormulas.clear();
                     }
                     window.__cfComputeCache = {};
                     window.__cfComputeDirty = {};
 		    window._cfReinitCacheVars && window._cfReinitCacheVars();
-                    h.asyncLoad = ["core"]
+                    store.asyncLoad = ["core"]
                 },
                 editorChart: function (e) {
                     let n = Ul[0]
@@ -432,16 +432,16 @@ import { Ht, p } from "./078-Ht.formula-engine.js";
                 },
                 createHookFunction: function () {
                     let e = arguments[0];
-                    if (me.hook && me.hook[e] != null && typeof me.hook[e] == "function") {
+                    if (settings.hook && settings.hook[e] != null && typeof settings.hook[e] == "function") {
                         var n = Array.prototype.slice.apply(arguments);
                         return n.shift(),
-                            me.hook[e].apply(this, n) !== !1
+                            settings.hook[e].apply(this, n) !== !1
                     }
                     return !0
                 }
             },
-            Je = lp
+            methods = lp
     }
     );
 
-export { Je, Pl };
+export { methods, Pl };

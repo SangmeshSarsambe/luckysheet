@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
-    var No, Po, Ac = Ie(() => {
+    var No, Po, Ac = lazyInit(() => {
         No = {
             weekdays: {
                 shorthand: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],

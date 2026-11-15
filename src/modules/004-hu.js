@@ -1,5 +1,5 @@
-import { Ie } from "./000-runtime-header.js";
-import { B, Mt } from "./003-Mt.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { isRealNumber, Mt } from "./003-Mt.js";
 
     function E1(e) {
         return Math.floor(e) === e
@@ -50,7 +50,7 @@ import { B, Mt } from "./003-Mt.js";
     }
     function N1(e, n) {
         if (n || (n = 2),
-            !B(e))
+            !isRealNumber(e))
             return e;
         let t = e.toFixed(n)
             , l = t.indexOf(".")
@@ -61,7 +61,7 @@ import { B, Mt } from "./003-Mt.js";
                 o = o.substring(0, s);
         return Number(a + "." + o)
     }
-    var hu = Ie(() => {
+    var hu = lazyInit(() => {
         Mt();
         Number.prototype.add = function (e) {
             let n = parseFloat(e);

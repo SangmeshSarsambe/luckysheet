@@ -1,9 +1,9 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Ze } from "./002-Ze.store.js";
 import { Pr } from "./031-Pr.js";
-import { Je, Pl } from "./049-Pl.js";
-import { Hl, W } from "./053-Hl.freeze.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
+import { methods, Pl } from "./049-Pl.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
 
     var scrollRafId = null;
     function Zo(e) {
@@ -11,13 +11,13 @@ import { Gt, He } from "./063-Gt.refresh-undo.js";
             , t = $("#luckysheet-scrollbar-x").scrollLeft()
             , l = $("#luckysheet-scrollbar-y").scrollTop()
             , a = $("#luckysheetTableContent").height();
-        if (W.freezenhorizontaldata != null && l < W.freezenhorizontaldata[2]) {
-            l = W.freezenhorizontaldata[2],
+        if (freeze.freezenhorizontaldata != null && l < freeze.freezenhorizontaldata[2]) {
+            l = freeze.freezenhorizontaldata[2],
                 $("#luckysheet-scrollbar-y").scrollTop(l);
             return
         }
-        if (W.freezenverticaldata != null && t < W.freezenverticaldata[2]) {
-            t = W.freezenverticaldata[2],
+        if (freeze.freezenverticaldata != null && t < freeze.freezenverticaldata[2]) {
+            t = freeze.freezenverticaldata[2],
                 $("#luckysheet-scrollbar-x").scrollLeft(t);
             return
         }
@@ -36,18 +36,18 @@ import { Gt, He } from "./063-Gt.refresh-undo.js";
                 }
                 scrollRafId = window.requestAnimationFrame(function() {
                     scrollRafId = null;
-                    He(_t, _l);
+                    redrawGrid(_t, _l);
                 });
             })(),
             $("#luckysheet-bottom-controll-row").css("left", t),
-            (W.freezenhorizontaldata != null || W.freezenverticaldata != null) && W.scrollAdapt(),
-            !!Je.createHookFunction("scroll", {
+            (freeze.freezenhorizontaldata != null || freeze.freezenverticaldata != null) && freeze.scrollAdapt(),
+            !!methods.createHookFunction("scroll", {
                 scrollLeft: t,
                 scrollTop: l,
                 canvasHeight: a
             })
     }
-    var ym = Ie(() => {
+    var ym = lazyInit(() => {
         Hl();
         Pr();
         Gt();

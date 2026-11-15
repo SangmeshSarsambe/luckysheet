@@ -1,33 +1,33 @@
-import { Ie } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Mr, as, ns } from "./011-as.js";
 import { lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
-import { Hl, W } from "./053-Hl.freeze.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { U, el } from "./066-el.dialogs.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { L, Tn, We, ht } from "./099-ht.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { typeOf, Tn, We, ht } from "./099-ht.js";
 
     function $t(e = !0) {
-        me.showinfobar ? ($("#luckysheet_info_detail").show(),
-            h.infobarHeight = document.querySelector("#luckysheet_info_detail").offsetHeight) : (h.infobarHeight = 0,
+        settings.showinfobar ? ($("#luckysheet_info_detail").show(),
+            store.infobarHeight = document.querySelector("#luckysheet_info_detail").offsetHeight) : (store.infobarHeight = 0,
                 $("#luckysheet_info_detail").hide()),
-            !!h.toobarObject && !!h.toobarObject.toobarElements && h.toobarObject.toobarElements.length === 0 ? ($("#" + h.container).find(".luckysheet-wa-editor").hide(),
-                h.toolbarHeight = 0) : ($("#" + h.container).find(".luckysheet-wa-editor").show(),
-                    h.toolbarHeight = document.querySelector("#" + h.container + " .luckysheet-wa-editor").offsetHeight),
+            !!store.toobarObject && !!store.toobarObject.toobarElements && store.toobarObject.toobarElements.length === 0 ? ($("#" + store.container).find(".luckysheet-wa-editor").hide(),
+                store.toolbarHeight = 0) : ($("#" + store.container).find(".luckysheet-wa-editor").show(),
+                    store.toolbarHeight = document.querySelector("#" + store.container + " .luckysheet-wa-editor").offsetHeight),
             ap(),
             ip();
-        let n = document.querySelector("#" + h.container + " .luckysheet-wa-calculate");
-        me.sheetFormulaBar ? (n.style.display = "block",
-            h.calculatebarHeight = n.offsetHeight) : (n.style.display = "none",
-                h.calculatebarHeight = 0),
-            $("#" + h.container).find(".luckysheet-grid-container").css("top", h.toolbarHeight + h.infobarHeight + h.calculatebarHeight),
-            Hn = $("#" + h.container).width(),
-            me.showConfigWindowResize && ($("#luckysheet-modal-dialog-slider-pivot").is(":visible") ? Hn -= $("#luckysheet-modal-dialog-slider-pivot").outerWidth() : $(".chartSetting").is(":visible") ? Hn -= $(".chartSetting").outerWidth() : $("#luckysheet-modal-dialog-slider-alternateformat").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-alternateformat").outerWidth()),
+        let n = document.querySelector("#" + store.container + " .luckysheet-wa-calculate");
+        settings.sheetFormulaBar ? (n.style.display = "block",
+            store.calculatebarHeight = n.offsetHeight) : (n.style.display = "none",
+                store.calculatebarHeight = 0),
+            $("#" + store.container).find(".luckysheet-grid-container").css("top", store.toolbarHeight + store.infobarHeight + store.calculatebarHeight),
+            Hn = $("#" + store.container).width(),
+            settings.showConfigWindowResize && ($("#luckysheet-modal-dialog-slider-pivot").is(":visible") ? Hn -= $("#luckysheet-modal-dialog-slider-pivot").outerWidth() : $(".chartSetting").is(":visible") ? Hn -= $(".chartSetting").outerWidth() : $("#luckysheet-modal-dialog-slider-alternateformat").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-alternateformat").outerWidth()),
                 $("#luckysheet-modal-dialog-slider-protection").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-protection").outerWidth()));
-        let l = Q().toolbar
+        let l = getLocale().toolbar
             , a = !1
             , o = 0
             , s = `<div class="luckysheet-toolbar-button luckysheet-inline-block" data-tips="${l.toolMoreTip}" id="luckysheet-icon-morebtn" role="button" style="user-select: none;">
@@ -43,7 +43,7 @@ import { L, Tn, We, ht } from "./099-ht.js";
                 </div>
             </div>
          </div>`
-            , u = '<div id="luckysheet-icon-morebtn-div" class="luckysheet-wa-editor" style="position:absolute;top:' + (h.infobarHeight + h.toolbarHeight + $("#" + h.container).offset().top + $("body").scrollTop()) + 'px;right:0px;z-index:1003;padding:5.5px;visibility:hidden;height:auto;white-space:initial;"></div>';
+            , u = '<div id="luckysheet-icon-morebtn-div" class="luckysheet-wa-editor" style="position:absolute;top:' + (store.infobarHeight + store.toolbarHeight + $("#" + store.container).offset().top + $("body").scrollTop()) + 'px;right:0px;z-index:1003;padding:5.5px;visibility:hidden;height:auto;white-space:initial;"></div>';
         $("#luckysheet-icon-morebtn-div").length == 0 && $("body").append(u),
             We("#luckysheet-icon-morebtn-div").style.visibility = "hidden",
             $("#luckysheet-icon-morebtn-div > div").each(function () {
@@ -53,8 +53,8 @@ import { L, Tn, We, ht } from "./099-ht.js";
                     y.appendChild(g)
             }),
             $("#luckysheet-icon-morebtn").remove();
-        let d = h.toobarObject.toobarWidths
-            , f = h.toobarObject.toobarElements
+        let d = store.toobarObject.toobarWidths
+            , f = store.toobarObject.toobarElements
             , m = 0;
         if (d != null) {
             for (let g = d.length - 1; g >= 0; g--)
@@ -74,7 +74,7 @@ import { L, Tn, We, ht } from "./099-ht.js";
             a && ($("#luckysheet-wa-editor").append(s),
                 $("#luckysheet-icon-morebtn").click(function () {
                     We("#luckysheet-icon-morebtn-div").style.left = "";
-                    let g = We(`#${h.container}`).getBoundingClientRect ? We(`#${h.container}`).getBoundingClientRect().left : 0;
+                    let g = We(`#${store.container}`).getBoundingClientRect ? We(`#${store.container}`).getBoundingClientRect().left : 0;
                     We("#luckysheet-icon-morebtn-div").getBoundingClientRect().left < g && (We("#luckysheet-icon-morebtn-div").style.left = g + "px");
                     let v = $(window).width() - $("#luckysheet-icon-morebtn").offset().left - $("#luckysheet-icon-morebtn").width() + $("body").scrollLeft();
                     if (We("#luckysheet-icon-morebtn-div").style.right = v < 0 ? 0 : v + "px",
@@ -109,47 +109,47 @@ import { L, Tn, We, ht } from "./099-ht.js";
                 }, function () {
                     $(this).prev(".luckysheet-toolbar-button-split-left").removeClass("luckysheet-toolbar-button-hover")
                 }),
-                U.createHoverTip("#luckysheet-icon-morebtn-div", ".luckysheet-toolbar-menu-button, .luckysheet-toolbar-button, .luckysheet-toolbar-combo-button")),
-                $("#" + h.container + " .luckysheet-wa-editor .luckysheet-toolbar-button-split-left").off("hover").hover(function () {
+                tooltip.createHoverTip("#luckysheet-icon-morebtn-div", ".luckysheet-toolbar-menu-button, .luckysheet-toolbar-button, .luckysheet-toolbar-combo-button")),
+                $("#" + store.container + " .luckysheet-wa-editor .luckysheet-toolbar-button-split-left").off("hover").hover(function () {
                     $(this).next(".luckysheet-toolbar-button-split-right").addClass("luckysheet-toolbar-button-split-right-hover")
                 }, function () {
                     $(this).next(".luckysheet-toolbar-button-split-right").removeClass("luckysheet-toolbar-button-split-right-hover")
                 }),
-                $("#" + h.container + " .luckysheet-wa-editor .luckysheet-toolbar-button-split-right").off("hover").hover(function () {
+                $("#" + store.container + " .luckysheet-wa-editor .luckysheet-toolbar-button-split-right").off("hover").hover(function () {
                     $(this).prev(".luckysheet-toolbar-button-split-left").addClass("luckysheet-toolbar-button-hover")
                 }, function () {
                     $(this).prev(".luckysheet-toolbar-button-split-left").removeClass("luckysheet-toolbar-button-hover")
                 }),
-                Js = $("#" + h.container).height(),
-                $("#" + h.container).find(".luckysheet").height(Js - 2).width(Hn - 2),
+                Js = $("#" + store.container).height(),
+                $("#" + store.container).find(".luckysheet").height(Js - 2).width(Hn - 2),
                 Qs(Hn, Js),
-                e && He($("#luckysheet-cell-main").scrollLeft(), $("#luckysheet-cell-main").scrollTop()),
-                ve.sheetArrowShowAndHide(),
-                ve.sheetBarShowAndHide()
+                e && redrawGrid($("#luckysheet-cell-main").scrollLeft(), $("#luckysheet-cell-main").scrollTop()),
+                sheetManage.sheetArrowShowAndHide(),
+                sheetManage.sheetBarShowAndHide()
         }
     }
     function Qs(e, n) {
-        e == null && (e = $("#" + h.container).width()),
-            n == null && (n = $("#" + h.container).height()),
-            h.cellmainHeight = n - (h.infobarHeight + h.toolbarHeight + h.calculatebarHeight + h.columnHeaderHeight + h.sheetBarHeight + h.statisticBarHeight),
-            h.cellmainWidth = e - h.rowHeaderWidth,
-            $("#luckysheet-cols-h-c, #luckysheet-cell-main").width(h.cellmainWidth),
-            $("#luckysheet-cell-main").height(h.cellmainHeight),
-            $("#luckysheet-rows-h").height(h.cellmainHeight - h.cellMainSrollBarSize),
-            $("#luckysheet-scrollbar-y").height(h.cellmainHeight + h.columnHeaderHeight - h.cellMainSrollBarSize - 3),
-            $("#luckysheet-scrollbar-x").height(h.cellMainSrollBarSize),
-            $("#luckysheet-scrollbar-y").width(h.cellMainSrollBarSize),
-            $("#luckysheet-scrollbar-x").width(h.cellmainWidth).css("left", h.rowHeaderWidth - 2),
-            h.luckysheetTableContentHW = [h.cellmainWidth + h.rowHeaderWidth - h.cellMainSrollBarSize, h.cellmainHeight + h.columnHeaderHeight - h.cellMainSrollBarSize],
+        e == null && (e = $("#" + store.container).width()),
+            n == null && (n = $("#" + store.container).height()),
+            store.cellmainHeight = n - (store.infobarHeight + store.toolbarHeight + store.calculatebarHeight + store.columnHeaderHeight + store.sheetBarHeight + store.statisticBarHeight),
+            store.cellmainWidth = e - store.rowHeaderWidth,
+            $("#luckysheet-cols-h-c, #luckysheet-cell-main").width(store.cellmainWidth),
+            $("#luckysheet-cell-main").height(store.cellmainHeight),
+            $("#luckysheet-rows-h").height(store.cellmainHeight - store.cellMainSrollBarSize),
+            $("#luckysheet-scrollbar-y").height(store.cellmainHeight + store.columnHeaderHeight - store.cellMainSrollBarSize - 3),
+            $("#luckysheet-scrollbar-x").height(store.cellMainSrollBarSize),
+            $("#luckysheet-scrollbar-y").width(store.cellMainSrollBarSize),
+            $("#luckysheet-scrollbar-x").width(store.cellmainWidth).css("left", store.rowHeaderWidth - 2),
+            store.luckysheetTableContentHW = [store.cellmainWidth + store.rowHeaderWidth - store.cellMainSrollBarSize, store.cellmainHeight + store.columnHeaderHeight - store.cellMainSrollBarSize],
             $("#luckysheetTableContent, #luckysheetTableContentF").attr({
-                width: Math.ceil(h.luckysheetTableContentHW[0] * h.devicePixelRatio),
-                height: Math.ceil(h.luckysheetTableContentHW[1] * h.devicePixelRatio)
+                width: Math.ceil(store.luckysheetTableContentHW[0] * store.devicePixelRatio),
+                height: Math.ceil(store.luckysheetTableContentHW[1] * store.devicePixelRatio)
             }).css({
-                width: h.luckysheetTableContentHW[0],
-                height: h.luckysheetTableContentHW[1]
+                width: store.luckysheetTableContentHW[0],
+                height: store.luckysheetTableContentHW[1]
             }),
-            $("#" + h.container).find("#luckysheet-grid-window-1").css("bottom", h.sheetBarHeight),
-            $("#" + h.container).find(".luckysheet-grid-window").css("bottom", h.statisticBarHeight);
+            $("#" + store.container).find("#luckysheet-grid-window-1").css("bottom", store.sheetBarHeight),
+            $("#" + store.container).find(".luckysheet-grid-window").css("bottom", store.statisticBarHeight);
         let t = $("#luckysheet-grid-window-1").width();
         $("#luckysheet-freezebar-horizontal").find(".luckysheet-freezebar-horizontal-handle").css({
             width: t - 10
@@ -162,14 +162,14 @@ import { L, Tn, We, ht } from "./099-ht.js";
         }).end().find(".luckysheet-freezebar-vertical-drop").css({
             height: l - 10
         }),
-            W.createAssistCanvas()
+            freeze.createAssistCanvas()
     }
     function lf() {
-        let e = me.showtoolbar
-            , n = me.showtoolbarConfig
-            , t = h.toobarObject.toobarWidths = []
-            , l = h.toobarObject.toobarElements = []
-            , a = h.toobarObject.toolbarConfig = o();
+        let e = settings.showtoolbar
+            , n = settings.showtoolbarConfig
+            , t = store.toobarObject.toobarWidths = []
+            , l = store.toobarObject.toobarElements = []
+            , a = store.toobarObject.toolbarConfig = o();
         function o() {
             let d = {};
             function f(g) {
@@ -181,10 +181,10 @@ import { L, Tn, We, ht } from "./099-ht.js";
                             ele: ns[v],
                             index: b++
                         }),
-                        k === "|" && (L(y[v].ele) === "array" ? y[v].ele.push(`#toolbar-separator-${Tn(v)}`) : y[v].ele = [y[v].ele, `#toolbar-separator-${Tn(v)}`]);
+                        k === "|" && (typeOf(y[v].ele) === "array" ? y[v].ele.push(`#toolbar-separator-${Tn(v)}`) : y[v].ele = [y[v].ele, `#toolbar-separator-${Tn(v)}`]);
                 return y
             }
-            if (L(n) === "array")
+            if (typeOf(n) === "array")
                 return e ? f(n) : d;
             let m = Mr.reduce(function (g, y) {
                 return y !== "|" && (g[y] = !0),
@@ -204,7 +204,7 @@ import { L, Tn, We, ht } from "./099-ht.js";
                             ele: ns[g],
                             index: v++
                         }),
-                            y === "|" && (L(d[g].ele) === "array" ? d[g].ele.push(`#toolbar-separator-${Tn(g)}`) : d[g].ele = [d[g].ele, `#toolbar-separator-${Tn(g)}`]))
+                            y === "|" && (typeOf(d[g].ele) === "array" ? d[g].ele.push(`#toolbar-separator-${Tn(g)}`) : d[g].ele = [d[g].ele, `#toolbar-separator-${Tn(g)}`]))
             } else
                 d = e ? f(Mr) : {};
             return d
@@ -222,27 +222,27 @@ import { L, Tn, We, ht } from "./099-ht.js";
                         t.push($(d.ele).offset().left + $(d.ele).outerWidth() + 5))
         }
         );
-        let u = $("#" + h.container).offset().left;
+        let u = $("#" + store.container).offset().left;
         t.forEach((d, f) => {
             t[f] -= u
         }
         )
     }
     function ap() {
-        if (!me.initShowsheetbarConfig) {
-            me.initShowsheetbarConfig = !0;
+        if (!settings.initShowsheetbarConfig) {
+            settings.initShowsheetbarConfig = !0;
             let t = {
                 add: !0,
                 menu: !0,
                 sheet: !0
             };
-            if (!me.showsheetbar)
+            if (!settings.showsheetbar)
                 for (let l in t)
                     t[l] = !1;
-            JSON.stringify(me.showsheetbarConfig) !== "{}" && Object.assign(t, me.showsheetbarConfig),
-                me.showsheetbarConfig = t
+            JSON.stringify(settings.showsheetbarConfig) !== "{}" && Object.assign(t, settings.showsheetbarConfig),
+                settings.showsheetbarConfig = t
         }
-        let e = me.showsheetbarConfig
+        let e = settings.showsheetbarConfig
             , n = 0;
         for (let t in e)
             if (!e[t])
@@ -264,25 +264,25 @@ import { L, Tn, We, ht } from "./099-ht.js";
                     default:
                         break
                 }
-        n === 3 ? ($("#" + h.container).find("#luckysheet-sheet-area").hide(),
-            h.sheetBarHeight = 0) : ($("#" + h.container).find("#luckysheet-sheet-area").show(),
-                h.sheetBarHeight = 31)
+        n === 3 ? ($("#" + store.container).find("#luckysheet-sheet-area").hide(),
+            store.sheetBarHeight = 0) : ($("#" + store.container).find("#luckysheet-sheet-area").show(),
+                store.sheetBarHeight = 31)
     }
     function ip() {
-        if (!me.initStatisticBarConfig) {
-            me.initStatisticBarConfig = !0;
+        if (!settings.initStatisticBarConfig) {
+            settings.initStatisticBarConfig = !0;
             let t = {
                 count: !0,
                 view: !0,
                 zoom: !0
             };
-            if (!me.showstatisticBar)
+            if (!settings.showstatisticBar)
                 for (let l in t)
                     t[l] = !1;
-            JSON.stringify(me.showstatisticBarConfig) !== "{}" && Object.assign(t, me.showstatisticBarConfig),
-                me.showstatisticBarConfig = t
+            JSON.stringify(settings.showstatisticBarConfig) !== "{}" && Object.assign(t, settings.showstatisticBarConfig),
+                settings.showstatisticBarConfig = t
         }
-        let e = me.showstatisticBarConfig
+        let e = settings.showstatisticBarConfig
             , n = 0;
         for (let t in e)
             if (!e[t])
@@ -302,11 +302,11 @@ import { L, Tn, We, ht } from "./099-ht.js";
                     default:
                         break
                 }
-        n === 3 ? ($("#" + h.container).find(".luckysheet-stat-area").hide(),
-            h.statisticBarHeight = 0) : ($("#" + h.container).find(".luckysheet-stat-area").show(),
-                h.statisticBarHeight = 23)
+        n === 3 ? ($("#" + store.container).find(".luckysheet-stat-area").hide(),
+            store.statisticBarHeight = 0) : ($("#" + store.container).find(".luckysheet-stat-area").show(),
+                store.statisticBarHeight = 23)
     }
-    var Hn, Js, rr = Ie(() => {
+    var Hn, Js, rr = lazyInit(() => {
         Sl();
         Hl();
         Gt();

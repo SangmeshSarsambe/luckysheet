@@ -1,22 +1,22 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Et, K, bt } from "./013-Et.store-getters.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Et, sheetPosition, rangeToAddress } from "./013-Et.store-getters.js";
 import { ur, va } from "./015-va.browser.js";
 import { lsDeepCopyArray, lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { Dd, mo } from "./027-mo.js";
 import { Qt, Rt, Xl } from "./032-Xl.js";
-import { Xe, pr } from "./046-pr.data-verification.js";
-import { Je, Pl } from "./049-Pl.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { dataVerificationCtrl, pr } from "./046-pr.data-verification.js";
+import { methods, Pl } from "./049-Pl.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Gc, pa } from "./092-pa.js";
 import { be, nl } from "./098-nl.menu-button.js";
 
     function Hf(e, n, t, l, a) {
-        let o = h.visibledatarow[t]
-            , s = n - 1 == -1 ? 0 : h.visibledatarow[n - 1]
-            , u = h.visibledatacolumn[a]
-            , d = l - 1 == -1 ? 0 : h.visibledatacolumn[l - 1];
+        let o = store.visibledatarow[t]
+            , s = n - 1 == -1 ? 0 : store.visibledatarow[n - 1]
+            , u = store.visibledatacolumn[a]
+            , d = l - 1 == -1 ? 0 : store.visibledatacolumn[l - 1];
         $("#" + e).css({
             left: d,
             width: u - d - 1,
@@ -24,81 +24,81 @@ import { be, nl } from "./098-nl.menu-button.js";
             height: o - s - 1
         })
     }
-    function tt(e = !1) {
+    function showSelectionHighlight(e = !1) {
         if ($("#luckysheet-cell-selected-boxs").show(),
             $("#luckysheet-cell-selected-boxs #luckysheet-cell-selected").siblings(".luckysheet-cell-selected").remove(),
-            h.luckysheet_select_save.length > 0) {
-            for (let t = 0; t < h.luckysheet_select_save.length; t++) {
-                let l = h.luckysheet_select_save[t].row[0], a = h.luckysheet_select_save[t].row[1], o = h.luckysheet_select_save[t].column[0], s = h.luckysheet_select_save[t].column[1], u, d;
-                h.luckysheet_select_save[t].row_focus == null ? u = l : u = h.luckysheet_select_save[t].row_focus,
-                    h.luckysheet_select_save[t].column_focus == null ? d = o : d = h.luckysheet_select_save[t].column_focus;
-                let f = h.visibledatarow[a]
-                    , m = l - 1 == -1 ? 0 : h.visibledatarow[l - 1]
-                    , g = h.visibledatacolumn[s]
-                    , y = o - 1 == -1 ? 0 : h.visibledatacolumn[o - 1]
-                    , v = h.visibledatarow[u]
-                    , k = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
-                    , b = h.visibledatacolumn[d]
-                    , w = d - 1 == -1 ? 0 : h.visibledatacolumn[d - 1]
-                    , x = be.mergeborer(h.flowdata, u, d);
+            store.luckysheet_select_save.length > 0) {
+            for (let t = 0; t < store.luckysheet_select_save.length; t++) {
+                let l = store.luckysheet_select_save[t].row[0], a = store.luckysheet_select_save[t].row[1], o = store.luckysheet_select_save[t].column[0], s = store.luckysheet_select_save[t].column[1], u, d;
+                store.luckysheet_select_save[t].row_focus == null ? u = l : u = store.luckysheet_select_save[t].row_focus,
+                    store.luckysheet_select_save[t].column_focus == null ? d = o : d = store.luckysheet_select_save[t].column_focus;
+                let f = store.visibledatarow[a]
+                    , m = l - 1 == -1 ? 0 : store.visibledatarow[l - 1]
+                    , g = store.visibledatacolumn[s]
+                    , y = o - 1 == -1 ? 0 : store.visibledatacolumn[o - 1]
+                    , v = store.visibledatarow[u]
+                    , k = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
+                    , b = store.visibledatacolumn[d]
+                    , w = d - 1 == -1 ? 0 : store.visibledatacolumn[d - 1]
+                    , x = be.mergeborer(store.flowdata, u, d);
                 x && (v = x.row[1],
                     k = x.row[0],
                     b = x.column[1],
                     w = x.column[0]),
-                    h.luckysheet_select_save[t].row = [l, a],
-                    h.luckysheet_select_save[t].column = [o, s],
-                    h.luckysheet_select_save[t].row_focus = u,
-                    h.luckysheet_select_save[t].column_focus = d,
-                    h.luckysheet_select_save[t].left = w,
-                    h.luckysheet_select_save[t].width = b - w - 1,
-                    h.luckysheet_select_save[t].top = k,
-                    h.luckysheet_select_save[t].height = v - k - 1,
-                    h.luckysheet_select_save[t].left_move = y,
-                    h.luckysheet_select_save[t].width_move = g - y - 1,
-                    h.luckysheet_select_save[t].top_move = m,
-                    h.luckysheet_select_save[t].height_move = f - m - 1,
-                    t == 0 ? h.luckysheet_select_save.length == 1 ? ur.mobilecheck() ? $("#luckysheet-cell-selected-boxs #luckysheet-cell-selected").css({
-                        left: h.luckysheet_select_save[t].left_move,
-                        width: h.luckysheet_select_save[t].width_move,
-                        top: h.luckysheet_select_save[t].top_move,
-                        height: h.luckysheet_select_save[t].height_move,
+                    store.luckysheet_select_save[t].row = [l, a],
+                    store.luckysheet_select_save[t].column = [o, s],
+                    store.luckysheet_select_save[t].row_focus = u,
+                    store.luckysheet_select_save[t].column_focus = d,
+                    store.luckysheet_select_save[t].left = w,
+                    store.luckysheet_select_save[t].width = b - w - 1,
+                    store.luckysheet_select_save[t].top = k,
+                    store.luckysheet_select_save[t].height = v - k - 1,
+                    store.luckysheet_select_save[t].left_move = y,
+                    store.luckysheet_select_save[t].width_move = g - y - 1,
+                    store.luckysheet_select_save[t].top_move = m,
+                    store.luckysheet_select_save[t].height_move = f - m - 1,
+                    t == 0 ? store.luckysheet_select_save.length == 1 ? ur.mobilecheck() ? $("#luckysheet-cell-selected-boxs #luckysheet-cell-selected").css({
+                        left: store.luckysheet_select_save[t].left_move,
+                        width: store.luckysheet_select_save[t].width_move,
+                        top: store.luckysheet_select_save[t].top_move,
+                        height: store.luckysheet_select_save[t].height_move,
                         display: "block",
                         border: "1px solid #0188fb"
                     }).find(".luckysheet-cs-draghandle").css("display", "block").end().find(".luckysheet-cs-fillhandle").css("display", "none").end().find(".luckysheet-cs-touchhandle").css("display", "block") : $("#luckysheet-cell-selected-boxs #luckysheet-cell-selected").css({
-                        left: h.luckysheet_select_save[t].left_move,
-                        width: h.luckysheet_select_save[t].width_move,
-                        top: h.luckysheet_select_save[t].top_move,
-                        height: h.luckysheet_select_save[t].height_move,
+                        left: store.luckysheet_select_save[t].left_move,
+                        width: store.luckysheet_select_save[t].width_move,
+                        top: store.luckysheet_select_save[t].top_move,
+                        height: store.luckysheet_select_save[t].height_move,
                         display: "block",
                         border: "1px solid #0188fb"
                     }).find(".luckysheet-cs-draghandle").css("display", "block").end().find(".luckysheet-cs-fillhandle").css("display", "block").end().find(".luckysheet-cs-touchhandle").css("display", "none") : $("#luckysheet-cell-selected-boxs #luckysheet-cell-selected").css({
-                        left: h.luckysheet_select_save[t].left_move,
-                        width: h.luckysheet_select_save[t].width_move,
-                        top: h.luckysheet_select_save[t].top_move,
-                        height: h.luckysheet_select_save[t].height_move,
+                        left: store.luckysheet_select_save[t].left_move,
+                        width: store.luckysheet_select_save[t].width_move,
+                        top: store.luckysheet_select_save[t].top_move,
+                        height: store.luckysheet_select_save[t].height_move,
                         display: "block",
                         border: "1px solid rgba(1, 136, 251, 0.15)"
-                    }).find(".luckysheet-cs-draghandle").css("display", "none").end().find(".luckysheet-cs-fillhandle").css("display", "none") : $("#luckysheet-cell-selected-boxs").append('<div class="luckysheet-cell-selected" style="left: ' + h.luckysheet_select_save[t].left_move + "px; width: " + h.luckysheet_select_save[t].width_move + "px; top: " + h.luckysheet_select_save[t].top_move + "px; height: " + h.luckysheet_select_save[t].height_move + 'px; border: 1px solid rgba(1, 136, 251, 0.15); display: block;"></div>'),
-                    t == h.luckysheet_select_save.length - 1 && ($("#luckysheet-cell-selected-focus").css({
-                        left: h.luckysheet_select_save[t].left,
-                        width: h.luckysheet_select_save[t].width,
-                        top: h.luckysheet_select_save[t].top,
-                        height: h.luckysheet_select_save[t].height,
+                    }).find(".luckysheet-cs-draghandle").css("display", "none").end().find(".luckysheet-cs-fillhandle").css("display", "none") : $("#luckysheet-cell-selected-boxs").append('<div class="luckysheet-cell-selected" style="left: ' + store.luckysheet_select_save[t].left_move + "px; width: " + store.luckysheet_select_save[t].width_move + "px; top: " + store.luckysheet_select_save[t].top_move + "px; height: " + store.luckysheet_select_save[t].height_move + 'px; border: 1px solid rgba(1, 136, 251, 0.15); display: block;"></div>'),
+                    t == store.luckysheet_select_save.length - 1 && ($("#luckysheet-cell-selected-focus").css({
+                        left: store.luckysheet_select_save[t].left,
+                        width: store.luckysheet_select_save[t].width,
+                        top: store.luckysheet_select_save[t].top,
+                        height: store.luckysheet_select_save[t].height,
                         display: "block"
                     }),
-                        ir(h.luckysheet_select_save[t].left_move, h.luckysheet_select_save[t].top_move, h.luckysheet_select_save[t].width_move, h.luckysheet_select_save[t].height_move, [l, a], [o, s]),
-                        p.fucntionboxshow(u, d),
-                        Xe.cellFocus(u, d))
+                        ir(store.luckysheet_select_save[t].left_move, store.luckysheet_select_save[t].top_move, store.luckysheet_select_save[t].width_move, store.luckysheet_select_save[t].height_move, [l, a], [o, s]),
+                        formula.fucntionboxshow(u, d),
+                        dataVerificationCtrl.cellFocus(u, d))
             }
-            by(h.luckysheet_select_save, e),
+            by(store.luckysheet_select_save, e),
                 Wo(),
-                h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] && Dd(h.luckysheet_select_save[0].row[0], h.luckysheet_select_save[0].column[0]),
+                store.luckysheet_select_save.length == 1 && store.luckysheet_select_save[0].row[0] == store.luckysheet_select_save[0].row[1] && store.luckysheet_select_save[0].column[0] == store.luckysheet_select_save[0].column[1] && Dd(store.luckysheet_select_save[0].row[0], store.luckysheet_select_save[0].column[0]),
                 Gc()
         }
-        h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_select_save = h.luckysheet_select_save;
-        let n = JSON.stringify(h.luckysheet_select_save);
-        h.luckysheet_select_save_previous == null | h.luckysheet_select_save_previous !== n && Je.createHookFunction("rangeSelect", h.luckysheetfile[K(h.currentSheetIndex)], h.luckysheet_select_save),
-            h.luckysheet_select_save_previous = n
+        store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_select_save = store.luckysheet_select_save;
+        let n = JSON.stringify(store.luckysheet_select_save);
+        store.luckysheet_select_save_previous == null | store.luckysheet_select_save_previous !== n && methods.createHookFunction("rangeSelect", store.luckysheetfile[sheetPosition(store.currentSheetIndex)], store.luckysheet_select_save),
+            store.luckysheet_select_save_previous = n
     }
     function by(e, n = !1) {
         let t = lsDeepCopyArray(e)
@@ -162,7 +162,7 @@ import { be, nl } from "./098-nl.menu-button.js";
         return t
     }
     function Yr(e) {
-        e == null && (e = h.luckysheet_select_save),
+        e == null && (e = store.luckysheet_select_save),
             e = JSON.parse(JSON.stringify(e));
         let n = !1
             , t = {};
@@ -182,42 +182,42 @@ import { be, nl } from "./098-nl.menu-button.js";
         return n
     }
     function Vn() {
-        let e = h.visibledatacolumn
-            , n = h.visibledatarow;
-        h.cooperativeEdit.changeCollaborationSize.forEach(t => {
-            if (t.i == h.currentSheetIndex) {
+        let e = store.visibledatacolumn
+            , n = store.visibledatarow;
+        store.cooperativeEdit.changeCollaborationSize.forEach(t => {
+            if (t.i == store.currentSheetIndex) {
                 let l = t.v.column
                     , a = e[l[0]] - 1;
                 t.v.column[0] !== 0 && (a = e[l[1]] - e[l[0] - 1] - (l[1] - l[0] + 1));
                 let o = t.v.row
                     , s = n[o[0]] - 1;
                 t.v.row[0] !== 0 && (s = n[o[1]] - n[o[0] - 1] - (o[1] - o[0] + 1));
-                let u = h.cooperativeEdit.merge_range
+                let u = store.cooperativeEdit.merge_range
                     , d = e[t.v.column[0] - 1] - 1
                     , f = n[t.v.row[0] - 1] - 1;
-                if (h.config.columnlen !== null) {
-                    for (let v in h.config.columnlen)
+                if (store.config.columnlen !== null) {
+                    for (let v in store.config.columnlen)
                         if (t.v.column[0] <= v && v <= t.v.column[1]) {
-                            h.luckysheet_cols_change_size_start[1] = v - 0;
+                            store.luckysheet_cols_change_size_start[1] = v - 0;
                             break
                         }
                 }
-                if (h.config.rowlen !== null) {
-                    for (let v in h.config.rowlen)
+                if (store.config.rowlen !== null) {
+                    for (let v in store.config.rowlen)
                         if (t.v.row[0] <= v && v <= t.v.row[1]) {
-                            h.luckysheet_rows_change_size_start[1] = v - 0;
+                            store.luckysheet_rows_change_size_start[1] = v - 0;
                             break
                         }
                 }
-                if (t.v.column[0] <= h.luckysheet_cols_change_size_start[1] && h.luckysheet_cols_change_size_start[1] <= t.v.column[1])
-                    if (h.luckysheet_cols_change_size_start[1] == 0)
+                if (t.v.column[0] <= store.luckysheet_cols_change_size_start[1] && store.luckysheet_cols_change_size_start[1] <= t.v.column[1])
+                    if (store.luckysheet_cols_change_size_start[1] == 0)
                         a = e[0] - 1;
                     else {
                         let v = t.v.column;
                         a = e[v[1]] - e[v[0] - 1] - (v[1] - v[0] + 1)
                     }
-                if (t.v.row[0] <= h.luckysheet_rows_change_size_start[1] && h.luckysheet_rows_change_size_start[1] <= t.v.row[1])
-                    if (h.luckysheet_rows_change_size_start[1] == 0)
+                if (t.v.row[0] <= store.luckysheet_rows_change_size_start[1] && store.luckysheet_rows_change_size_start[1] <= t.v.row[1])
+                    if (store.luckysheet_rows_change_size_start[1] == 0)
                         s = n[0] - 1;
                     else {
                         let v = t.v.row;
@@ -271,7 +271,7 @@ import { be, nl } from "./098-nl.menu-button.js";
     }
     function Lt(e) {
         if ($("#luckysheet-selection-copy").empty(),
-            e == null && (e = h.luckysheet_selection_range),
+            e == null && (e = store.luckysheet_selection_range),
             e = JSON.parse(JSON.stringify(e)),
             e.length > 0)
             for (let n = 0; n < e.length; n++) {
@@ -279,10 +279,10 @@ import { be, nl } from "./098-nl.menu-button.js";
                     , l = e[n].row[1]
                     , a = e[n].column[0]
                     , o = e[n].column[1]
-                    , s = h.visibledatarow[l]
-                    , u = t - 1 == -1 ? 0 : h.visibledatarow[t - 1]
-                    , d = h.visibledatacolumn[o]
-                    , f = a - 1 == -1 ? 0 : h.visibledatacolumn[a - 1]
+                    , s = store.visibledatarow[l]
+                    , u = t - 1 == -1 ? 0 : store.visibledatarow[t - 1]
+                    , d = store.visibledatacolumn[o]
+                    , f = a - 1 == -1 ? 0 : store.visibledatacolumn[a - 1]
                     , m = '<div class="luckysheet-selection-copy" style="display: block; left: ' + f + "px; width: " + (d - f - 1) + "px; top: " + u + "px; height: " + (s - u - 1) + 'px;"><div class="luckysheet-selection-copy-top luckysheet-copy"></div><div class="luckysheet-selection-copy-right luckysheet-copy"></div><div class="luckysheet-selection-copy-bottom luckysheet-copy"></div><div class="luckysheet-selection-copy-left luckysheet-copy"></div><div class="luckysheet-selection-copy-hc"></div></div>';
                 $("#luckysheet-selection-copy").append(m)
             }
@@ -290,11 +290,11 @@ import { be, nl } from "./098-nl.menu-button.js";
     function ir(e, n, t, l, a, o) {
         let s = a[1] - a[0] + 1
             , u = o[1] - o[0] + 1
-            , d = h.luckysheetTableContentHW[0]
-            , f = h.luckysheetTableContentHW[1]
+            , d = store.luckysheetTableContentHW[0]
+            , f = store.luckysheetTableContentHW[1]
             , m = $("#luckysheet-cell-main").scrollLeft()
             , g = $("#luckysheet-cell-main").scrollTop()
-            , v = Q().info;
+            , v = getLocale().info;
         if (s >= 4) {
             let k = e - 25;
             k < 0 && (k = e + 5),
@@ -324,15 +324,15 @@ import { be, nl } from "./098-nl.menu-button.js";
             $("#luckysheet-column-count-show").hide()
     }
     function Wo() {
-        let e = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+        let e = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
             , n = e.row_focus
             , t = e.column_focus;
-        h.config.merge != null && n + "_" + t in h.config.merge ? $("#luckysheet-helpbox-cell").text(bt(h.currentSheetIndex, {
+        store.config.merge != null && n + "_" + t in store.config.merge ? $("#luckysheet-helpbox-cell").text(rangeToAddress(store.currentSheetIndex, {
             column: [t, t],
             row: [n, n]
-        })) : $("#luckysheet-helpbox-cell").text(bt(h.currentSheetIndex, e))
+        })) : $("#luckysheet-helpbox-cell").text(rangeToAddress(store.currentSheetIndex, e))
     }
-    var Xt = Ie(() => {
+    var Xt = lazyInit(() => {
         nl();
         Ht();
         mo();
@@ -347,4 +347,4 @@ import { be, nl } from "./098-nl.menu-button.js";
     }
     );
 
-export { Hf, Lt, Vn, Wo, Xt, Yr, ir, tt };
+export { Hf, Lt, Vn, Wo, Xt, Yr, ir, showSelectionHighlight };

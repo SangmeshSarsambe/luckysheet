@@ -1,20 +1,20 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Et } from "./013-Et.store-getters.js";
 
     function qu(e) {
-        h.luckysheet_select_save = e
+        store.luckysheet_select_save = e
     }
     function Qr(e) {
-        h.luckysheet_scroll_status = e
+        store.luckysheet_scroll_status = e
     }
-    function Wn(e) {
-        h.luckysheetfile = e
+    function setAllSheets(e) {
+        store.luckysheetfile = e
     }
-    var Sn = Ie(() => {
+    var Sn = lazyInit(() => {
         Et();
         Ze()
     }
     );
 
-export { Qr, Sn, Wn, qu };
+export { Qr, Sn, setAllSheets, qu };

@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Cn, Mt, fe, ls } from "./003-Mt.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Cn, Mt, isRealNull, ls } from "./003-Mt.js";
 import { lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { pn, xl } from "./029-pn.js";
 import { Cr, Yt } from "./030-Yt.js";
@@ -18,7 +18,7 @@ import { ht, ra } from "./099-ht.js";
         for (let u = n; u <= t; u++) {
             if (a.rowhidden != null && a.rowhidden[u] != null)
                 continue;
-            let d = h.defaultrowlen;
+            let d = store.defaultrowlen;
             if (a.customHeight[u] != 1) {
                 delete a.rowlen[u];
                 for (let f = 0; f < e[u].length; f++) {
@@ -43,8 +43,8 @@ import { ht, ra } from "./099-ht.js";
                             v > d && (d = v)
                     }
                 }
-                d = d / h.zoomRatio,
-                    d != h.defaultrowlen ? a.rowlen[u] = d : ((s = l.rowlen) == null ? void 0 : s[u]) && (a.rowlen[u] = l.rowlen[u])
+                d = d / store.zoomRatio,
+                    d != store.defaultrowlen ? a.rowlen[u] = d : ((s = l.rowlen) == null ? void 0 : s[u]) && (a.rowlen[u] = l.rowlen[u])
             }
         }
         return a
@@ -55,7 +55,7 @@ import { ht, ra } from "./099-ht.js";
         l.textBaseline = "top";
         for (let a = 0; a < e[n].length; a++) {
             let o = e[n][a];
-            if (o != null && !(o.mc != null && o.mc.rs !== 1) && !(h.config.colhidden != null && h.config.colhidden[a] != null) && o != null && (o.v != null || xl(o))) {
+            if (o != null && !(o.mc != null && o.mc.rs !== 1) && !(store.config.colhidden != null && store.config.colhidden[a] != null) && o != null && (o.v != null || xl(o))) {
                 let s = V2(o, a)
                     , u = Tr(o, l, {
                         r: n,
@@ -99,7 +99,7 @@ import { ht, ra } from "./099-ht.js";
         let t = []
             , l = 0;
         for (let a = 0; a < e; a++) {
-            let o = h.defaultrowlen;
+            let o = store.defaultrowlen;
             if (n.rowlen != null && n.rowlen[a] != null && (o = n.rowlen[a]),
                 n.rowhidden != null && n.rowhidden[a] != null) {
                 o = n.rowhidden[a],
@@ -112,8 +112,8 @@ import { ht, ra } from "./099-ht.js";
         return t
     }
     function Lr(e, n, t) {
-        let l = h.measureTextCache[e + "_" + n.font];
-        if (t != null && (l = h.measureTextCache[e + "_" + t]),
+        let l = store.measureTextCache[e + "_" + n.font];
+        if (t != null && (l = store.measureTextCache[e + "_" + t]),
             l != null)
             return l;
         {
@@ -139,19 +139,19 @@ import { ht, ra } from "./099-ht.js";
             if (n.textBaseline == "alphabetic") {
                 let s = "gjpqy"
                     , u = "abcdABCD"
-                    , d = h.measureTextCache[s + "_" + n.font];
-                t != null && (d = h.measureTextCache[s + "_" + t]);
-                let f = h.measureTextCache[u + "_" + n.font];
-                t != null && (f = h.measureTextCache[u + "_" + t]),
+                    , d = store.measureTextCache[s + "_" + n.font];
+                t != null && (d = store.measureTextCache[s + "_" + t]);
+                let f = store.measureTextCache[u + "_" + n.font];
+                t != null && (f = store.measureTextCache[u + "_" + t]),
                     d == null && (d = n.measureText(s)),
                     f == null && (f = n.measureText(u)),
                     o.actualBoundingBoxDescent <= f.actualBoundingBoxDescent && (o.actualBoundingBoxDescent = d.actualBoundingBoxDescent,
                         o.actualBoundingBoxDescent == null && (o.actualBoundingBoxDescent = 0))
             }
-            return o.width *= h.zoomRatio,
-                o.actualBoundingBoxDescent *= h.zoomRatio,
-                o.actualBoundingBoxAscent *= h.zoomRatio,
-                h.measureTextCache[e + "_" + h.zoomRatio + "_" + n.font] = o,
+            return o.width *= store.zoomRatio,
+                o.actualBoundingBoxDescent *= store.zoomRatio,
+                o.actualBoundingBoxAscent *= store.zoomRatio,
+                store.measureTextCache[e + "_" + store.zoomRatio + "_" + n.font] = o,
                 o
         }
     }
@@ -165,7 +165,7 @@ import { ht, ra } from "./099-ht.js";
             , s = "";
         l == null && (o = "onlyWidth",
             s = "_");
-        let u = h.measureTextCellInfoCache[t.r + "_" + t.c + s + o];
+        let u = store.measureTextCellInfoCache[t.r + "_" + t.c + s + o];
         if (u != null)
             return u;
         let d = t.space_width
@@ -250,7 +250,7 @@ import { ht, ra } from "./099-ht.js";
             T = Cr(e, "fs"),
             e instanceof Object ? (R = e.m,
                 R == null && (R = e.v)) : R = e,
-            fe(R))
+            isRealNull(R))
             return null;
         if (v == "3") {
             n.textBaseline = "top";
@@ -966,7 +966,7 @@ import { ht, ra } from "./099-ht.js";
             }
         }
     }
-    var dr = Ie(() => {
+    var dr = lazyInit(() => {
         ht();
         nl();
         Yt();

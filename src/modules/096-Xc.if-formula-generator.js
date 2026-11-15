@@ -1,13 +1,13 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Kt, we } from "./026-Kt.flowdata-control.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
+import { Kt, editor } from "./026-Kt.flowdata-control.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Rl, ga } from "./089-ga.js";
 import { ht, xe } from "./099-ht.js";
 
-    var _y, Ja, Xc = Ie(() => {
+    var _y, Ja, Xc = lazyInit(() => {
         Ht();
         Kt();
         ga();
@@ -19,7 +19,7 @@ import { ht, xe } from "./099-ht.js";
             singleRangeFocus: !1,
             init: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.formula
                     , l = n.button;
                 $(document).off("focus.IFcompareValue").on("focus.IFcompareValue", "#luckysheet-ifFormulaGenerator-dialog #compareValue", function () {
@@ -28,7 +28,7 @@ import { ht, xe } from "./099-ht.js";
                 }),
                     $(document).off("click.IFsingRange").on("click.IFsingRange", "#luckysheet-ifFormulaGenerator-dialog .singRange", function () {
                         let a = $("#luckysheet-ifFormulaGenerator-dialog #compareValue").val().trim();
-                        p.iscelldata(a) ? e.singleRangeDialog(a) : e.singleRangeDialog()
+                        formula.iscelldata(a) ? e.singleRangeDialog(a) : e.singleRangeDialog()
                     }),
                     $(document).off("click.IFsingRangeConfirm").on("click.IFsingRangeConfirm", "#luckysheet-ifFormulaGenerator-singleRange-confirm", function () {
                         $("#luckysheet-formula-functionrange-select").hide(),
@@ -64,12 +64,12 @@ import { ht, xe } from "./099-ht.js";
                             $("#luckysheet-modal-dialog-mask").show(),
                             $("#luckysheet-ifFormulaGenerator-dialog").show();
                         let a = $(this).parents("#luckysheet-ifFormulaGenerator-multiRange-dialog").find("input").val().trim()
-                            , o = p.getcellrange(a)
+                            , o = formula.getcellrange(a)
                             , s = o.row[0]
                             , u = o.row[1]
                             , d = o.column[0]
                             , f = o.column[1]
-                            , m = we.deepCopyFlowData(h.flowdata)
+                            , m = editor.deepCopyFlowData(store.flowdata)
                             , g = [];
                         for (let k = s; k <= u; k++)
                             for (let b = d; b <= f; b++)
@@ -159,10 +159,10 @@ import { ht, xe } from "./099-ht.js";
                         }
                         $("#luckysheet-modal-dialog-mask").hide(),
                             $("#luckysheet-ifFormulaGenerator-dialog").hide();
-                        let s = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                        let s = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                             , u = s.row_focus
                             , d = s.column_focus;
-                        Rl(u, d, h.flowdata),
+                        Rl(u, d, store.flowdata),
                             $("#luckysheet-rich-text-editor").html("=" + o),
                             $("#luckysheet-functionbox-cell").html($("#luckysheet-rich-text-editor").html()),
                             $("#luckysheet-wa-functionbox-confirm").click()
@@ -176,7 +176,7 @@ import { ht, xe } from "./099-ht.js";
             },
             ifFormulaDialog: function (e) {
                 let n = this
-                    , t = Q()
+                    , t = getLocale()
                     , l = t.formula
                     , a = t.button;
                 $("#luckysheet-modal-dialog-mask").show(),
@@ -247,7 +247,7 @@ import { ht, xe } from "./099-ht.js";
                 $("#luckysheet-modal-dialog-mask").hide(),
                     $("#luckysheet-ifFormulaGenerator-dialog").hide(),
                     $("#luckysheet-ifFormulaGenerator-singleRange-dialog").remove();
-                let n = Q()
+                let n = getLocale()
                     , t = n.formula
                     , l = n.button;
                 e == null && (e = ""),
@@ -275,7 +275,7 @@ import { ht, xe } from "./099-ht.js";
                 $("#luckysheet-modal-dialog-mask").hide(),
                     $("#luckysheet-ifFormulaGenerator-dialog").hide(),
                     $("#luckysheet-ifFormulaGenerator-multiRange-dialog").remove();
-                let e = Q()
+                let e = getLocale()
                     , n = e.formula
                     , t = e.button;
                 $("body").append(xe(ft, {
@@ -299,7 +299,7 @@ import { ht, xe } from "./099-ht.js";
                 }).show()
             },
             getIfList: function (e, n, t, l, a) {
-                let o = Q().formula;
+                let o = getLocale().formula;
                 $("#luckysheet-ifFormulaGenerator-dialog .ifList").empty(),
                     n = parseInt(n),
                     t = parseInt(t),
@@ -328,7 +328,7 @@ import { ht, xe } from "./099-ht.js";
             info: function (e) {
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-ifFormulaGenerator-info").remove();
-                let t = Q().button;
+                let t = getLocale().button;
                 $("body").append(xe(ft, {
                     id: "luckysheet-ifFormulaGenerator-info",
                     addclass: "",

@@ -1,7 +1,7 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 import { hn } from "./016-gs.vendor-pako-1.js";
 
-    var Hh = kl((Yv, Bh) => {
+    var Hh = lazyCommonJs((Yv, Bh) => {
         "use strict";
         var Nh = hn()
             , $a = 15

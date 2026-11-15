@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function B2(e, n) {
         let t = 0
@@ -44,7 +44,7 @@ import { Ie } from "./000-runtime-header.js";
         return e.length < 40 || n <= e[20] || n >= e[t - 20] ? t = H2(e, n) : t = B2(e, n),
             t
     }
-    var Pr = Ie(() => { }
+    var Pr = lazyInit(() => { }
     );
 
 export { Pr, ot };

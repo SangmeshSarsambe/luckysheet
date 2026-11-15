@@ -1,10 +1,10 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function $o(e) {
         var n = Rf.sylvester_matrix.create(e);
         return n.inverse().elements
     }
-    var Rf, _p, bc = Ie(() => {
+    var Rf, _p, bc = lazyInit(() => {
         Rf = {},
             _p = function (n) {
                 var t = function () { };

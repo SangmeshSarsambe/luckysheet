@@ -1,19 +1,19 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Pu, ft, jt } from "./012-jt.js";
-import { Et, K, bt } from "./013-Et.store-getters.js";
+import { Et, sheetPosition, rangeToAddress } from "./013-Et.store-getters.js";
 import { lsDeepCopyArray, lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { $t, rr } from "./054-rr.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { ht, xe } from "./099-ht.js";
 
-    var J2, Zt, Na = Ie(() => {
+    var J2, Zt, Na = lazyInit(() => {
         Et();
         ht();
         Ht();
@@ -461,7 +461,7 @@ import { ht, xe } from "./099-ht.js";
                         l += '<div class="modelbox"><div class="box"><span style="color:' + u.fc + ";background-color:" + u.bc + '"> \u2014 </span><span style="color:' + d.fc + ";background-color:" + d.bc + '"> \u2014 </span><span style="color:' + f.fc + ";background-color:" + f.bc + '"> \u2014 </span><span style="color:' + m.fc + ";background-color:" + m.bc + '"> \u2014 </span></div></div>'
                 }
                 $("#luckysheet-modal-dialog-slider-alternateformat #luckysheet-alternateformat-modelList").append(l);
-                let a = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom;
+                let a = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom;
                 if (a != null && a.length > 0) {
                     let o = "";
                     for (let s = 0; s < a.length; s++) {
@@ -568,7 +568,7 @@ import { ht, xe } from "./099-ht.js";
                     }),
                     $(document).off("click.AFselectColorConfirm").on("click.AFselectColorConfirm", "#luckysheet-alternateformat-colorSelect-dialog-confirm", function () {
                         let n = $(this).parents("#luckysheet-alternateformat-colorSelect-dialog")
-                            , l = Q().alternatingColors;
+                            , l = getLocale().alternatingColors;
                         $("#luckysheet-modal-dialog-mask").hide(),
                             n.hide();
                         let a = n.find(".currenColor span").attr("title"), o;
@@ -603,7 +603,7 @@ import { ht, xe } from "./099-ht.js";
                         if (f < m)
                             g = lsDeepCopyObject(e.getFormatByIndex());
                         else {
-                            y = h.luckysheetfile[K(h.currentSheetIndex)];
+                            y = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                             let v = y.luckysheet_alternateformat_save_modelCustom;
                             g = lsDeepCopyObject(v[f - m])
                         }
@@ -611,7 +611,7 @@ import { ht, xe } from "./099-ht.js";
                             o == "bc" && (g.foot.bc = a)),
                             e.modelfocusIndex < m ? (e.addCustomModel(g),
                                 e.modelfocusIndex = e.getIndexByFormat(g)) : (y.luckysheet_alternateformat_save_modelCustom[f - m] = g,
-                                    ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, y.luckysheet_alternateformat_save_modelCustom, {
+                                    server.allowUpdate && server.saveParam("all", store.currentSheetIndex, y.luckysheet_alternateformat_save_modelCustom, {
                                         k: "luckysheet_alternateformat_save_modelCustom"
                                     })),
                             e.getModelBox(u, d),
@@ -620,12 +620,12 @@ import { ht, xe } from "./099-ht.js";
                     }),
                     $(document).off("click.AFremove").on("click.AFremove", "#luckysheet-alternateformat-remove", function () {
                         let n = $(this).data("index")
-                            , l = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save
+                            , l = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save
                             , a = lsDeepCopyArray(l);
                         l.length > 1 ? l.splice(n, 1) : l = [];
                         let o = lsDeepCopyArray(l);
                         e.ref(a, o),
-                            ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, l, {
+                            server.allowUpdate && server.saveParam("all", store.currentSheetIndex, l, {
                                 k: "luckysheet_alternateformat_save"
                             }),
                             $("#luckysheet-modal-dialog-mask").hide(),
@@ -635,19 +635,19 @@ import { ht, xe } from "./099-ht.js";
             },
             perfect: function () {
                 let e = this
-                    , n = lsDeepCopyObject(h.luckysheet_select_save[0])
+                    , n = lsDeepCopyObject(store.luckysheet_select_save[0])
                     , t = e.rangeIsExists(n)[1]
-                    , l = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save[t])
+                    , l = lsDeepCopyObject(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save[t])
                     , a = l.cellrange;
-                $("#luckysheet-alternateformat-range input").val(bt(h.currentSheetIndex, {
+                $("#luckysheet-alternateformat-range input").val(rangeToAddress(store.currentSheetIndex, {
                     row: a.row,
                     column: a.column
-                }, h.currentSheetIndex)),
-                    h.luckysheet_select_save = [{
+                }, store.currentSheetIndex)),
+                    store.luckysheet_select_save = [{
                         row: a.row,
                         column: a.column
                     }],
-                    tt();
+                    showSelectionHighlight();
                 let o = l.hasRowHeader
                     , s = l.hasRowFooter
                     , u = l.format;
@@ -707,17 +707,17 @@ import { ht, xe } from "./099-ht.js";
                     $("#luckysheet-alternateformat-modelToning .footer .luckysheet-icon-cell-color").parents(".luckysheet-color-menu-button-indicator").css("border-bottom-color", e.foot.bc)
             },
             addCustomModel: function (e) {
-                let n = h.luckysheetfile[K(h.currentSheetIndex)];
+                let n = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                 n.luckysheet_alternateformat_save_modelCustom == null && (n.luckysheet_alternateformat_save_modelCustom = []),
                     n.luckysheet_alternateformat_save_modelCustom.push(e),
-                    ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, n.luckysheet_alternateformat_save_modelCustom, {
+                    server.allowUpdate && server.saveParam("all", store.currentSheetIndex, n.luckysheet_alternateformat_save_modelCustom, {
                         k: "luckysheet_alternateformat_save_modelCustom"
                     })
             },
             colorSelectDialog: function (e, n, t) {
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-alternateformat-colorSelect-dialog").remove();
-                let l = Q(), a = l.alternatingColors, o = l.button, s = l.toolbar, u;
+                let l = getLocale(), a = l.alternatingColors, o = l.button, s = l.toolbar, u;
                 n == "fc" ? u = a.selectionTextColor : n == "bc" && (u = a.selectionCellColor),
                     $("body").append(xe(ft, {
                         id: "luckysheet-alternateformat-colorSelect-dialog",
@@ -759,7 +759,7 @@ import { ht, xe } from "./099-ht.js";
                         togglePaletteOnly: !0,
                         clearText: s.clearText,
                         noColorSelectedText: s.noColorSelectedText,
-                        localStorageKey: "spectrum.textcolor" + ne.gridKey,
+                        localStorageKey: "spectrum.textcolor" + server.gridKey,
                         palette: [["#000", "#444", "#666", "#999", "#ccc", "#eee", "#f3f3f3", "#fff"], ["#f00", "#f90", "#ff0", "#0f0", "#0ff", "#00f", "#90f", "#f0f"], ["#f4cccc", "#fce5cd", "#fff2cc", "#d9ead3", "#d0e0e3", "#cfe2f3", "#d9d2e9", "#ead1dc"], ["#ea9999", "#f9cb9c", "#ffe599", "#b6d7a8", "#a2c4c9", "#9fc5e8", "#b4a7d6", "#d5a6bd"], ["#e06666", "#f6b26b", "#ffd966", "#93c47d", "#76a5af", "#6fa8dc", "#8e7cc3", "#c27ba0"], ["#c00", "#e69138", "#f1c232", "#6aa84f", "#45818e", "#3d85c6", "#674ea7", "#a64d79"], ["#900", "#b45f06", "#bf9000", "#38761d", "#134f5c", "#0b5394", "#351c75", "#741b47"], ["#600", "#783f04", "#7f6000", "#274e13", "#0c343d", "#073763", "#20124d", "#4c1130"]],
                         move: function (b) {
                             b != null ? b = b.toHexString() : b = "#000",
@@ -770,7 +770,7 @@ import { ht, xe } from "./099-ht.js";
             rangeDialog: function (e) {
                 $("#luckysheet-modal-dialog-mask").hide(),
                     $("#luckysheet-alternateformat-rangeDialog").remove();
-                let n = Q()
+                let n = getLocale()
                     , t = n.alternatingColors
                     , l = n.button;
                 $("body").append(xe(ft, {
@@ -797,7 +797,7 @@ import { ht, xe } from "./099-ht.js";
                 let t = this
                     , l = !1
                     , a = null
-                    , o = lsDeepCopyArray(h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save);
+                    , o = lsDeepCopyArray(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save);
                 if (n != null && n != null && (o.length > 1 ? o.splice(n, 1) : o = []),
                     o.length > 0) {
                     let s = [];
@@ -844,7 +844,7 @@ import { ht, xe } from "./099-ht.js";
                         break
                     }
                 }
-                let a = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom;
+                let a = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom;
                 if (a != null && a.length > 0)
                     for (let o = 0; o < a.length; o++) {
                         let s = a[o];
@@ -860,13 +860,13 @@ import { ht, xe } from "./099-ht.js";
                     , n = e.modelfocusIndex
                     , t = e.FixedModelColor.length
                     , l = {};
-                return n < t ? l = e.FixedModelColor[n] : l = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom[n - t],
+                return n < t ? l = e.FixedModelColor[n] : l = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save_modelCustom[n - t],
                     l
             },
             new: function (e) {
                 let n = this
                     , t = n.getFormatByIndex()
-                    , a = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save;
+                    , a = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save;
                 a == null && (a = []);
                 let o = lsDeepCopyArray(a)
                     , s = {
@@ -881,22 +881,22 @@ import { ht, xe } from "./099-ht.js";
                 a.push(s);
                 let u = lsDeepCopyArray(a);
                 n.ref(o, u),
-                    ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, a, {
+                    server.allowUpdate && server.saveParam("all", store.currentSheetIndex, a, {
                         k: "luckysheet_alternateformat_save"
                     })
             },
             update: function () {
                 let e = this
-                    , t = Q().alternatingColors
+                    , t = getLocale().alternatingColors
                     , l = $("#luckysheet-alternateformat-remove").data("index")
                     , a = $("#luckysheet-modal-dialog-slider-alternateformat #luckysheet-alternateformat-range input").val().trim();
-                if (!p.iscelldata(a)) {
-                    de() ? alert(t.errorNoRange) : U.info(t.errorNoRange, "");
+                if (!formula.iscelldata(a)) {
+                    de() ? alert(t.errorNoRange) : tooltip.info(t.errorNoRange, "");
                     return
                 }
-                let o = p.getcellrange(a);
+                let o = formula.getcellrange(a);
                 if (e.rangeIsExists(o, l)[0]) {
-                    de() ? alert(t.errorExistColors) : U.info(t.errorExistColors, "");
+                    de() ? alert(t.errorExistColors) : tooltip.info(t.errorExistColors, "");
                     return
                 }
                 let u;
@@ -904,7 +904,7 @@ import { ht, xe } from "./099-ht.js";
                 let d;
                 $("#luckysheet-modal-dialog-slider-alternateformat #luckysheet-alternateformat-rowFooter").is(":checked") ? d = !0 : d = !1;
                 let f = e.getFormatByIndex()
-                    , g = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save;
+                    , g = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save;
                 g == null && (g = []);
                 let y = lsDeepCopyArray(g)
                     , v = {
@@ -919,7 +919,7 @@ import { ht, xe } from "./099-ht.js";
                 g[l] = v;
                 let k = lsDeepCopyArray(g);
                 e.ref(y, k),
-                    ne.allowUpdate && ne.saveParam("all", h.currentSheetIndex, g, {
+                    server.allowUpdate && server.saveParam("all", store.currentSheetIndex, g, {
                         k: "luckysheet_alternateformat_save"
                     })
             },
@@ -927,7 +927,7 @@ import { ht, xe } from "./099-ht.js";
                 return e + "_" + n in t ? t[e + "_" + n] : null
             },
             getComputeMap: function () {
-                let n = h.luckysheetfile[K(h.currentSheetIndex)].luckysheet_alternateformat_save;
+                let n = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].luckysheet_alternateformat_save;
                 return this.compute(n)
             },
             compute: function (e) {
@@ -994,21 +994,21 @@ import { ht, xe } from "./099-ht.js";
                 return n
             },
             ref: function (e, n) {
-                if (h.clearjfundo) {
-                    h.jfundo.length = 0;
+                if (store.clearjfundo) {
+                    store.jfundo.length = 0;
                     let l = {};
                     l.type = "updateAF",
-                        l.sheetIndex = h.currentSheetIndex,
+                        l.sheetIndex = store.currentSheetIndex,
                         l.data = {
                             historyRules: e,
                             currentRules: n
                         },
-                        h.jfredo.push(l)
+                        store.jfredo.push(l)
                 }
-                let t = K(h.currentSheetIndex);
-                h.luckysheetfile[t].luckysheet_alternateformat_save = n,
+                let t = sheetPosition(store.currentSheetIndex);
+                store.luckysheetfile[t].luckysheet_alternateformat_save = n,
                     setTimeout(function () {
-                        He()
+                        redrawGrid()
                     }, 1)
             }
         },

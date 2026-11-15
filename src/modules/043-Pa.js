@@ -1,13 +1,13 @@
-import { Ie } from "./000-runtime-header.js";
-import { L, ht } from "./099-ht.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { typeOf, ht } from "./099-ht.js";
 
-    var Q2, Ln, Pa = Ie(() => {
+    var Q2, Ln, Pa = lazyInit(() => {
         ht();
         Q2 = {
             parseJsonParm: function (e) {
                 if (e == null)
                     return {};
-                if (L(e) == "string")
+                if (typeOf(e) == "string")
                     try {
                         return new Function("return " + e)()
                     } catch (n) {

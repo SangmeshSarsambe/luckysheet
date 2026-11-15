@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 import { Il, ht } from "./099-ht.js";
 
-    var hp, Ri, pf = Ie(() => {
+    var hp, Ri, pf = lazyInit(() => {
         ht();
         hp = {
             STDEVP: function (e, n) {

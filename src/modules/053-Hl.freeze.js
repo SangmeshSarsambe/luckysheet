@@ -1,19 +1,19 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { lsDeepCopyObject } from "./026-Kt.flowdata-control.js";
 import { Pr, ot } from "./031-Pr.js";
 import { Qt, Rt, Xl } from "./032-Xl.js";
 import { Dl, kn } from "./044-kn.js";
 import { Ve, jr } from "./050-jr.postil.js";
-import { Zs, ll } from "./052-Zs.drop-cell-autofill.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Zs, dropCell } from "./052-Zs.drop-cell-autofill.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 
-    var cn, W, Hl = Ie(() => {
+    var cn, freeze, Hl = lazyInit(() => {
         Et();
         Pr();
         Xt();
@@ -49,7 +49,7 @@ import { be, nl } from "./098-nl.menu-button.js";
             },
             cancelFreezenVertical: function (e) {
                 let n = this
-                    , l = Q().freezen
+                    , l = getLocale().freezen
                     , a = `
             <div class="luckysheet-toolbar-button-outer-box luckysheet-inline-block"
             style="user-select: none;">
@@ -72,10 +72,10 @@ import { be, nl } from "./098-nl.menu-button.js";
                     n.freezenverticaldata = null;
                 let o = $("#luckysheet-freezebar-vertical").is(":visible");
                 $("#luckysheet-freezebar-vertical").hide(),
-                    e == null && (e = h.currentSheetIndex);
-                let s = h.luckysheetfile[K(e)];
+                    e == null && (e = store.currentSheetIndex);
+                let s = store.luckysheetfile[sheetPosition(e)];
                 s.freezen != null && (s.freezen.vertical = null),
-                    s.frozen != null && o && ne.saveParam("all", e, s.frozen, {
+                    s.frozen != null && o && server.saveParam("all", e, s.frozen, {
                         k: "frozen"
                     })
             },
@@ -112,14 +112,14 @@ import { be, nl } from "./098-nl.menu-button.js";
                 if (e == null) {
                     if (t.freezenRealFirstRowColumn) {
                         let a = 0;
-                        n = h.visibledatacolumn[a] - 2 + h.rowHeaderWidth,
-                            e = [h.visibledatacolumn[a], a + 1, 0, t.cutVolumn(h.visibledatacolumn, a + 1), n]
+                        n = store.visibledatacolumn[a] - 2 + store.rowHeaderWidth,
+                            e = [store.visibledatacolumn[a], a + 1, 0, t.cutVolumn(store.visibledatacolumn, a + 1), n]
                     } else {
                         let a = $("#luckysheet-cell-main").scrollLeft()
-                            , o = ot(h.visibledatacolumn, a);
+                            , o = ot(store.visibledatacolumn, a);
                         o == -1 && (o = 0),
-                            n = h.visibledatacolumn[o] - 2 - a + h.rowHeaderWidth,
-                            e = [h.visibledatacolumn[o], o + 1, a, t.cutVolumn(h.visibledatacolumn, o + 1), n]
+                            n = store.visibledatacolumn[o] - 2 - a + store.rowHeaderWidth,
+                            e = [store.visibledatacolumn[o], o + 1, a, t.cutVolumn(store.visibledatacolumn, o + 1), n]
                     }
                     t.saveFreezen(null, null, e, n)
                 }
@@ -136,7 +136,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                     </div>
                     <div class="luckysheet-toolbar-menu-button-caption luckysheet-inline-block"
                     style="user-select: none;">
-                        ${Q().freezen.freezenCancel}
+                        ${getLocale().freezen.freezenCancel}
                     </div>
                 </div>
             </div>
@@ -149,7 +149,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                     })
             },
             saveFreezen: function (e, n, t, l) {
-                let a = h.luckysheetfile[K(h.currentSheetIndex)];
+                let a = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                 a.freezen == null && (a.freezen = {}),
                     e != null && (a.freezen.horizontal == null && (a.freezen.horizontal = {}),
                         a.freezen.horizontal.freezenhorizontaldata = e,
@@ -157,14 +157,14 @@ import { be, nl } from "./098-nl.menu-button.js";
                     t != null && (a.freezen.vertical == null && (a.freezen.vertical = {}),
                         a.freezen.vertical.freezenverticaldata = t,
                         a.freezen.vertical.left = l),
-                    a.frozen != null && ne.saveParam("all", h.currentSheetIndex, a.frozen, {
+                    a.frozen != null && server.saveParam("all", store.currentSheetIndex, a.frozen, {
                         k: "frozen"
                     })
             },
             initialFreezen: function (e) {
                 let n = this;
                 n.frozenTofreezen();
-                let t = h.luckysheetfile[K(e)];
+                let t = store.luckysheetfile[sheetPosition(e)];
                 t.freezen != null && t.freezen.horizontal != null && t.freezen.horizontal.freezenhorizontaldata != null ? n.createFreezenHorizontal(t.freezen.horizontal.freezenhorizontaldata, t.freezen.horizontal.top) : n.cancelFreezenHorizontal(e),
                     t.freezen != null && t.freezen.vertical != null && t.freezen.vertical.freezenverticaldata != null ? n.createFreezenVertical(t.freezen.vertical.freezenverticaldata, t.freezen.vertical.left) : n.cancelFreezenVertical(e),
                     n.createAssistCanvas()
@@ -173,29 +173,29 @@ import { be, nl } from "./098-nl.menu-button.js";
                 let t = this;
                 if (n == "v" && t.freezenverticaldata != null) {
                     let l = t.freezenverticaldata[1]
-                        , a = ot(h.visibledatacolumn, $("#luckysheet-cell-main").scrollLeft());
+                        , a = ot(store.visibledatacolumn, $("#luckysheet-cell-main").scrollLeft());
                     e - a < l && (e = e - a)
                 } else if (n == "h" && t.freezenhorizontaldata != null) {
                     let l = t.freezenhorizontaldata[1]
-                        , a = ot(h.visibledatarow, $("#luckysheet-cell-main").scrollTop());
+                        , a = ot(store.visibledatarow, $("#luckysheet-cell-main").scrollTop());
                     e - a < l && (e = e - a)
                 }
                 return e
             },
             scrollFreezen: function () {
-                let e = this, n, t = h.luckysheet_select_save[0].row_focus;
-                t == h.luckysheet_select_save[0].row[0] ? n = h.luckysheet_select_save[0].row[1] : t == h.luckysheet_select_save[0].row[1] && (n = h.luckysheet_select_save[0].row[0]);
-                let l, a = h.luckysheet_select_save[0].column_focus;
-                if (a == h.luckysheet_select_save[0].column[0] ? l = h.luckysheet_select_save[0].column[1] : a == h.luckysheet_select_save[0].column[1] && (l = h.luckysheet_select_save[0].column[0]),
+                let e = this, n, t = store.luckysheet_select_save[0].row_focus;
+                t == store.luckysheet_select_save[0].row[0] ? n = store.luckysheet_select_save[0].row[1] : t == store.luckysheet_select_save[0].row[1] && (n = store.luckysheet_select_save[0].row[0]);
+                let l, a = store.luckysheet_select_save[0].column_focus;
+                if (a == store.luckysheet_select_save[0].column[0] ? l = store.luckysheet_select_save[0].column[1] : a == store.luckysheet_select_save[0].column[1] && (l = store.luckysheet_select_save[0].column[0]),
                     e.freezenverticaldata != null) {
                     let o = e.freezenverticaldata[1]
                         , s = ot(e.freezenverticaldata[3], $("#luckysheet-cell-main").scrollLeft())
                         , u = e.freezenverticaldata[4];
                     o += s,
-                        l >= h.visibledatacolumn.length && (l = h.visibledatacolumn.length - 1),
-                        o >= h.visibledatacolumn.length && (o = h.visibledatacolumn.length - 1);
-                    let d = h.visibledatacolumn[l]
-                        , f = h.visibledatacolumn[o];
+                        l >= store.visibledatacolumn.length && (l = store.visibledatacolumn.length - 1),
+                        o >= store.visibledatacolumn.length && (o = store.visibledatacolumn.length - 1);
+                    let d = store.visibledatacolumn[l]
+                        , f = store.visibledatacolumn[o];
                     d <= f + u && setTimeout(function () {
                         $("#luckysheet-scrollbar-x").scrollLeft(0)
                     }, 100)
@@ -205,10 +205,10 @@ import { be, nl } from "./098-nl.menu-button.js";
                         , s = ot(e.freezenhorizontaldata[3], $("#luckysheet-cell-main").scrollTop())
                         , u = e.freezenhorizontaldata[4];
                     o += s,
-                        n >= h.visibledatarow.length && (n = h.visibledatarow.length - 1),
-                        o >= h.visibledatarow.length && (o = h.visibledatarow.length - 1);
-                    let d = h.visibledatarow[n]
-                        , f = h.visibledatarow[o];
+                        n >= store.visibledatarow.length && (n = store.visibledatarow.length - 1),
+                        o >= store.visibledatarow.length && (o = store.visibledatarow.length - 1);
+                    let d = store.visibledatarow[n]
+                        , f = store.visibledatarow[o];
                     d <= f + u && setTimeout(function () {
                         $("#luckysheet-scrollbar-y").scrollTop(0)
                     }, 100)
@@ -228,7 +228,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                     </div>
                     <div class="luckysheet-toolbar-menu-button-caption luckysheet-inline-block"
                     style="user-select: none;">
-                        ${Q().freezen.default}
+                        ${getLocale().freezen.default}
                     </div>
                 </div>
             </div>
@@ -237,10 +237,10 @@ import { be, nl } from "./098-nl.menu-button.js";
                     n.freezenhorizontaldata = null;
                 let l = $("#luckysheet-freezebar-horizontal").is(":visible");
                 $("#luckysheet-freezebar-horizontal").hide(),
-                    e == null && (e = h.currentSheetIndex);
-                let a = h.luckysheetfile[K(e)];
+                    e == null && (e = store.currentSheetIndex);
+                let a = store.luckysheetfile[sheetPosition(e)];
                 a.freezen != null && (a.freezen.horizontal = null),
-                    a.frozen != null && l && ne.saveParam("all", e, a.frozen, {
+                    a.frozen != null && l && server.saveParam("all", e, a.frozen, {
                         k: "frozen"
                     })
             },
@@ -278,20 +278,20 @@ import { be, nl } from "./098-nl.menu-button.js";
                     let a;
                     if (t.freezenRealFirstRowColumn)
                         a = 0,
-                            n = h.visibledatarow[a] - 2 + h.columnHeaderHeight,
-                            e = [h.visibledatarow[a], a + 1, 0, t.cutVolumn(h.visibledatarow, a + 1), n],
+                            n = store.visibledatarow[a] - 2 + store.columnHeaderHeight,
+                            e = [store.visibledatarow[a], a + 1, 0, t.cutVolumn(store.visibledatarow, a + 1), n],
                             t.saveFreezen(e, n, null, null),
                             setTimeout(() => {
                                 cn.createAssistCanvas(),
-                                    He()
+                                    redrawGrid()
                             }
                             );
                     else {
                         let o = $("#luckysheet-cell-main").scrollTop();
-                        a = ot(h.visibledatarow, o),
+                        a = ot(store.visibledatarow, o),
                             a == -1 && (a = 0),
-                            n = h.visibledatarow[a] - 2 - o + h.columnHeaderHeight,
-                            e = [h.visibledatarow[a], a + 1, o, t.cutVolumn(h.visibledatarow, a + 1), n],
+                            n = store.visibledatarow[a] - 2 - o + store.columnHeaderHeight,
+                            e = [store.visibledatarow[a], a + 1, o, t.cutVolumn(store.visibledatarow, a + 1), n],
                             t.saveFreezen(e, n, null, null)
                     }
                 }
@@ -308,7 +308,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                     </div>
                     <div class="luckysheet-toolbar-menu-button-caption luckysheet-inline-block"
                     style="user-select: none;">
-                        ${Q().freezen.freezenCancel}
+                        ${getLocale().freezen.freezenCancel}
                     </div>
                 </div>
             </div>
@@ -324,30 +324,30 @@ import { be, nl } from "./098-nl.menu-button.js";
                 let e = this;
                 if (e.removeAssistCanvas(),
                     e.freezenverticaldata != null || e.freezenhorizontaldata != null) {
-                    let n, t, l, a, o, s, u = h.luckysheetTableContentHW[0], d = h.luckysheetTableContentHW[1];
+                    let n, t, l, a, o, s, u = store.luckysheetTableContentHW[0], d = store.luckysheetTableContentHW[1];
                     e.freezenverticaldata != null && e.freezenhorizontaldata != null ? (n = e.freezenhorizontaldata[0],
                         t = e.freezenhorizontaldata[1],
                         l = e.freezenhorizontaldata[2],
                         a = e.freezenverticaldata[0],
                         o = e.freezenverticaldata[1],
                         s = e.freezenverticaldata[2],
-                        e.createCanvas("freezen_3", a - s, n - l + 1, h.rowHeaderWidth - 1, h.columnHeaderHeight - 1),
-                        e.createCanvas("freezen_4", u - a + s, n - l + 1, a - s + h.rowHeaderWidth - 1, h.columnHeaderHeight - 1),
-                        e.createCanvas("freezen_7", a - s, d - n + l - h.columnHeaderHeight, h.rowHeaderWidth - 1, n - l + h.columnHeaderHeight - 1)) : e.freezenhorizontaldata != null ? (n = e.freezenhorizontaldata[0],
+                        e.createCanvas("freezen_3", a - s, n - l + 1, store.rowHeaderWidth - 1, store.columnHeaderHeight - 1),
+                        e.createCanvas("freezen_4", u - a + s, n - l + 1, a - s + store.rowHeaderWidth - 1, store.columnHeaderHeight - 1),
+                        e.createCanvas("freezen_7", a - s, d - n + l - store.columnHeaderHeight, store.rowHeaderWidth - 1, n - l + store.columnHeaderHeight - 1)) : e.freezenhorizontaldata != null ? (n = e.freezenhorizontaldata[0],
                             t = e.freezenhorizontaldata[1],
                             l = e.freezenhorizontaldata[2],
-                            e.createCanvas("freezen_h", u, n - l + 1, h.rowHeaderWidth - 1, h.columnHeaderHeight - 1)) : e.freezenverticaldata != null && (a = e.freezenverticaldata[0],
+                            e.createCanvas("freezen_h", u, n - l + 1, store.rowHeaderWidth - 1, store.columnHeaderHeight - 1)) : e.freezenverticaldata != null && (a = e.freezenverticaldata[0],
                                 o = e.freezenverticaldata[1],
                                 s = e.freezenverticaldata[2],
-                                e.createCanvas("freezen_v", a - s, d, h.rowHeaderWidth - 1, h.columnHeaderHeight - 1)),
+                                e.createCanvas("freezen_v", a - s, d, store.rowHeaderWidth - 1, store.columnHeaderHeight - 1)),
                         e.scrollAdapt()
                 }
             },
             createCanvas: function (e, n, t, l, a) {
                 let o = $("<canvas/>").appendTo("#luckysheet-grid-window-1").attr({
                     id: e,
-                    width: Math.ceil(n * h.devicePixelRatio),
-                    height: Math.ceil(t * h.devicePixelRatio)
+                    width: Math.ceil(n * store.devicePixelRatio),
+                    height: Math.ceil(t * store.devicePixelRatio)
                 }).css({
                     "user-select": "none",
                     postion: "absolute",
@@ -365,15 +365,15 @@ import { be, nl } from "./098-nl.menu-button.js";
             },
             scrollAdapt: function () {
                 let e = this;
-                if (h.luckysheet_select_save != null && h.luckysheet_select_save.length > 0 && e.scrollAdaptOfselect(),
+                if (store.luckysheet_select_save != null && store.luckysheet_select_save.length > 0 && e.scrollAdaptOfselect(),
                     $(".luckysheet-modal-dialog-image").length > 0 && typeof imageCtrl !== 'undefined' && imageCtrl && imageCtrl.images != null && e.scrollAdaptOfImage(),
                     $("#luckysheet-cell-main .luckysheet-data-visualization-chart").length > 0) {
-                    let n = h.luckysheetfile[K(h.currentSheetIndex)].chart;
+                    let n = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].chart;
                     n != null && n.length > 0 && e.scrollAdaptOfchart()
                 }
                 $("#luckysheet-postil-showBoxs .luckysheet-postil-show").length > 0 && e.scrollAdaptOfpostil(),
                     $("#luckysheet-dropCell-icon").length > 0 && e.scrollAdaptOfdpicon(),
-                    $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").length > 0 && e.scrollAdaptOffilteroptions()
+                    $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").length > 0 && e.scrollAdaptOffilteroptions()
             },
             scrollAdaptOfselect: function () {
                 let e = this;
@@ -390,12 +390,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                         , s = e.freezenverticaldata[0]
                         , u = e.freezenverticaldata[1]
                         , d = t - e.freezenverticaldata[2];
-                    for (let f = 0; f < h.luckysheet_select_save.length; f++) {
-                        let m = lsDeepCopyObject(h.luckysheet_select_save[f])
+                    for (let f = 0; f < store.luckysheet_select_save.length; f++) {
+                        let m = lsDeepCopyObject(store.luckysheet_select_save[f])
                             , g = m.row[0]
                             , y = m.row[1]
-                            , v = h.visibledatarow[y]
-                            , k = g - 1 == -1 ? 0 : h.visibledatarow[g - 1]
+                            , v = store.visibledatarow[y]
+                            , k = g - 1 == -1 ? 0 : store.visibledatarow[g - 1]
                             , b = k
                             , w = v - k - 1
                             , x = !0;
@@ -414,8 +414,8 @@ import { be, nl } from "./098-nl.menu-button.js";
                         }) : $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(f).show().css("top", b + o);
                         let C = m.column[0]
                             , S = m.column[1]
-                            , _ = h.visibledatacolumn[S]
-                            , T = C - 1 == -1 ? 0 : h.visibledatacolumn[C - 1]
+                            , _ = store.visibledatacolumn[S]
+                            , T = C - 1 == -1 ? 0 : store.visibledatacolumn[C - 1]
                             , A = T
                             , R = _ - T - 1;
                         if (C >= u ? A + R < s + d ? x = !1 : A < s + d ? $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(f).show().css({
@@ -432,14 +432,14 @@ import { be, nl } from "./098-nl.menu-button.js";
                             width: R - d
                         }) : $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(f).show().css("left", A + d),
                             x || $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(f).hide(),
-                            f == h.luckysheet_select_save.length - 1) {
+                            f == store.luckysheet_select_save.length - 1) {
                             let I = m.row_focus == null ? g : m.row_focus
                                 , F = m.column_focus == null ? C : m.column_focus
-                                , N = h.visibledatarow[I]
-                                , D = I - 1 == -1 ? 0 : h.visibledatarow[I - 1]
-                                , E = h.visibledatacolumn[F]
-                                , P = F - 1 == -1 ? 0 : h.visibledatacolumn[F - 1]
-                                , z = be.mergeborer(h.flowdata, I, F);
+                                , N = store.visibledatarow[I]
+                                , D = I - 1 == -1 ? 0 : store.visibledatarow[I - 1]
+                                , E = store.visibledatacolumn[F]
+                                , P = F - 1 == -1 ? 0 : store.visibledatacolumn[F - 1]
+                                , z = be.mergeborer(store.flowdata, I, F);
                             z && (N = z.row[1],
                                 D = z.row[0],
                                 E = z.column[1],
@@ -482,12 +482,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                     let l = e.freezenhorizontaldata[0]
                         , a = e.freezenhorizontaldata[1]
                         , o = n - e.freezenhorizontaldata[2];
-                    for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = lsDeepCopyObject(h.luckysheet_select_save[s])
+                    for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                        let u = lsDeepCopyObject(store.luckysheet_select_save[s])
                             , d = u.row[0]
                             , f = u.row[1]
-                            , m = h.visibledatarow[f]
-                            , g = d - 1 == -1 ? 0 : h.visibledatarow[d - 1]
+                            , m = store.visibledatarow[f]
+                            , g = d - 1 == -1 ? 0 : store.visibledatarow[d - 1]
                             , y = g
                             , v = m - g - 1;
                         if (d >= a ? y + v < l + o ? $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).hide() : y < l + o ? $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).show().css({
@@ -503,12 +503,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                             top: y + o,
                             height: v - o
                         }) : $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).show().css("top", y + o),
-                            s == h.luckysheet_select_save.length - 1) {
+                            s == store.luckysheet_select_save.length - 1) {
                             let k = u.row_focus == null ? d : u.row_focus
                                 , b = u.column_focus == null ? u.column[0] : u.column_focus
-                                , w = h.visibledatarow[k]
-                                , x = k - 1 == -1 ? 0 : h.visibledatarow[k - 1]
-                                , C = be.mergeborer(h.flowdata, k, b);
+                                , w = store.visibledatarow[k]
+                                , x = k - 1 == -1 ? 0 : store.visibledatarow[k - 1]
+                                , C = be.mergeborer(store.flowdata, k, b);
                             C && (w = C.row[1],
                                 x = C.row[0]);
                             let S = x
@@ -532,12 +532,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                     let l = e.freezenverticaldata[0]
                         , a = e.freezenverticaldata[1]
                         , o = t - e.freezenverticaldata[2];
-                    for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = lsDeepCopyObject(h.luckysheet_select_save[s])
+                    for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                        let u = lsDeepCopyObject(store.luckysheet_select_save[s])
                             , d = u.column[0]
                             , f = u.column[1]
-                            , m = h.visibledatacolumn[f]
-                            , g = d - 1 == -1 ? 0 : h.visibledatacolumn[d - 1]
+                            , m = store.visibledatacolumn[f]
+                            , g = d - 1 == -1 ? 0 : store.visibledatacolumn[d - 1]
                             , y = g
                             , v = m - g - 1;
                         if (d >= a ? y + v < l + o ? $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).hide() : y < l + o ? $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).show().css({
@@ -553,12 +553,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                             left: y + o,
                             width: v - o
                         }) : $("#luckysheet-cell-selected-boxs").find(".luckysheet-cell-selected").eq(s).show().css("left", y + o),
-                            s == h.luckysheet_select_save.length - 1) {
+                            s == store.luckysheet_select_save.length - 1) {
                             let k = u.row_focus == null ? u.row[0] : u.row_focus
                                 , b = u.column_focus == null ? d : u.column_focus
-                                , w = h.visibledatacolumn[b]
-                                , x = b - 1 == -1 ? 0 : h.visibledatacolumn[b - 1]
-                                , C = be.mergeborer(h.flowdata, k, b);
+                                , w = store.visibledatacolumn[b]
+                                , x = b - 1 == -1 ? 0 : store.visibledatacolumn[b - 1]
+                                , C = be.mergeborer(store.flowdata, k, b);
                             C && (w = C.column[1],
                                 x = C.column[0]);
                             let S = x
@@ -579,7 +579,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                         }
                     }
                 } else
-                    tt()
+                    showSelectionHighlight()
             },
             scrollAdaptOfImage: function () {
                 let e = this;
@@ -588,7 +588,7 @@ import { be, nl } from "./098-nl.menu-button.js";
                     , l = $("#luckysheet-cell-main").scrollLeft()
                     , a = e.freezenhorizontaldata != null ? e.freezenhorizontaldata[0] - e.freezenhorizontaldata[2] : -1
                     , o = e.freezenverticaldata != null ? e.freezenverticaldata[0] - e.freezenverticaldata[2] : -1
-                    , s = h.zoomRatio;
+                    , s = store.zoomRatio;
                 $.each(n, function (u) {
                     let d = n[u]
                         , f = $("#" + u)
@@ -742,12 +742,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                         let f = $(d).attr("id")
                             , m = f.split("luckysheet-postil-show_")[1].split("_")[0]
                             , g = f.split("luckysheet-postil-show_")[1].split("_")[1]
-                            , y = h.flowdata[m][g].ps
-                            , v = h.visibledatarow[m]
-                            , k = m - 1 == -1 ? 0 : h.visibledatarow[m - 1]
-                            , b = h.visibledatacolumn[g]
-                            , w = g - 1 == -1 ? 0 : h.visibledatacolumn[g - 1]
-                            , x = be.mergeborer(h.flowdata, m, g);
+                            , y = store.flowdata[m][g].ps
+                            , v = store.visibledatarow[m]
+                            , k = m - 1 == -1 ? 0 : store.visibledatarow[m - 1]
+                            , b = store.visibledatacolumn[g]
+                            , w = g - 1 == -1 ? 0 : store.visibledatacolumn[g - 1]
+                            , x = be.mergeborer(store.flowdata, m, g);
                         x && (v = x.row[1],
                             k = x.row[0],
                             b = x.column[1],
@@ -800,12 +800,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                         let u = $(s).attr("id")
                             , d = u.split("luckysheet-postil-show_")[1].split("_")[0]
                             , f = u.split("luckysheet-postil-show_")[1].split("_")[1]
-                            , m = h.flowdata[d][f].ps
-                            , g = h.visibledatarow[d]
-                            , y = d - 1 == -1 ? 0 : h.visibledatarow[d - 1]
-                            , v = h.visibledatacolumn[f]
-                            , k = f - 1 == -1 ? 0 : h.visibledatacolumn[f - 1]
-                            , b = be.mergeborer(h.flowdata, d, f);
+                            , m = store.flowdata[d][f].ps
+                            , g = store.visibledatarow[d]
+                            , y = d - 1 == -1 ? 0 : store.visibledatarow[d - 1]
+                            , v = store.visibledatacolumn[f]
+                            , k = f - 1 == -1 ? 0 : store.visibledatacolumn[f - 1]
+                            , b = be.mergeborer(store.flowdata, d, f);
                         b && (g = b.row[1],
                             y = b.row[0],
                             v = b.column[1],
@@ -834,12 +834,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                         let u = $(s).attr("id")
                             , d = u.split("luckysheet-postil-show_")[1].split("_")[0]
                             , f = u.split("luckysheet-postil-show_")[1].split("_")[1]
-                            , m = h.flowdata[d][f].ps
-                            , g = h.visibledatarow[d]
-                            , y = d - 1 == -1 ? 0 : h.visibledatarow[d - 1]
-                            , v = h.visibledatacolumn[f]
-                            , k = f - 1 == -1 ? 0 : h.visibledatacolumn[f - 1]
-                            , b = be.mergeborer(h.flowdata, d, f);
+                            , m = store.flowdata[d][f].ps
+                            , g = store.visibledatarow[d]
+                            , y = d - 1 == -1 ? 0 : store.visibledatarow[d - 1]
+                            , v = store.visibledatacolumn[f]
+                            , k = f - 1 == -1 ? 0 : store.visibledatacolumn[f - 1]
+                            , b = be.mergeborer(store.flowdata, d, f);
                         b && (g = b.row[1],
                             y = b.row[0],
                             v = b.column[1],
@@ -866,12 +866,12 @@ import { be, nl } from "./098-nl.menu-button.js";
                         let o = $(a).attr("id")
                             , s = o.split("luckysheet-postil-show_")[1].split("_")[0]
                             , u = o.split("luckysheet-postil-show_")[1].split("_")[1]
-                            , d = h.flowdata[s][u].ps;
+                            , d = store.flowdata[s][u].ps;
                         Ve.buildPs(s, u, d)
                     })
             },
             scrollAdaptOfdpicon: function () {
-                let e = this, n = ll.copyRange.row[1], t = ll.copyRange.column[1], l = ll.applyRange.row[1], a = ll.applyRange.column[1], o, s;
+                let e = this, n = dropCell.copyRange.row[1], t = dropCell.copyRange.column[1], l = dropCell.applyRange.row[1], a = dropCell.applyRange.column[1], o, s;
                 if (l >= n && a >= t ? (o = l,
                     s = a) : (o = n,
                         s = t),
@@ -938,9 +938,9 @@ import { be, nl } from "./098-nl.menu-button.js";
                         , t = e.freezenhorizontaldata[0] + $("#luckysheet-cell-main").scrollTop()
                         , l = e.freezenverticaldata[1]
                         , a = ot(e.freezenverticaldata[3], $("#luckysheet-cell-main").scrollLeft() - e.freezenverticaldata[2]);
-                    $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function (o, s) {
+                    $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function (o, s) {
                         let u = $(s).data("str")
-                            , d = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
+                            , d = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
                             , f = $(s).data("cindex");
                         if (u >= n && f >= l)
                             d < t || f < l + a ? $(s).hide() : $(s).show();
@@ -948,13 +948,13 @@ import { be, nl } from "./098-nl.menu-button.js";
                             if (d < t)
                                 $(s).hide();
                             else {
-                                let m = h.visibledatacolumn[f + a] - 20;
+                                let m = store.visibledatacolumn[f + a] - 20;
                                 $(s).show().css("left", m)
                             }
                         else if (f >= l)
                             f < l + a ? $(s).hide() : $(s).show().css("top", d + $("#luckysheet-cell-main").scrollTop());
                         else {
-                            let m = h.visibledatacolumn[f + a] - 20;
+                            let m = store.visibledatacolumn[f + a] - 20;
                             $(s).show().css({
                                 left: m,
                                 top: d + $("#luckysheet-cell-main").scrollTop()
@@ -964,30 +964,30 @@ import { be, nl } from "./098-nl.menu-button.js";
                 } else if (e.freezenhorizontaldata != null) {
                     let n = e.freezenhorizontaldata[1]
                         , t = e.freezenhorizontaldata[0] + $("#luckysheet-cell-main").scrollTop();
-                    $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function (l, a) {
+                    $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function (l, a) {
                         let o = $(a).data("str")
-                            , s = o - 1 == -1 ? 0 : h.visibledatarow[o - 1];
+                            , s = o - 1 == -1 ? 0 : store.visibledatarow[o - 1];
                         o >= n ? s < t ? $(a).hide() : $(a).show() : $(a).show().css("top", s + $("#luckysheet-cell-main").scrollTop())
                     })
                 } else if (e.freezenverticaldata != null) {
                     let n = e.freezenverticaldata[1]
                         , t = ot(e.freezenverticaldata[3], $("#luckysheet-cell-main").scrollLeft() - e.freezenverticaldata[2]);
-                    $("#luckysheet-filter-options-sheet" + h.currentSheetIndex + " .luckysheet-filter-options").each(function (l, a) {
+                    $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function (l, a) {
                         let o = $(a).data("cindex");
                         if (o >= n)
                             o < n + t ? $(a).hide() : $(a).show();
                         else {
-                            let s = h.visibledatacolumn[o + t] - 20;
+                            let s = store.visibledatacolumn[o + t] - 20;
                             $(a).show().css("left", s)
                         }
                     })
                 } else
-                    $("#luckysheet-filter-options-sheet" + h.currentSheetIndex).empty(),
-                        Dl(h.luckysheetfile[K(h.currentSheetIndex)].filter_select)
+                    $("#luckysheet-filter-options-sheet" + store.currentSheetIndex).empty(),
+                        Dl(store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select)
             },
             saveFrozen: function (e, n, t = {}) {
-                n == null && (n = K(h.currentSheetIndex));
-                let l = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                n == null && (n = sheetPosition(store.currentSheetIndex));
+                let l = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , a = l.row_focus == null ? l.row[0] : l.row_focus
                     , o = l.column_focus == null ? l.column[0] : l.column_focus
                     , s = {
@@ -1020,47 +1020,47 @@ import { be, nl } from "./098-nl.menu-button.js";
                             type: "cancel"
                         }
                     };
-                h.luckysheetfile[n].frozen = u[e]
+                store.luckysheetfile[n].frozen = u[e]
             },
             frozenTofreezen: function () {
-                let e = h.luckysheetfile[K(h.currentSheetIndex)]
+                let e = store.luckysheetfile[sheetPosition(store.currentSheetIndex)]
                     , n = e.frozen;
                 if (n == null)
                     return;
                 let t = null;
                 if (n.type === "row") {
                     let l = 0
-                        , a = ot(h.visibledatarow, l);
+                        , a = ot(store.visibledatarow, l);
                     a == -1 && (a = 0);
-                    let o = h.visibledatarow[a] - 2 - l + h.columnHeaderHeight;
+                    let o = store.visibledatarow[a] - 2 - l + store.columnHeaderHeight;
                     t = {
                         horizontal: {
-                            freezenhorizontaldata: [h.visibledatarow[a], a + 1, l, cn.cutVolumn(h.visibledatarow, a + 1), o],
+                            freezenhorizontaldata: [store.visibledatarow[a], a + 1, l, cn.cutVolumn(store.visibledatarow, a + 1), o],
                             top: o
                         }
                     }
                 } else if (n.type === "column") {
                     let l = 0
-                        , a = ot(h.visibledatacolumn, l);
+                        , a = ot(store.visibledatacolumn, l);
                     a == -1 && (a = 0);
-                    let o = h.visibledatacolumn[a] - 2 - l + h.rowHeaderWidth;
+                    let o = store.visibledatacolumn[a] - 2 - l + store.rowHeaderWidth;
                     t = {
                         vertical: {
-                            freezenverticaldata: [h.visibledatacolumn[a], a + 1, l, cn.cutVolumn(h.visibledatacolumn, a + 1), o],
+                            freezenverticaldata: [store.visibledatacolumn[a], a + 1, l, cn.cutVolumn(store.visibledatacolumn, a + 1), o],
                             left: o
                         }
                     }
                 } else if (n.type === "both") {
                     let l = 0
-                        , a = ot(h.visibledatarow, l);
+                        , a = ot(store.visibledatarow, l);
                     a == -1 && (a = 0);
-                    let o = h.visibledatarow[a] - 2 - l + h.columnHeaderHeight
-                        , s = [h.visibledatarow[a], a + 1, l, cn.cutVolumn(h.visibledatarow, a + 1), o]
+                    let o = store.visibledatarow[a] - 2 - l + store.columnHeaderHeight
+                        , s = [store.visibledatarow[a], a + 1, l, cn.cutVolumn(store.visibledatarow, a + 1), o]
                         , u = 0
-                        , d = ot(h.visibledatacolumn, u);
+                        , d = ot(store.visibledatacolumn, u);
                     d == -1 && (d = 0);
-                    let f = h.visibledatacolumn[d] - 2 - u + h.rowHeaderWidth
-                        , m = [h.visibledatacolumn[d], d + 1, u, cn.cutVolumn(h.visibledatacolumn, d + 1), f];
+                    let f = store.visibledatacolumn[d] - 2 - u + store.rowHeaderWidth
+                        , m = [store.visibledatacolumn[d], d + 1, u, cn.cutVolumn(store.visibledatacolumn, d + 1), f];
                     t = {
                         horizontal: {
                             freezenhorizontaldata: s,
@@ -1073,45 +1073,45 @@ import { be, nl } from "./098-nl.menu-button.js";
                     }
                 } else if (n.type === "rangeRow") {
                     let l = 0
-                        , a = ot(h.visibledatarow, l)
+                        , a = ot(store.visibledatarow, l)
                         , o = n.range.row_focus;
                     o > a && (a = o),
                         a == -1 && (a = 0);
-                    let s = h.visibledatarow[a] - 2 - l + h.columnHeaderHeight;
+                    let s = store.visibledatarow[a] - 2 - l + store.columnHeaderHeight;
                     t = {
                         horizontal: {
-                            freezenhorizontaldata: [h.visibledatarow[a], a + 1, l, cn.cutVolumn(h.visibledatarow, a + 1), s],
+                            freezenhorizontaldata: [store.visibledatarow[a], a + 1, l, cn.cutVolumn(store.visibledatarow, a + 1), s],
                             top: s
                         }
                     }
                 } else if (n.type === "rangeColumn") {
                     let l = 0
-                        , a = ot(h.visibledatacolumn, l)
+                        , a = ot(store.visibledatacolumn, l)
                         , o = n.range.column_focus;
                     o > a && (a = o),
                         a == -1 && (a = 0);
-                    let s = h.visibledatacolumn[a] - 2 - l + h.rowHeaderWidth;
+                    let s = store.visibledatacolumn[a] - 2 - l + store.rowHeaderWidth;
                     t = {
                         vertical: {
-                            freezenverticaldata: [h.visibledatacolumn[a], a + 1, l, cn.cutVolumn(h.visibledatacolumn, a + 1), s],
+                            freezenverticaldata: [store.visibledatacolumn[a], a + 1, l, cn.cutVolumn(store.visibledatacolumn, a + 1), s],
                             left: s
                         }
                     }
                 } else if (n.type === "rangeBoth") {
                     let l = 0
-                        , a = ot(h.visibledatarow, l)
+                        , a = ot(store.visibledatarow, l)
                         , o = n.range.row_focus;
                     o > a && (a = o),
                         a == -1 && (a = 0);
-                    let s = h.visibledatarow[a] - 2 - l + h.columnHeaderHeight
-                        , u = [h.visibledatarow[a], a + 1, l, cn.cutVolumn(h.visibledatarow, a + 1), s]
+                    let s = store.visibledatarow[a] - 2 - l + store.columnHeaderHeight
+                        , u = [store.visibledatarow[a], a + 1, l, cn.cutVolumn(store.visibledatarow, a + 1), s]
                         , d = 0
-                        , f = ot(h.visibledatacolumn, d)
+                        , f = ot(store.visibledatacolumn, d)
                         , m = n.range.column_focus;
                     m > f && (f = m),
                         f == -1 && (f = 0);
-                    let g = h.visibledatacolumn[f] - 2 - d + h.rowHeaderWidth
-                        , y = [h.visibledatacolumn[f], f + 1, d, cn.cutVolumn(h.visibledatacolumn, f + 1), g];
+                    let g = store.visibledatacolumn[f] - 2 - d + store.rowHeaderWidth
+                        , y = [store.visibledatacolumn[f], f + 1, d, cn.cutVolumn(store.visibledatacolumn, f + 1), g];
                     t = {
                         horizontal: {
                             freezenhorizontaldata: u,
@@ -1130,8 +1130,8 @@ import { be, nl } from "./098-nl.menu-button.js";
                 e.freezen = t
             }
         },
-            W = cn
+            freeze = cn
     }
     );
 
-export { Hl, W };
+export { Hl, freeze };

@@ -1,13 +1,13 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { L, ht } from "./099-ht.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { typeOf, ht } from "./099-ht.js";
 
     function Ks(e, n, t, l, a) {
         let o = {}, s, u;
-        a == null ? (s = h.config,
-            u = h.flowdata) : (s = h.luckysheetfile[K(a)].config,
-                u = h.luckysheetfile[K(a)].data);
+        a == null ? (s = store.config,
+            u = store.flowdata) : (s = store.luckysheetfile[sheetPosition(a)].config,
+                u = store.luckysheetfile[sheetPosition(a)].data);
         let d = s.borderInfo;
         if (d != null && d.length > 0)
             for (let f = 0; f < d.length; f++) {
@@ -37,7 +37,7 @@ import { L, ht } from "./099-ht.js";
                                     };
                                 let T = C - 1;
                                 if (T >= 0 && o[_ + "_" + T])
-                                    if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                    if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                         let R = u[_][T]
                                             , I = s.merge[R.mc.r + "_" + R.mc.c];
                                         I.c + I.cs - 1 == T && (o[_ + "_" + T].r = {
@@ -66,7 +66,7 @@ import { L, ht } from "./099-ht.js";
                                     };
                                 let T = S + 1;
                                 if (T < u[0].length && o[_ + "_" + T])
-                                    if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                    if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                         let R = u[_][T];
                                         s.merge[R.mc.r + "_" + R.mc.c].c == T && (o[_ + "_" + T].l = {
                                             color: y,
@@ -94,7 +94,7 @@ import { L, ht } from "./099-ht.js";
                                     };
                                 let T = w - 1;
                                 if (T >= 0 && o[T + "_" + _])
-                                    if (u[T] != null && L(u[T][_]) == "object" && u[T][_].mc != null) {
+                                    if (u[T] != null && typeOf(u[T][_]) == "object" && u[T][_].mc != null) {
                                         let R = u[T][_]
                                             , I = s.merge[R.mc.r + "_" + R.mc.c];
                                         I.r + I.rs - 1 == T && (o[T + "_" + _].b = {
@@ -123,7 +123,7 @@ import { L, ht } from "./099-ht.js";
                                     };
                                 let T = x + 1;
                                 if (T < u.length && o[T + "_" + _])
-                                    if (u[T] != null && L(u[T][_]) == "object" && u[T][_].mc != null) {
+                                    if (u[T] != null && typeOf(u[T][_]) == "object" && u[T][_].mc != null) {
                                         let R = u[T][_];
                                         s.merge[R.mc.r + "_" + R.mc.c].r == T && (o[T + "_" + _].t = {
                                             color: y,
@@ -144,7 +144,7 @@ import { L, ht } from "./099-ht.js";
                             for (let _ = w; _ <= x; _++)
                                 if (!(s.rowhidden != null && s.rowhidden[_] != null))
                                     for (let T = C; T <= S; T++) {
-                                        if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                        if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                             let A = u[_][T]
                                                 , R = s.merge[A.mc.r + "_" + A.mc.c];
                                             R.r == _ && (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -188,7 +188,7 @@ import { L, ht } from "./099-ht.js";
                                         if (_ == w) {
                                             let A = w - 1;
                                             if (A >= 0 && o[A + "_" + T])
-                                                if (u[A] != null && L(u[A][T]) == "object" && u[A][T].mc != null) {
+                                                if (u[A] != null && typeOf(u[A][T]) == "object" && u[A][T].mc != null) {
                                                     let R = u[A][T]
                                                         , I = s.merge[R.mc.r + "_" + R.mc.c];
                                                     I.r + I.rs - 1 == A && (o[A + "_" + T].b = {
@@ -204,7 +204,7 @@ import { L, ht } from "./099-ht.js";
                                         if (_ == x) {
                                             let A = x + 1;
                                             if (A < u.length && o[A + "_" + T])
-                                                if (u[A] != null && L(u[A][T]) == "object" && u[A][T].mc != null) {
+                                                if (u[A] != null && typeOf(u[A][T]) == "object" && u[A][T].mc != null) {
                                                     let R = u[A][T];
                                                     s.merge[R.mc.r + "_" + R.mc.c].r == A && (o[A + "_" + T].t = {
                                                         color: y,
@@ -219,7 +219,7 @@ import { L, ht } from "./099-ht.js";
                                         if (T == C) {
                                             let A = C - 1;
                                             if (A >= 0 && o[_ + "_" + A])
-                                                if (u[_] != null && L(u[_][A]) == "object" && u[_][A].mc != null) {
+                                                if (u[_] != null && typeOf(u[_][A]) == "object" && u[_][A].mc != null) {
                                                     let R = u[_][A]
                                                         , I = s.merge[R.mc.r + "_" + R.mc.c];
                                                     I.c + I.cs - 1 == A && (o[_ + "_" + A].r = {
@@ -235,7 +235,7 @@ import { L, ht } from "./099-ht.js";
                                         if (T == S) {
                                             let A = S + 1;
                                             if (A < u[0].length && o[_ + "_" + A])
-                                                if (u[_] != null && L(u[_][A]) == "object" && u[_][A].mc != null) {
+                                                if (u[_] != null && typeOf(u[_][A]) == "object" && u[_][A].mc != null) {
                                                     let R = u[_][A];
                                                     s.merge[R.mc.r + "_" + R.mc.c].c == A && (o[_ + "_" + A].l = {
                                                         color: y,
@@ -261,7 +261,7 @@ import { L, ht } from "./099-ht.js";
                                                     };
                                                 let A = w - 1;
                                                 if (A >= 0 && o[A + "_" + T])
-                                                    if (u[A] != null && L(u[A][T]) == "object" && u[A][T].mc != null) {
+                                                    if (u[A] != null && typeOf(u[A][T]) == "object" && u[A][T].mc != null) {
                                                         let R = u[A][T]
                                                             , I = s.merge[R.mc.r + "_" + R.mc.c];
                                                         I.r + I.rs - 1 == A && (o[A + "_" + T].b = {
@@ -282,7 +282,7 @@ import { L, ht } from "./099-ht.js";
                                                     };
                                                 let A = x + 1;
                                                 if (A < u.length && o[A + "_" + T])
-                                                    if (u[A] != null && L(u[A][T]) == "object" && u[A][T].mc != null) {
+                                                    if (u[A] != null && typeOf(u[A][T]) == "object" && u[A][T].mc != null) {
                                                         let R = u[A][T];
                                                         s.merge[R.mc.r + "_" + R.mc.c].r == A && (o[A + "_" + T].t = {
                                                             color: y,
@@ -302,7 +302,7 @@ import { L, ht } from "./099-ht.js";
                                                     };
                                                 let A = C - 1;
                                                 if (A >= 0 && o[_ + "_" + A])
-                                                    if (u[_] != null && L(u[_][A]) == "object" && u[_][A].mc != null) {
+                                                    if (u[_] != null && typeOf(u[_][A]) == "object" && u[_][A].mc != null) {
                                                         let R = u[_][A]
                                                             , I = s.merge[R.mc.r + "_" + R.mc.c];
                                                         I.c + I.cs - 1 == A && (o[_ + "_" + A].r = {
@@ -323,7 +323,7 @@ import { L, ht } from "./099-ht.js";
                                                     };
                                                 let A = S + 1;
                                                 if (A < u[0].length && o[_ + "_" + A])
-                                                    if (u[_] != null && L(u[_][A]) == "object" && u[_][A].mc != null) {
+                                                    if (u[_] != null && typeOf(u[_][A]) == "object" && u[_][A].mc != null) {
                                                         let R = u[_][A];
                                                         s.merge[R.mc.r + "_" + R.mc.c].c == A && (o[_ + "_" + A].l = {
                                                             color: y,
@@ -342,7 +342,7 @@ import { L, ht } from "./099-ht.js";
                                 if (!(s.rowhidden != null && s.rowhidden[_] != null))
                                     for (let T = C; T <= S; T++)
                                         if (_ == w && T == C)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].r = {
                                                     color: y,
                                                     style: v
@@ -352,7 +352,7 @@ import { L, ht } from "./099-ht.js";
                                                     style: v
                                                 });
                                         else if (_ == x && T == C)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].r = {
                                                     color: y,
                                                     style: v
@@ -362,7 +362,7 @@ import { L, ht } from "./099-ht.js";
                                                     style: v
                                                 });
                                         else if (_ == w && T == S)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].l = {
                                                     color: y,
                                                     style: v
@@ -372,7 +372,7 @@ import { L, ht } from "./099-ht.js";
                                                     style: v
                                                 });
                                         else if (_ == x && T == S)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].l = {
                                                     color: y,
                                                     style: v
@@ -382,7 +382,7 @@ import { L, ht } from "./099-ht.js";
                                                     style: v
                                                 });
                                         else if (_ == w)
-                                            if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                            if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                                 let A = u[_][T]
                                                     , R = s.merge[A.mc.r + "_" + A.mc.c];
                                                 R.c == T ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -409,7 +409,7 @@ import { L, ht } from "./099-ht.js";
                                                         style: v
                                                     };
                                         else if (_ == x)
-                                            if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                            if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                                 let A = u[_][T]
                                                     , R = s.merge[A.mc.r + "_" + A.mc.c];
                                                 R.c == T ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -436,7 +436,7 @@ import { L, ht } from "./099-ht.js";
                                                         style: v
                                                     };
                                         else if (T == C)
-                                            if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                            if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                                 let A = u[_][T]
                                                     , R = s.merge[A.mc.r + "_" + A.mc.c];
                                                 R.r == _ ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -463,7 +463,7 @@ import { L, ht } from "./099-ht.js";
                                                         style: v
                                                     };
                                         else if (T == S)
-                                            if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                            if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                                 let A = u[_][T]
                                                     , R = s.merge[A.mc.r + "_" + A.mc.c];
                                                 R.r == _ ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -489,7 +489,7 @@ import { L, ht } from "./099-ht.js";
                                                         color: y,
                                                         style: v
                                                     };
-                                        else if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                        else if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                             let A = u[_][T]
                                                 , R = s.merge[A.mc.r + "_" + A.mc.c];
                                             R.r == _ ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -533,18 +533,18 @@ import { L, ht } from "./099-ht.js";
                                 if (!(s.rowhidden != null && s.rowhidden[_] != null))
                                     for (let T = C; T <= S; T++)
                                         if (_ == w)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].b = {
                                                     color: y,
                                                     style: v
                                                 });
                                         else if (_ == x)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].t = {
                                                     color: y,
                                                     style: v
                                                 });
-                                        else if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                        else if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                             let A = u[_][T]
                                                 , R = s.merge[A.mc.r + "_" + A.mc.c];
                                             R.r == _ ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -571,18 +571,18 @@ import { L, ht } from "./099-ht.js";
                                 if (!(s.rowhidden != null && s.rowhidden[_] != null))
                                     for (let T = C; T <= S; T++)
                                         if (T == C)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].r = {
                                                     color: y,
                                                     style: v
                                                 });
                                         else if (T == S)
-                                            u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
+                                            u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null || (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
                                                 o[_ + "_" + T].l = {
                                                     color: y,
                                                     style: v
                                                 });
-                                        else if (u[_] != null && L(u[_][T]) == "object" && u[_][T].mc != null) {
+                                        else if (u[_] != null && typeOf(u[_][T]) == "object" && u[_][T].mc != null) {
                                             let A = u[_][T]
                                                 , R = s.merge[A.mc.r + "_" + A.mc.c] || {};
                                             R.c == T ? (o[_ + "_" + T] == null && (o[_ + "_" + T] = {}),
@@ -636,7 +636,7 @@ import { L, ht } from "./099-ht.js";
                         continue;
                     if (g.l != null || g.r != null || g.t != null || g.b != null)
                         if (o[y + "_" + v] == null && (o[y + "_" + v] = {}),
-                            u[y] != null && L(u[y][v]) == "object" && u[y][v].mc != null) {
+                            u[y] != null && typeOf(u[y][v]) == "object" && u[y][v].mc != null) {
                             let k = u[y][v]
                                 , b = s.merge[k.mc.r + "_" + k.mc.c] || {};
                             if (g.l != null && v == b.c) {
@@ -646,7 +646,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let w = v - 1;
                                 if (w >= 0 && o[y + "_" + w])
-                                    if (u[y] != null && L(u[y][w]) == "object" && u[y][w].mc != null) {
+                                    if (u[y] != null && typeOf(u[y][w]) == "object" && u[y][w].mc != null) {
                                         let x = u[y][w]
                                             , C = s.merge[x.mc.r + "_" + x.mc.c];
                                         C.c + C.cs - 1 == w && (o[y + "_" + w].r = {
@@ -667,7 +667,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let w = v + 1;
                                 if (w < u[0].length && o[y + "_" + w])
-                                    if (u[y] != null && L(u[y][w]) == "object" && u[y][w].mc != null) {
+                                    if (u[y] != null && typeOf(u[y][w]) == "object" && u[y][w].mc != null) {
                                         let x = u[y][w];
                                         s.merge[x.mc.r + "_" + x.mc.c].c == w && (o[y + "_" + w].l = {
                                             color: g.r.color,
@@ -687,7 +687,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let w = y - 1;
                                 if (w >= 0 && o[w + "_" + v])
-                                    if (u[w] != null && L(u[w][v]) == "object" && u[w][v].mc != null) {
+                                    if (u[w] != null && typeOf(u[w][v]) == "object" && u[w][v].mc != null) {
                                         let x = u[w][v]
                                             , C = s.merge[x.mc.r + "_" + x.mc.c];
                                         C.r + C.rs - 1 == w && (o[w + "_" + v].b = {
@@ -708,7 +708,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let w = y + 1;
                                 if (w < u.length && o[w + "_" + v])
-                                    if (u[w] != null && L(u[w][v]) == "object" && u[w][v].mc != null) {
+                                    if (u[w] != null && typeOf(u[w][v]) == "object" && u[w][v].mc != null) {
                                         let x = u[w][v];
                                         s.merge[x.mc.r + "_" + x.mc.c].r == w && (o[w + "_" + v].t = {
                                             color: g.b.color,
@@ -729,7 +729,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let k = v - 1;
                                 if (k >= 0 && o[y + "_" + k])
-                                    if (u[y] != null && L(u[y][k]) == "object" && u[y][k].mc != null) {
+                                    if (u[y] != null && typeOf(u[y][k]) == "object" && u[y][k].mc != null) {
                                         let b = u[y][k]
                                             , w = s.merge[b.mc.r + "_" + b.mc.c];
                                         w.c + w.cs - 1 == k && (o[y + "_" + k].r = {
@@ -750,7 +750,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let k = v + 1;
                                 if (k < u[0].length && o[y + "_" + k])
-                                    if (u[y] != null && L(u[y][k]) == "object" && u[y][k].mc != null) {
+                                    if (u[y] != null && typeOf(u[y][k]) == "object" && u[y][k].mc != null) {
                                         let b = u[y][k];
                                         s.merge[b.mc.r + "_" + b.mc.c].c == k && (o[y + "_" + k].l = {
                                             color: g.r.color,
@@ -770,7 +770,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let k = y - 1;
                                 if (k >= 0 && o[k + "_" + v])
-                                    if (u[k] != null && L(u[k][v]) == "object" && u[k][v].mc != null) {
+                                    if (u[k] != null && typeOf(u[k][v]) == "object" && u[k][v].mc != null) {
                                         let b = u[k][v]
                                             , w = s.merge[b.mc.r + "_" + b.mc.c];
                                         w.r + w.rs - 1 == k && (o[k + "_" + v].b = {
@@ -791,7 +791,7 @@ import { L, ht } from "./099-ht.js";
                                 };
                                 let k = y + 1;
                                 if (k < u.length && o[k + "_" + v])
-                                    if (u[k] != null && L(u[k][v]) == "object" && u[k][v].mc != null) {
+                                    if (u[k] != null && typeOf(u[k][v]) == "object" && u[k][v].mc != null) {
                                         let b = u[k][v];
                                         s.merge[b.mc.r + "_" + b.mc.c].r == k && (o[k + "_" + v].t = {
                                             color: g.b.color,
@@ -813,13 +813,13 @@ import { L, ht } from "./099-ht.js";
     }
     function Ur(e) {
         let n = {}, t, l;
-        return e == null ? (t = h.config,
-            l = h.flowdata) : (t = h.luckysheetfile[K(e)].config,
-                l = h.luckysheetfile[K(e)].data),
+        return e == null ? (t = store.config,
+            l = store.flowdata) : (t = store.luckysheetfile[sheetPosition(e)].config,
+                l = store.luckysheetfile[sheetPosition(e)].data),
             n = Ks(0, l.length, 0, l[0].length, e),
             n
     }
-    var za = Ie(() => {
+    var za = lazyInit(() => {
         Et();
         ht();
         Ze()

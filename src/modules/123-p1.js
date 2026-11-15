@@ -1,4 +1,4 @@
-import { Ie } from "./000-runtime-header.js";
+import { lazyInit } from "./000-runtime-header.js";
 
     function Jy() {
         HTMLElement.prototype.__defineGetter__("runtimeStyle", Qy),
@@ -28,7 +28,7 @@ import { Ie } from "./000-runtime-header.js";
         }
         return null
     }
-    var m1, p1 = Ie(() => {
+    var m1, p1 = lazyInit(() => {
         m1 = Jy
     }
     );

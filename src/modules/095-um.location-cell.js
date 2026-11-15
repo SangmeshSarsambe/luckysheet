@@ -1,16 +1,16 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Mt, de, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { Mt, de, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { lsDeepCopyArray } from "./026-Kt.flowdata-control.js";
-import { U, el } from "./066-el.dialogs.js";
+import { tooltip, el } from "./066-el.dialogs.js";
 import { $e, mr } from "./067-mr.condition-format.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { ht, xe } from "./099-ht.js";
 
-    var xy, Xr, um = Ie(() => {
+    var xy, Xr, um = lazyInit(() => {
         ht();
         Et();
         Mt();
@@ -25,7 +25,7 @@ import { ht, xe } from "./099-ht.js";
             createDialog: function () {
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-locationCell-dialog").remove();
-                let e = Q()
+                let e = getLocale()
                     , n = e.findAndReplace
                     , t = e.button
                     , l = '<div class="listbox"><div class="listItem"><input type="radio" name="locationType" checked="checked" id="locationConstant"><label for="locationConstant">' + n.locationConstant + '</label><div class="subbox"><div class="subItem"><input type="checkbox" checked="checked" class="date" id="locationConstantDate"><label for="locationConstantDate">' + n.locationDate + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="number" id="locationConstantNumber"><label for="locationConstantNumber">' + n.locationDigital + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="string" id="locationConstantString"><label for="locationConstantString">' + n.locationString + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="boolean" id="locationConstantBoolean"><label for="locationConstantBoolean">' + n.locationBool + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="error" id="locationConstantError"><label for="locationConstantError">' + n.locationBool + '</label></div></div></div><div class="listItem"><input type="radio" name="locationType" id="locationFormula"><label for="locationFormula">' + n.locationFormula + '</label><div class="subbox"><div class="subItem"><input type="checkbox" checked="checked" class="date" id="locationFormulaDate" disabled="true"><label for="locationFormulaDate" style="color: #666">' + n.locationDate + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="number" id="locationFormulaNumber" disabled="true"><label for="locationFormulaNumber" style="color: #666">' + n.locationDigital + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="string" id="locationFormulaString" disabled="true"><label for="locationFormulaString" style="color: #666">' + n.locationString + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="boolean" id="locationFormulaBoolean" disabled="true"><label for="locationFormulaBoolean" style="color: #666">' + n.locationBool + '</label></div><div class="subItem"><input type="checkbox" checked="checked" class="error" id="locationFormulaError" disabled="true"><label for="locationFormulaError" style="color: #666">' + n.locationError + '</label></div></div></div><div class="listItem"><input type="radio" name="locationType" id="locationNull"><label for="locationNull">' + n.locationNull + '</label></div><div class="listItem"><input type="radio" name="locationType" id="locationCF"><label for="locationCF">' + n.locationCondition + '</label></div><div class="listItem"><input type="radio" name="locationType" id="locationStepRow"><label for="locationStepRow">' + n.locationRowSpan + '</label></div><div class="listItem"><input type="radio" name="locationType" id="locationStepColumn"><label for="locationStepColumn">' + n.locationColumnSpan + "</label></div></div>";
@@ -51,7 +51,7 @@ import { ht, xe } from "./099-ht.js";
             },
             init: function () {
                 let e = this
-                    , n = Q().findAndReplace;
+                    , n = getLocale().findAndReplace;
                 $(document).on("click", "#luckysheet-locationCell-dialog .listItem input:radio", function (t) {
                     $("#luckysheet-locationCell-dialog .listItem input:checkbox").prop("disabled", !0),
                         $("#luckysheet-locationCell-dialog .listItem .subbox label").css("color", "#666"),
@@ -76,37 +76,37 @@ import { ht, xe } from "./099-ht.js";
                                 o = u.join(",")
                             }
                             let s;
-                            h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? s = [{
-                                row: [0, h.flowdata.length - 1],
-                                column: [0, h.flowdata[0].length - 1]
-                            }] : s = lsDeepCopyArray(h.luckysheet_select_save),
+                            store.luckysheet_select_save.length == 0 || store.luckysheet_select_save.length == 1 && store.luckysheet_select_save[0].row[0] == store.luckysheet_select_save[0].row[1] && store.luckysheet_select_save[0].column[0] == store.luckysheet_select_save[0].column[1] ? s = [{
+                                row: [0, store.flowdata.length - 1],
+                                column: [0, store.flowdata[0].length - 1]
+                            }] : s = lsDeepCopyArray(store.luckysheet_select_save),
                                 e.apply(s, l, o)
                         } else if (l == "locationStepRow") {
-                            if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1]) {
-                                de() ? alert(n.locationTiplessTwoRow) : U.info("", n.locationTiplessTwoRow);
+                            if (store.luckysheet_select_save.length == 0 || store.luckysheet_select_save.length == 1 && store.luckysheet_select_save[0].row[0] == store.luckysheet_select_save[0].row[1]) {
+                                de() ? alert(n.locationTiplessTwoRow) : tooltip.info("", n.locationTiplessTwoRow);
                                 return
                             }
-                            let a = lsDeepCopyArray(h.luckysheet_select_save);
+                            let a = lsDeepCopyArray(store.luckysheet_select_save);
                             e.apply(a, "locationStepRow")
                         } else if (l == "locationStepColumn") {
-                            if (h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1]) {
-                                de() ? alert(n.locationTiplessTwoColumn) : U.info("", n.locationTiplessTwoColumn);
+                            if (store.luckysheet_select_save.length == 0 || store.luckysheet_select_save.length == 1 && store.luckysheet_select_save[0].column[0] == store.luckysheet_select_save[0].column[1]) {
+                                de() ? alert(n.locationTiplessTwoColumn) : tooltip.info("", n.locationTiplessTwoColumn);
                                 return
                             }
-                            let a = lsDeepCopyArray(h.luckysheet_select_save);
+                            let a = lsDeepCopyArray(store.luckysheet_select_save);
                             e.apply(a, "locationStepColumn")
                         } else {
                             let a;
-                            h.luckysheet_select_save.length == 0 || h.luckysheet_select_save.length == 1 && h.luckysheet_select_save[0].row[0] == h.luckysheet_select_save[0].row[1] && h.luckysheet_select_save[0].column[0] == h.luckysheet_select_save[0].column[1] ? a = [{
-                                row: [0, h.flowdata.length - 1],
-                                column: [0, h.flowdata[0].length - 1]
-                            }] : a = lsDeepCopyArray(h.luckysheet_select_save),
+                            store.luckysheet_select_save.length == 0 || store.luckysheet_select_save.length == 1 && store.luckysheet_select_save[0].row[0] == store.luckysheet_select_save[0].row[1] && store.luckysheet_select_save[0].column[0] == store.luckysheet_select_save[0].column[1] ? a = [{
+                                row: [0, store.flowdata.length - 1],
+                                column: [0, store.flowdata[0].length - 1]
+                            }] : a = lsDeepCopyArray(store.luckysheet_select_save),
                                 e.apply(a, l)
                         }
                     })
             },
             apply: function (e, n, t) {
-                let l = Q().findAndReplace
+                let l = getLocale().findAndReplace
                     , a = [];
                 if (n == "locationFormula" || n == "locationConstant" || n == "locationNull") {
                     let o = null
@@ -125,23 +125,23 @@ import { ht, xe } from "./099-ht.js";
                             (d == null || d > k) && (d = k);
                         for (let b = g; b <= y; b++)
                             for (let w = v; w <= k; w++) {
-                                let x = h.flowdata[b][w];
-                                x != null && x.mc != null && (x = h.flowdata[x.mc.r][x.mc.c]),
-                                    (n == "locationFormula" && x != null && !fe(x.v) && x.f != null && (t == "all" || x.ct != null && t.indexOf(x.ct.t) > -1) || n == "locationConstant" && x != null && !fe(x.v) && (t == "all" || x.ct != null && t.indexOf(x.ct.t) > -1) || n == "locationNull" && (x == null || fe(x.v))) && (f[b + "_" + w] = 0)
+                                let x = store.flowdata[b][w];
+                                x != null && x.mc != null && (x = store.flowdata[x.mc.r][x.mc.c]),
+                                    (n == "locationFormula" && x != null && !isRealNull(x.v) && x.f != null && (t == "all" || x.ct != null && t.indexOf(x.ct.t) > -1) || n == "locationConstant" && x != null && !isRealNull(x.v) && (t == "all" || x.ct != null && t.indexOf(x.ct.t) > -1) || n == "locationNull" && (x == null || isRealNull(x.v))) && (f[b + "_" + w] = 0)
                             }
                     }
                     a = this.getRangeArr(o, s, u, d, f, a)
                 } else if (n == "locationCF") {
-                    let o = K(h.currentSheetIndex)
-                        , s = h.luckysheetfile[o].luckysheet_conditionformat_save
-                        , u = h.luckysheetfile[o].data;
+                    let o = sheetPosition(store.currentSheetIndex)
+                        , s = store.luckysheetfile[o].luckysheet_conditionformat_save
+                        , u = store.luckysheetfile[o].data;
                     if (s == null || s.length == 0) {
-                        de() ? alert(l.locationTipNotFindCell) : U.info("", l.locationTipNotFindCell);
+                        de() ? alert(l.locationTipNotFindCell) : tooltip.info("", l.locationTipNotFindCell);
                         return
                     }
                     if (computeMap = $e.compute(s, u),
                         Object.keys(computeMap).length == 0) {
-                        de() ? alert(l.locationTipNotFindCell) : U.info("", l.locationTipNotFindCell);
+                        de() ? alert(l.locationTipNotFindCell) : tooltip.info("", l.locationTipNotFindCell);
                         return
                     }
                     let d = null
@@ -192,22 +192,22 @@ import { ht, xe } from "./099-ht.js";
                             })
                     }
                 if (a.length == 0)
-                    de() ? alert(l.locationTipNotFindCell) : U.info("", l.locationTipNotFindCell);
+                    de() ? alert(l.locationTipNotFindCell) : tooltip.info("", l.locationTipNotFindCell);
                 else {
-                    h.luckysheet_select_save = a,
-                        tt();
+                    store.luckysheet_select_save = a,
+                        showSelectionHighlight();
                     let o = $("#luckysheet-cell-main").scrollLeft()
                         , s = $("#luckysheet-cell-main").scrollTop()
                         , u = $("#luckysheet-cell-main").height()
                         , d = $("#luckysheet-cell-main").width()
-                        , f = h.luckysheet_select_save[0].row[0]
-                        , m = h.luckysheet_select_save[0].row[1]
-                        , g = h.luckysheet_select_save[0].column[0]
-                        , y = h.luckysheet_select_save[0].column[1]
-                        , v = h.visibledatarow[m]
-                        , k = f - 1 == -1 ? 0 : h.visibledatarow[f - 1]
-                        , b = h.visibledatacolumn[y]
-                        , w = g - 1 == -1 ? 0 : h.visibledatacolumn[g - 1];
+                        , f = store.luckysheet_select_save[0].row[0]
+                        , m = store.luckysheet_select_save[0].row[1]
+                        , g = store.luckysheet_select_save[0].column[0]
+                        , y = store.luckysheet_select_save[0].column[1]
+                        , v = store.visibledatarow[m]
+                        , k = f - 1 == -1 ? 0 : store.visibledatarow[f - 1]
+                        , b = store.visibledatacolumn[y]
+                        , w = g - 1 == -1 ? 0 : store.visibledatacolumn[g - 1];
                     b - o - d + 20 > 0 ? $("#luckysheet-scrollbar-x").scrollLeft(b - d + 20) : w - o - 20 < 0 && $("#luckysheet-scrollbar-x").scrollLeft(w - 20),
                         v - s - u + 20 > 0 ? $("#luckysheet-scrollbar-y").scrollTop(v - u + 20) : k - s - 20 < 0 && $("#luckysheet-scrollbar-y").scrollTop(k - 20)
                 }
@@ -222,7 +222,7 @@ import { ht, xe } from "./099-ht.js";
                     , m = null;
                 for (let g = e; g <= n; g++)
                     for (let y = t; y <= l; y++) {
-                        let v = h.flowdata[g][y];
+                        let v = store.flowdata[g][y];
                         if (g + "_" + y in a)
                             if (v != null && v.mc != null)
                                 if (f == null) {

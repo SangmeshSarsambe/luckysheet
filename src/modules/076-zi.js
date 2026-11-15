@@ -1,26 +1,26 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { vt } from "./010-vt.locale-index.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
 import { Ve, jr } from "./050-jr.postil.js";
 import { Qs, rr } from "./054-rr.js";
 import { Ct, Gt } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { ht } from "./099-ht.js";
 
     function ma(e) {
-        h.flowdata == null || h.flowdata.length == 0 || (clearTimeout(zf),
+        store.flowdata == null || store.flowdata.length == 0 || (clearTimeout(zf),
             zf = setTimeout(() => {
-                h.clearjfundo && h.jfredo.push({
+                store.clearjfundo && store.jfredo.push({
                     type: "zoomChange",
-                    zoomRatio: h.zoomRatio,
+                    zoomRatio: store.zoomRatio,
                     curZoomRatio: e,
-                    sheetIndex: h.currentSheetIndex
+                    sheetIndex: store.currentSheetIndex
                 }),
                     Wr = null,
-                    h.zoomRatio = e;
-                let n = ve.getSheetByIndex();
+                    store.zoomRatio = e;
+                let n = sheetManage.getSheetByIndex();
                 Ve.buildAllPs(n.data),
                     Re.images = n.images,
                     Re.allImagesShow(),
@@ -30,10 +30,10 @@ import { ht } from "./099-ht.js";
                 let t = n.config.curentsheetView;
                 t == null && (t = "viewNormal"),
                     n.config.sheetViewZoom[t + "ZoomScale"] = e,
-                    ne.saveParam("all", h.currentSheetIndex, h.zoomRatio, {
+                    server.saveParam("all", store.currentSheetIndex, store.zoomRatio, {
                         k: "zoomRatio"
                     }),
-                    ne.saveParam("cg", h.currentSheetIndex, n.config.sheetViewZoom, {
+                    server.saveParam("cg", store.currentSheetIndex, n.config.sheetViewZoom, {
                         k: "sheetViewZoom"
                     }),
                     Wa()
@@ -41,7 +41,7 @@ import { ht } from "./099-ht.js";
                 , 100))
     }
     function Wa() {
-        Ct(h.flowdata.length, h.flowdata[0].length),
+        Ct(store.flowdata.length, store.flowdata[0].length),
             Qs()
     }
     function Of() {
@@ -51,18 +51,18 @@ import { ht } from "./099-ht.js";
             , l = .1;
         $("#luckysheet-zoom-minus").click(function () {
             let a;
-            h.zoomRatio == null ? a = h.zoomRatio = 1 : a = Math.ceil(h.zoomRatio * 10) / 10,
+            store.zoomRatio == null ? a = store.zoomRatio = 1 : a = Math.ceil(store.zoomRatio * 10) / 10,
                 a = a - n,
-                a == h.zoomRatio && (a = a - n),
+                a == store.zoomRatio && (a = a - n),
                 a <= l && (a = l),
                 ma(a),
                 ar(a)
         }),
             $("#luckysheet-zoom-plus").click(function () {
                 let a;
-                h.zoomRatio == null ? a = h.zoomRatio = 1 : a = Math.floor(h.zoomRatio * 10) / 10,
+                store.zoomRatio == null ? a = store.zoomRatio = 1 : a = Math.floor(store.zoomRatio * 10) / 10,
                     a = a + n,
-                    a == h.zoomRatio && (a = a + n),
+                    a == store.zoomRatio && (a = a + n),
                     a >= t && (a = t),
                     ma(a),
                     ar(a)
@@ -103,10 +103,10 @@ import { ht } from "./099-ht.js";
                 ma(1),
                     ar(1)
             }),
-            ar(h.zoomRatio),
+            ar(store.zoomRatio),
             Wr = null,
             document.addEventListener("wheel", function (a) {
-                !a.ctrlKey || !a.deltaY || (Wr === null && (Wr = h.zoomRatio || 1),
+                !a.ctrlKey || !a.deltaY || (Wr === null && (Wr = store.zoomRatio || 1),
                     Wr += a.deltaY < 0 ? e : -e,
                     Wr >= t ? Wr = t : Wr < l && (Wr = l),
                     ma(Wr),
@@ -121,7 +121,7 @@ import { ht } from "./099-ht.js";
                 if (!a.ctrlKey)
                     return;
                 let o = !1
-                    , s = h.zoomRatio || 1;
+                    , s = store.zoomRatio || 1;
                 a.key === "-" || a.which === 189 ? (s -= n,
                     o = !0) : a.key === "+" || a.which === 187 ? (s += n,
                         o = !0) : (a.key === "0" || a.which === 48) && (s = 1,
@@ -188,7 +188,7 @@ import { ht } from "./099-ht.js";
         $("#luckysheet-zoom-ratioText").html(n),
             Ap(e)
     }
-    var zf, Wr, zi = Ie(() => {
+    var zf, Wr, zi = lazyInit(() => {
         Ze();
         vt();
         ht();

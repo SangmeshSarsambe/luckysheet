@@ -1,6 +1,6 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Ed, Fd, Nd, mn } from "./028-mn.js";
 import { Nl, Yt, _i } from "./030-Yt.js";
 
@@ -12,11 +12,11 @@ import { Nl, Yt, _i } from "./030-Yt.js";
     }
     function zd(e, n, t, l) {
         var a = window.getSelection(), o;
-        a.type == "None" ? o = h.inlineStringEditRange : o = a.getRangeAt(0);
+        a.type == "None" ? o = store.inlineStringEditRange : o = a.getRangeAt(0);
         let s = o.commonAncestorContainer, u;
         s.id == "luckysheet-rich-text-editor" ? u = $(s) : u = $(s).closest("#luckysheet-rich-text-editor");
         let d = $(s).closest("#luckysheet-functionbox-cell");
-        if (u.length == 0 && d.length == 0 && h.inlineStringEditRange != null && (o = h.inlineStringEditRange,
+        if (u.length == 0 && d.length == 0 && store.inlineStringEditRange != null && (o = store.inlineStringEditRange,
             s = o.commonAncestorContainer,
             s.id == "luckysheet-rich-text-editor" ? u = $(s) : u = $(s).closest("#luckysheet-rich-text-editor"),
             d = $(s).closest("#luckysheet-functionbox-cell")),
@@ -221,7 +221,7 @@ import { Nl, Yt, _i } from "./030-Yt.js";
         if (e == null || e.length == 0)
             return {};
         let n = e.split(";")
-            , t = Q()
+            , t = getLocale()
             , l = t.fontarray
             , a = t.fontjson
             , o = {
@@ -363,7 +363,7 @@ import { Nl, Yt, _i } from "./030-Yt.js";
         }
         return o
     }
-    var Pd, Ld, Vd, pn = Ie(() => {
+    var Pd, Ld, Vd, pn = lazyInit(() => {
         Yt();
         mn();
         vt();

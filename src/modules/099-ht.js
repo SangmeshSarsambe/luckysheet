@@ -1,16 +1,16 @@
-import { Ie, Ml } from "./000-runtime-header.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Cn, Mt } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Cn, Mt } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Gn, jt } from "./012-jt.js";
-import { Ft } from "./013-Et.store-getters.js";
+import { getAllSheets } from "./013-Et.store-getters.js";
 import { Nn, er, zr } from "./036-zr.js";
 import { na } from "./037-na.js";
-import { p } from "./078-Ht.formula-engine.js";
+import { formula } from "./078-Ht.formula-engine.js";
 import { jf } from "./085-Gf.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { ul } from "./122-d1.api-entry.js";
+import { publicApi } from "./122-d1.api-entry.js";
 
     function Zc(e, n) {
         let t = {};
@@ -26,7 +26,7 @@ import { ul } from "./122-d1.api-entry.js";
             return typeof a != "undefined" ? a : t
         })
     }
-    function L(e) {
+    function typeOf(e) {
         return {
             "[object Boolean]": "boolean",
             "[object Number]": "number",
@@ -67,7 +67,7 @@ import { ul } from "./122-d1.api-entry.js";
             , a = parseInt(n[2]);
         return "#" + ((1 << 24) + (t << 16) + (l << 8) + a).toString(16).slice(1)
     }
-    function cl(e) {
+    function columnLettersToIndex(e) {
         if (e == null || e.length == 0)
             return NaN;
         for (var n = e.toLowerCase().split(""), t = 0, l = n.length, a = function (d) {
@@ -77,7 +77,7 @@ import { ul } from "./122-d1.api-entry.js";
                 o += s * Math.pow(26, l - u - 1);
         return o == 0 ? NaN : o - 1
     }
-    function lt(e) {
+    function columnIndexToLetters(e) {
         for (var n = "a".charCodeAt(0), t = "z".charCodeAt(0), l = t - n + 1, a = ""; e >= 0;)
             a = String.fromCharCode(e % l + n) + a,
                 e = Math.floor(e / l) - 1;
@@ -91,7 +91,7 @@ import { ul } from "./122-d1.api-entry.js";
         let t = 0;
         for (let l = 0; l < e.length; l++)
             if (e.charAt(l).match(/[^\x00-\xff]/gi) != null ? t += 2 : t += 1,
-                B(n) && t === ~~n)
+                isRealNumber(n) && t === ~~n)
                 return e.substring(0, l);
         return t
     }
@@ -107,18 +107,18 @@ import { ul } from "./122-d1.api-entry.js";
         return n
     }
     function ra(e) {
-        let n = Q().fontarray;
-        if (L(e) == "object") {
+        let n = getLocale().fontarray;
+        if (typeOf(e) == "object") {
             let t = "";
             if (e.it == "0" || e.it == null ? t += "normal " : t += "italic ",
                 t += "normal ",
                 e.bl == "0" || e.bl == null ? t += "normal " : t += "bold ",
-                e.fs ? t += Math.ceil(e.fs) + "pt " : t += h.defaultFontSize + "pt ",
+                e.fs ? t += Math.ceil(e.fs) + "pt " : t += store.defaultFontSize + "pt ",
                 !e.ff)
                 t += n[0] + ', "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Microsoft YaHei", "WenQuanYi Micro Hei", sans-serif';
             else {
                 let l = null
-                    , a = Q().fontjson;
+                    , a = getLocale().fontjson;
                 Nn(e.ff).num ? l = n[parseInt(e.ff)] : (l = e.ff,
                     l = l.replace(/"/g, "").replace(/'/g, ""),
                     l.indexOf(" ") > -1 && (l = '"' + l + '"'),
@@ -146,7 +146,7 @@ import { ul } from "./122-d1.api-entry.js";
             }).show()
     }
     function Dr() {
-        h.fullscreenmode && setTimeout(function () {
+        store.fullscreenmode && setTimeout(function () {
             document.getElementById("luckysheet-rich-text-editor").focus({
                 preventScroll: !0
             }),
@@ -154,7 +154,7 @@ import { ul } from "./122-d1.api-entry.js";
         }, 50)
     }
     function rt() {
-        document.getElementById(h.container).focus({
+        document.getElementById(store.container).focus({
             preventScroll: !0
         })
     }
@@ -176,7 +176,7 @@ import { ul } from "./122-d1.api-entry.js";
         partialPolicy = "keep" // "keep" | "ref"
 
     }) {
-        const allSheets = Ft() || [];
+        const allSheets = getAllSheets() || [];
         let sheetChanged = false;
         const referenceRegex = /(?:'([^']+)'|([A-Za-z0-9_]+))!\s*([A-Za-z0-9\$\:\.]+)/g;
         // Cells on OTHER sheets that directly reference the changed sheet. Their
@@ -656,19 +656,19 @@ import { ul } from "./122-d1.api-entry.js";
         // Refresh grid so cross-sheet cell values update. Use bulkupdate=true
         // to avoid creating a duplicate undo entry.
 
-	if(String(sheetIndex) !== String(h.currentSheetIndex)){
-        	ul.jfrefreshgrid(null, null, null, true, true, true);
+	if(String(sheetIndex) !== String(store.currentSheetIndex)){
+        	publicApi.jfrefreshgrid(null, null, null, true, true, true);
 	}
 
 
-        if (p) p.execFunctionExist = null;
-        p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("cross-sheet-reference-shift");
+        if (formula) formula.execFunctionExist = null;
+        formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("cross-sheet-reference-shift");
         lsState.dependentSheets = null;
 
         // Recalculate cross-sheet dependents of the changed sheet. Structural
         // ops can change source values (e.g. a SUM range shrinking) without
         // changing the reference text, so plain ref-rewrite + refresh misses them.
-        if (crossRefCells.size > 0 && p && typeof p.execFunctionGroup === "function") {
+        if (crossRefCells.size > 0 && formula && typeof formula.execFunctionGroup === "function") {
             // Batch all cross-sheet dependents into ONE recalculation pass.
             // execFunctionGroup accepts a multi-seed set via execFunctionExist
             // ({r,c,i} entries - see its execSet build and fallback branch), so
@@ -683,15 +683,15 @@ import { ul } from "./122-d1.api-entry.js";
             // optimized single-pass path is guaranteed for the batched call.
             let singlePass = false;
             try {
-                if (p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyGet) {
-                    singlePass = !!p._dependencyGet();
+                if (formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyGet) {
+                    singlePass = !!formula._dependencyGet();
                 }
             } catch (e) { singlePass = false; }
 
             try {
                 if (singlePass) {
-                    p.execFunctionExist = seeds;
-                    p.execFunctionGroup(null, null, null, null);
+                    formula.execFunctionExist = seeds;
+                    formula.execFunctionGroup(null, null, null, null);
                 } else {
                     // Index unavailable: execFunctionGroup's fallback only reads
                     // execFunctionExist[0].i for dependent sheets, so group the
@@ -702,14 +702,14 @@ import { ul } from "./122-d1.api-entry.js";
                         bySheet.get(s.i).push(s);
                     }
                     bySheet.forEach(function (list) {
-                        p.execFunctionExist = list;
-                        p.execFunctionGroup(null, null, null, null);
+                        formula.execFunctionExist = list;
+                        formula.execFunctionGroup(null, null, null, null);
                     });
                 }
             } finally {
-                p.execFunctionExist = null;
+                formula.execFunctionExist = null;
             }
-            if (p.groupValuesRefresh && typeof p.groupValuesRefresh === "function") p.groupValuesRefresh();
+            if (formula.groupValuesRefresh && typeof formula.groupValuesRefresh === "function") formula.groupValuesRefresh();
         }
         // --- Helpers ---
         function _columnLetterToIndex(col) {
@@ -731,7 +731,7 @@ import { ul } from "./122-d1.api-entry.js";
     }
 
     function fixCrossSheetReferencesAfterRename(oldName, newName) {
-        const allSheets = Ft() || [];
+        const allSheets = getAllSheets() || [];
         let sheetChanged = false;
 
         // Matches quoted 'Sheet 1' (supports doubled '' inside) or unquoted Sheet1,
@@ -827,13 +827,13 @@ import { ul } from "./122-d1.api-entry.js";
                 luckysheetrefreshgrid();
             }
         }
-        p && p._dependencyInvalidate && p._dependencyIndexEnabled && p._dependencyIndexEnabled() && p._dependencyInvalidate("sheet-rename");
+        formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("sheet-rename");
         lsState.dependentSheets = null;
         lsState.sheetRefRegex && lsState.sheetRefRegex.clear && lsState.sheetRefRegex.clear();
     }
 
     function fixCrossSheetReferencesAfterRename_(oldName, newName) {
-        const allSheets = Ft() || [];
+        const allSheets = getAllSheets() || [];
         let sheetChanged = false;
 
         // Matches both quoted ('Sheet 1') and unquoted (Sheet1) names, with optional ranges
@@ -943,7 +943,7 @@ import { ul } from "./122-d1.api-entry.js";
     }
 
     function checkDeleteDependencies({ type, sheetIndex, startIndex, endIndex }) {
-        const allSheets = Ft() || [];
+        const allSheets = getAllSheets() || [];
         const conflicts = [];
 
         // Match formulas that reference other sheets (quoted or unquoted)
@@ -1237,7 +1237,7 @@ import { ul } from "./122-d1.api-entry.js";
             return "-" + t.toLowerCase()
         })
     }
-    var Yo, Ko, ht = Ie(() => {
+    var Yo, Ko, ht = lazyInit(() => {
         jt();
         nl();
         zr();
@@ -1250,9 +1250,9 @@ import { ul } from "./122-d1.api-entry.js";
                 console.info("No %s in data", n);
                 return
             }
-            L(e) === "object" && (L(e[n]) === "object" || L(e[n]) === "array" ? $y(e, n, e[n], t) : Iy(e, n, e[n], t))
+            typeOf(e) === "object" && (typeOf(e[n]) === "object" || typeOf(e[n]) === "array" ? $y(e, n, e[n], t) : Iy(e, n, e[n], t))
         }
     }
     );
 
-export { Ao, Do, Dr, En, Il, Jc, Ko, L, Ro, Tn, We, Xo, Zc, _shiftCrossSheetReference, ca, cc, checkDeleteDependencies, cl, df, dl, fa, fixCrossSheetReferencesAfterRename, ht, lt, ra, rt, sn, xe };
+export { Ao, Do, Dr, En, Il, Jc, Ko, typeOf, Ro, Tn, We, Xo, Zc, _shiftCrossSheetReference, ca, cc, checkDeleteDependencies, columnLettersToIndex, df, dl, fa, fixCrossSheetReferencesAfterRename, ht, columnIndexToLetters, ra, rt, sn, xe };

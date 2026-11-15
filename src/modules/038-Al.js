@@ -1,5 +1,5 @@
-import { Ie, Ml } from "./000-runtime-header.js";
-import { B, H, Mt } from "./003-Mt.js";
+import { lazyInit, Ml } from "./000-runtime-header.js";
+import { isRealNumber, isErrorValue, Mt } from "./003-Mt.js";
 import { Oe, Yt } from "./030-Yt.js";
 import { Pt, zr } from "./036-zr.js";
 import { na } from "./037-na.js";
@@ -44,7 +44,7 @@ import { na } from "./037-na.js";
         }),
             !isNaN(n = Number(l))) ? n / t : n
     }
-    function it(e) {
+    function generateCellValue(e) {
         var n = []
             , t = null
             , l = {}
@@ -84,7 +84,7 @@ import { na } from "./037-na.js";
                     t: "b"
                 },
                 a = !1;
-        else if (H(e))
+        else if (isErrorValue(e))
             t = e.toString(),
                 l = {
                     fa: "General",
@@ -96,7 +96,7 @@ import { na } from "./037-na.js";
                     fa: "@",
                     t: "s"
                 };
-        else if (B(e) && Math.abs(parseFloat(e)) > 0 && (Math.abs(parseFloat(e)) >= 1e11 || Math.abs(parseFloat(e)) < 1e-9))
+        else if (isRealNumber(e) && Math.abs(parseFloat(e)) > 0 && (Math.abs(parseFloat(e)) >= 1e11 || Math.abs(parseFloat(e)) < 1e-9))
             if (e.length > 16)
                 a = e,
                     l = {
@@ -126,7 +126,7 @@ import { na } from "./037-na.js";
             var u = e.toString().indexOf("%")
                 , d = e.toString().substr(0, u)
                 , f = d.replace(/,/g, "");
-            if (u == e.toString().length - 1 && B(f))
+            if (u == e.toString().length - 1 && isRealNumber(f))
                 if (d.indexOf(".") > -1)
                     if (d.indexOf(".") == d.lastIndexOf(".")) {
                         var m = d.split(".")[0]
@@ -203,7 +203,7 @@ import { na } from "./037-na.js";
                 if (y > 9 && (y = 9),
                     w.indexOf(",") > -1) {
                     for (var v = !0, k = w.split(","), b = 1; b < k.length; b++)
-                        if (!B(k[b]) || k[b].length < 3) {
+                        if (!isRealNumber(k[b]) || k[b].length < 3) {
                             v = !1;
                             break
                         }
@@ -219,7 +219,7 @@ import { na } from "./037-na.js";
                                 t: "s"
                             })
                 } else
-                    B(w) && B(d) ? (l = {
+                    isRealNumber(w) && isRealNumber(d) ? (l = {
                         fa: "0." + new Array(y + 1).join("0"),
                         t: "n"
                     },
@@ -237,7 +237,7 @@ import { na } from "./037-na.js";
                         t: "s"
                     };
         else
-            B(e) ? (t = e.toString(),
+            isRealNumber(e) ? (t = e.toString(),
                 l = {
                     fa: "General",
                     t: "n"
@@ -261,7 +261,7 @@ import { na } from "./037-na.js";
         return l == null ? l = Oe(e, n, t, "v") : isNaN(K2(l)) ? t[e][n].ct != null && t[e][n].ct.t == "d" || t[e][n].ct != null && t[e][n].ct.t == "b" || (l = Oe(e, n, t, "v")) : typeof l == "string" && l.indexOf("%") > -1 || (l = Oe(e, n, t, "v")),
             l
     }
-    var Or, vl, U2, J5, Q5, G2, ek, W2, ko, Y2, Al = Ie(() => {
+    var Or, vl, U2, J5, Q5, G2, ek, W2, ko, Y2, Al = lazyInit(() => {
         Mt();
         zr();
         Yt();
@@ -1599,4 +1599,4 @@ import { na } from "./037-na.js";
     }
     );
 
-export { Al, Ws, Zd, it, mt, vn };
+export { Al, Ws, Zd, generateCellValue, mt, vn };

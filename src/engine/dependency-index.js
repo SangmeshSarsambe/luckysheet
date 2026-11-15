@@ -1,9 +1,9 @@
 import { lsState } from "./state.js";
-import { me } from "../modules/001-Sl.config.js";
-import { h } from "../modules/002-Ze.store.js";
-import { Ft } from "../modules/013-Et.store-getters.js";
-import { O2 } from "../modules/030-Yt.js";
-import { ve } from "../modules/077-gl.sheet-manage.js";
+import { settings } from "../modules/001-Sl.config.js";
+import { store } from "../modules/002-Ze.store.js";
+import { getAllSheets } from "../modules/013-Et.store-getters.js";
+import { getCellObject } from "../modules/030-Yt.js";
+import { sheetManage } from "../modules/077-gl.sheet-manage.js";
 
     // Persistent dependency index: which formulas read which ranges; incremental recalculation.
     // Custom engine code (not part of the original bundle). Installed onto the formula
@@ -430,7 +430,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                 return this._formulaDependencyIndex;
             },
             p._dependencyIndexEnabled = function () {
-                if (!(me && me.enableDependencyIndexOptimization !== false)) return false;
+                if (!(settings && settings.enableDependencyIndexOptimization !== false)) return false;
                 const idx = this._formulaDependencyIndex;
                 if (idx && idx.disabled) return false;
                 return true;
@@ -452,7 +452,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                 p._depIndexPrimed = false;
             },
             p._dependencyCalcSignature = function () {
-                const sheets = Ft() || [];
+                const sheets = getAllSheets() || [];
                 let sig = sheets.length + '|';
                 for (let i = 0; i < sheets.length; i++) {
                     const sh = sheets[i];
@@ -515,7 +515,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                 const idx = this._dependencyEnsureState();
                 if (idx.disabled) return;
                 if (idx.valid === false && idx.initialized) return;
-                idx.dirtyCells.add("r" + r + "c" + c + "i" + (index == null ? h.currentSheetIndex : index));
+                idx.dirtyCells.add("r" + r + "c" + c + "i" + (index == null ? store.currentSheetIndex : index));
             },
             p._depRangeId = function (rg) {
                 return rg.si + '|' + rg.r0 + '_' + rg.r1 + '|' + rg.c0 + '_' + rg.c1;
@@ -577,7 +577,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
             },
             p._depDependentsOfCell = function (idx, r, c, si, out) {
                 const _si = String(si);
-                const _dbg = (me && me.debugDependencyIndex === true) ? p._depEvalProfile : null;
+                const _dbg = (settings && settings.debugDependencyIndex === true) ? p._depEvalProfile : null;
                 const _t0s = (_dbg && typeof performance !== 'undefined') ? performance.now() : 0;
                 const ri = idx.dependentsRowIndex && idx.dependentsRowIndex[_si];
                 if (ri && ri.nodes) {
@@ -605,22 +605,22 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                     if (txt.indexOf('!') > -1) {
                         let name = txt.split('!')[0].replace(/\\'/g, "'").replace(/''/g, "'");
                         if (name.substr(0, 1) === "'" && name.substr(name.length - 1, 1) === "'") name = name.substring(1, name.length - 1);
-                        const sh = (Ft() || []).find(s => s.name === name);
+                        const sh = (getAllSheets() || []).find(s => s.name === name);
                         if (!sh) return;
                         targetIndex = sh.index;
                     }
-                    const target = (Ft() || []).find(s => String(s.index) === String(targetIndex));
+                    const target = (getAllSheets() || []).find(s => String(s.index) === String(targetIndex));
                     if (!target) return;
                     if (target.data && target.data.length) return;
-                    const savedAF = me.autoFormatw, savedAcc = me.accuracy;
-                    const built = (typeof ve.buildGridData === "function") ? ve.buildGridData(target) : this.buildGridData(target);
-                    me.autoFormatw = savedAF, me.accuracy = savedAcc;
+                    const savedAF = settings.autoFormatw, savedAcc = settings.accuracy;
+                    const built = (typeof sheetManage.buildGridData === "function") ? sheetManage.buildGridData(target) : this.buildGridData(target);
+                    settings.autoFormatw = savedAF, settings.accuracy = savedAcc;
                     target.data = built;
                     if (target.load == null || target.load === "0") target.load = "1";
                 } catch (e) { }
             },
             p._dependencyCaches = function () {
-                const sheets = Ft() || [];
+                const sheets = getAllSheets() || [];
                 const sheetMap = {};
                 for (let i = 0; i < sheets.length; i++) {
                     const sh = sheets[i];
@@ -633,7 +633,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                     this._dependencyEnsureSheetGrid((txt || '').trim(), sheetIndex);
                     const rect = this.getcellusedrange((txt || '').trim(), sheetIndex);
                     if (rect && rect.sheetIndex != null) {
-                        const sh = (Ft() || []).find(s => String(s.index) === String(rect.sheetIndex));
+                        const sh = (getAllSheets() || []).find(s => String(s.index) === String(rect.sheetIndex));
                         if (sh && sh.data && sh.data.length) sheetMap[sh.index] = sh.data.length - 1;
                     }
                     _rgCache.set(key, rect);
@@ -652,19 +652,19 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                 return { rgCached: rgCached, rangeForRect: rangeForRect };
             },
             p._dependencyFormulaFor = function (r, c, index) {
-                const liveCell = O2(r, c, index);
+                const liveCell = getCellObject(r, c, index);
                 if (liveCell != null) return liveCell.f || null;
-                return ve.getSheetByIndex(index)?.celldata?.find(x => x?.r === r && x?.c === c)?.v?.f || null;
+                return sheetManage.getSheetByIndex(index)?.celldata?.find(x => x?.r === r && x?.c === c)?.v?.f || null;
             },
             p._dependencyBuild = function () {
                 try {
-                    const _bpOn = !!((me && me.debugDependencyIndex === true) && typeof performance !== 'undefined');
+                    const _bpOn = !!((settings && settings.debugDependencyIndex === true) && typeof performance !== 'undefined');
                     const _bp0 = _bpOn ? performance.now() : 0;
                     const idx = this._dependencyEnsureState();
                     const deps = {};
                     const dependentsBySheet = {};
                     const vol = {};
-                    const sheets = Ft() || [];
+                    const sheets = getAllSheets() || [];
                     for (let _si = 0; _si < sheets.length; _si++) {
                         const _sh = sheets[_si];
                         if (_sh && (!_sh.data || !_sh.data.length)) {
@@ -673,7 +673,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                     }
                     const _bpGrid = _bpOn ? performance.now() : 0;
                     const caches = this._dependencyCaches();
-                    const maxRefKeys = (me && Number.isFinite(me.dependencyIndexMaxRefKeys)) ? me.dependencyIndexMaxRefKeys : 20000000;
+                    const maxRefKeys = (settings && Number.isFinite(settings.dependencyIndexMaxRefKeys)) ? settings.dependencyIndexMaxRefKeys : 20000000;
                     let count = 0;
                     let refKeyTotal = 0;
                     let _bpFormula = 0, _bpReplace = 0, _bpCollect = 0, _bpVolatile = 0, _bpNodes = 0;
@@ -760,7 +760,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                         nodeBookkeeping: Math.round(_bpNodes),
                         cells: count
                     };
-                    if (me && me.debugDependencyIndex) {
+                    if (settings && settings.debugDependencyIndex) {
                         window.__dependencyIndexDebug = {
                             disabled: idx.disabled,
                             disabledReason: idx.disabledReason,
@@ -817,7 +817,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                     const refRanges = this._collectRefRangesForNode(replaced, { r: r, c: c, index: index }, caches.rgCached, caches.rangeForRect);
                     const volatile = this._isVolatileIndirect(replaced);
                     const delta = refRanges.size - (oldMeta ? oldMeta.refRanges.size : 0);
-                    const maxRefKeys = (me && Number.isFinite(me.dependencyIndexMaxRefKeys)) ? me.dependencyIndexMaxRefKeys : 20000000;
+                    const maxRefKeys = (settings && Number.isFinite(settings.dependencyIndexMaxRefKeys)) ? settings.dependencyIndexMaxRefKeys : 20000000;
                     if (idx.refKeyCount + delta > maxRefKeys) {
                         this._dependencyDisable('refkey-budget-exceeded');
                         return false;
@@ -880,7 +880,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
             // extractor (used only when validateDependencyIndex is enabled).
             p._dependencyReferenceImpacted = function (execSet, opts) {
                 try {
-                    const sheets = Ft() || [];
+                    const sheets = getAllSheets() || [];
                     const caches = this._dependencyCaches();
                     const nodes = {};
                     const refToChildren = {};
@@ -1070,7 +1070,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                         }
                     }
 
-                    if (opts.validate && me.validateDependencyIndex === true) {
+                    if (opts.validate && settings.validateDependencyIndex === true) {
                         const reference = this._dependencyReferenceImpacted(execSet, opts);
                         if (reference) {
                             let mismatch = false;
@@ -1096,7 +1096,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
             },
             p._dependencyTryExecute = function (execSet, opts) {
                 opts = opts || {};
-                if ((me && me.debugDependencyIndex === true) && !p._depEvalProfile) p._depEvalProfile = { calls: 0, ms: 0, buildMs: 0, depScanMs: 0, depScanCalls: 0, depScanEntries: 0, reconciles: 0 };
+                if ((settings && settings.debugDependencyIndex === true) && !p._depEvalProfile) p._depEvalProfile = { calls: 0, ms: 0, buildMs: 0, depScanMs: 0, depScanCalls: 0, depScanEntries: 0, reconciles: 0 };
                 if (p._depEvalProfile) p._depEvalProfile.calls++;
                 const _t0e = (p._depEvalProfile && typeof performance !== 'undefined') ? performance.now() : 0;
                 // During the initial load the index is not built yet (it is built
@@ -1153,7 +1153,7 @@ import { ve } from "../modules/077-gl.sheet-manage.js";
                     var _dfsMs = performance.now() - _depT0 - _graphMs;
                     if (cycleDetected) {
                         console.warn("Calculation cycle detected (DFS).");
-                        if (h.cycleErrorElement) $(`#${h.cycleErrorElement}`).css('display', 'block');
+                        if (store.cycleErrorElement) $(`#${store.cycleErrorElement}`).css('display', 'block');
                     }
 
                     lsState.vlookupCache = {};

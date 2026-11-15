@@ -1,4 +1,4 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 import { hn } from "./016-gs.vendor-pako-1.js";
 import { Qi } from "./018-Qi.vendor-pako-3.js";
 import { _s, xs } from "./019-_s.vendor-pako-4.js";
@@ -6,7 +6,7 @@ import { Mh } from "./020-Eh.vendor-pako-5.js";
 import { Ls, xd } from "./022-Ls.vendor-pako-7.js";
 import { Td } from "./023-Td.vendor-pako-8.js";
 
-    var $d = kl(bi => {
+    var $d = lazyCommonJs(bi => {
         "use strict";
         var Ia = xd()
             , ki = hn()
@@ -112,7 +112,7 @@ import { Td } from "./023-Td.vendor-pako-8.js";
         bi.ungzip = Os
     }
     );
-    var Ad = kl((Qv, Rd) => {
+    var Ad = lazyCommonJs((Qv, Rd) => {
         "use strict";
         var A2 = hn().assign
             , D2 = Mh()

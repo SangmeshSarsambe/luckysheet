@@ -1,7 +1,7 @@
-import { Ie } from "./000-runtime-header.js";
-import { Sl, me } from "./001-Sl.config.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Cu, Eu, Fu, Mu, Ou, Ru, Su, Tu, Wi, Yi, _u, jt } from "./012-jt.js";
 import { Kt } from "./026-Kt.flowdata-control.js";
 import { Yt } from "./030-Yt.js";
@@ -18,45 +18,45 @@ import { ht, xe } from "./099-ht.js";
                 menu: Ou()
             });
         let s = Cu;
-        h.config == null && (h.config = {}),
+        store.config == null && (store.config = {}),
             gn(n, e);
-        let d = Q().info
-            , f = '<button id="luckysheet-bottom-add-row" class="btn btn-default">' + d.add + '</button><input id="luckysheet-bottom-add-row-input" type="text" class="luckysheet-datavisual-config-input luckysheet-mousedown-cancel" placeholder="' + (me.addRowCount || 100) + '"><span style="font-size: 14px;">' + d.row + '</span><span style="font-size: 14px;color: #9c9c9c;">(' + d.addLast + ")</span>"
+        let d = getLocale().info
+            , f = '<button id="luckysheet-bottom-add-row" class="btn btn-default">' + d.add + '</button><input id="luckysheet-bottom-add-row-input" type="text" class="luckysheet-datavisual-config-input luckysheet-mousedown-cancel" placeholder="' + (settings.addRowCount || 100) + '"><span style="font-size: 14px;">' + d.row + '</span><span style="font-size: 14px;color: #9c9c9c;">(' + d.addLast + ")</span>"
             , m = ' <button id="luckysheet-bottom-bottom-top" class="btn btn-default" style="">' + d.backTop + "</button>"
             , g = xe(d.pageInfo, {
-                total: me.total ? me.total : "",
-                totalPage: me.pageInfo.totalPage ? me.pageInfo.totalPage : "",
-                currentPage: me.pageInfo.currentPage ? me.pageInfo.currentPage : ""
+                total: settings.total ? settings.total : "",
+                totalPage: settings.pageInfo.totalPage ? settings.pageInfo.totalPage : "",
+                currentPage: settings.pageInfo.currentPage ? settings.pageInfo.currentPage : ""
             })
             , y = ' <span id="luckysheet-bottom-page-info" style="font-size: 14px;color: #f34141;">' + g + '</span> <button id="luckysheet-bottom-page-next" class="btn btn-danger" style="">\u4E0B\u4E00\u9875</button>'
             , v = ' <span id="luckysheet-bottom-page-info" style="font-size: 14px;color: #f34141;">' + g + "</span>"
             , k = "";
-        me.enableAddRow && (k += f),
-            me.enablePage && (parseInt(me.pageInfo.totalPage) == 1 ? k += v : k += y),
-            me.enableAddBackTop && (k += m);
+        settings.enableAddRow && (k += f),
+            settings.enablePage && (parseInt(settings.pageInfo.totalPage) == 1 ? k += v : k += y),
+            settings.enableAddBackTop && (k += m);
         let b = xe('<div id="luckysheetcoltable_0" class="luckysheet-cell-flow-col"> <div id ="luckysheet-sheettable_0" class="luckysheet-cell-sheettable" style="height:${height}px;width:${width}px;"></div><div id="luckysheet-bottom-controll-row" class="luckysheet-bottom-controll-row"> ' + k + " </div> </div>", {
-            height: h.rh_height,
-            width: h.ch_width - 1
+            height: store.rh_height,
+            width: store.ch_width - 1
         })
             , w = xe(Ru, {
-                width: h.ch_width,
+                width: store.ch_width,
                 index: 0,
                 column: ""
             });
         s = xe(s, {
-            width: h.ch_width,
+            width: store.ch_width,
             flow: b,
             index: 0
         }),
             o = xe(o, {
                 flow: s,
-                rowHeader: "<div style='height:" + h.rh_height + "px' id='luckysheetrowHeader_0' class='luckysheetsheetchange'></div>",
+                rowHeader: "<div style='height:" + store.rh_height + "px' id='luckysheetrowHeader_0' class='luckysheetsheetchange'></div>",
                 columnHeader: w,
-                functionButton: me.functionButton
+                functionButton: settings.functionButton
             }),
-            $("#" + h.container).append(o),
-            $("#luckysheet-scrollbar-x div").width(h.ch_width),
-            $("#luckysheet-scrollbar-y div").height(h.rh_height + h.columnHeaderHeight - h.cellMainSrollBarSize - 3),
+            $("#" + store.container).append(o),
+            $("#luckysheet-scrollbar-x div").width(store.ch_width),
+            $("#luckysheet-scrollbar-y div").height(store.rh_height + store.columnHeaderHeight - store.cellMainSrollBarSize - 3),
             $("body").append(Fu),
             $("body").append(Tu),
             $("body").append(Su()),
@@ -68,15 +68,15 @@ import { ht, xe } from "./099-ht.js";
                 menuid: "filter"
             })),
             $("body").append(Eu()),
-            $("#luckysheet-rows-h").width(h.rowHeaderWidth - 1.5),
-            $("#luckysheet-cols-h-c").height(h.columnHeaderHeight - 1.5),
+            $("#luckysheet-rows-h").width(store.rowHeaderWidth - 1.5),
+            $("#luckysheet-cols-h-c").height(store.columnHeaderHeight - 1.5),
             $("#luckysheet-left-top").css({
-                width: h.rowHeaderWidth - 1.5,
-                height: h.columnHeaderHeight - 1.5
+                width: store.rowHeaderWidth - 1.5,
+                height: store.columnHeaderHeight - 1.5
             }),
-            $("#luckysheet_info_detail_input").val(me.title)
+            $("#luckysheet_info_detail_input").val(settings.title)
     }
-    var Sf = Ie(() => {
+    var Sf = lazyInit(() => {
         jt();
         Sl();
         jr();

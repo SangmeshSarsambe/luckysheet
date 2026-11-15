@@ -1,33 +1,33 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { B, Mt, fe } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { isRealNumber, Mt, isRealNull } from "./003-Mt.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Yt, jd } from "./030-Yt.js";
 import { Al, mt } from "./038-Al.js";
 
     function wl() {
-        if (h.luckysheet_select_save.length == 0)
+        if (store.luckysheet_select_save.length == 0)
             return;
         let e = Infinity
             , n = -Infinity
             , t = 0
             , l = 0
             , a = 0;
-        for (let u = 0; u < h.luckysheet_select_save.length; u++) {
-            let d = jd(h.luckysheet_select_save[u]);
+        for (let u = 0; u < store.luckysheet_select_save.length; u++) {
+            let d = jd(store.luckysheet_select_save[u]);
             for (let f = 0; f < d.length; f++)
                 for (let m = 0; m < d[0].length; m++) {
-                    if (fe(d[f][m] && d[f][m].v) || (l++,
+                    if (isRealNull(d[f][m] && d[f][m].v) || (l++,
                         d[f][m].ct != null && d[f][m].ct.t == "d"))
                         continue;
                     let g = d[f][m].v;
-                    !B(g) || (g = parseFloat(g),
+                    !isRealNumber(g) || (g = parseFloat(g),
                         t += g,
                         g < e && (e = g),
                         g > n && (n = g))
                 }
         }
-        let o = Q().formula
+        let o = getLocale().formula
             , s = "";
         s += "<span>" + o.count + ":" + l + "</span>",
             (isFinite(n) || isFinite(e)) && (s += "<span>" + o.sum + ":" + mt("w", t) + "</span>",
@@ -36,7 +36,7 @@ import { Al, mt } from "./038-Al.js";
             isFinite(e) && (s += "<span>" + o.min + ":" + mt("w", e) + "</span>"),
             $("#luckysheet-sta-content").html(s)
     }
-    var Ma = Ie(() => {
+    var Ma = lazyInit(() => {
         Ze();
         Yt();
         Mt();

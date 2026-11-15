@@ -1,22 +1,22 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
-import { Q, vt } from "./010-vt.locale-index.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
 import { ft, jt } from "./012-jt.js";
-import { Et, K } from "./013-Et.store-getters.js";
-import { Kt, lsDeepCopyObject, we } from "./026-Kt.flowdata-control.js";
+import { Et, sheetPosition } from "./013-Et.store-getters.js";
+import { Kt, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
 import { Oe, Yt } from "./030-Yt.js";
 import { Xl, kt, nt, wt } from "./032-Xl.js";
-import { Hl, W } from "./053-Hl.freeze.js";
-import { Gt, He } from "./063-Gt.refresh-undo.js";
-import { Jt, ne } from "./065-Jt.server-sync.js";
-import { U, el } from "./066-el.dialogs.js";
-import { gl, ve } from "./077-gl.sheet-manage.js";
-import { Ht, p } from "./078-Ht.formula-engine.js";
-import { Xt, tt } from "./093-Xt.js";
+import { Hl, freeze } from "./053-Hl.freeze.js";
+import { Gt, redrawGrid } from "./063-Gt.refresh-undo.js";
+import { Jt, server } from "./065-Jt.server-sync.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { gl, sheetManage } from "./077-gl.sheet-manage.js";
+import { Ht, formula } from "./078-Ht.formula-engine.js";
+import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { ht, xe } from "./099-ht.js";
 
-    var vp, Cl, Ha = Ie(() => {
+    var vp, Cl, Ha = lazyInit(() => {
         ht();
         Yt();
         Gt();
@@ -42,14 +42,14 @@ import { ht, xe } from "./099-ht.js";
             hyperlink: null,
             createDialog: function () {
                 let e = this
-                    , n = Q()
+                    , n = getLocale()
                     , t = n.insertLink
                     , l = n.toolbar
                     , a = n.button;
                 $("#luckysheet-modal-dialog-mask").show(),
                     $("#luckysheet-insertLink-dialog").remove();
                 let o = "";
-                h.luckysheetfile.forEach(k => {
+                store.luckysheetfile.forEach(k => {
                     o += `<option value="${k.name}">${k.name}</option>`
                 }
                 );
@@ -112,14 +112,14 @@ import { ht, xe } from "./099-ht.js";
             },
             init: function () {
                 let e = this
-                    , t = Q().insertLink;
+                    , t = getLocale().insertLink;
                 $(document).off("change.linkType").on("change.linkType", "#luckysheet-insertLink-dialog-linkType", function (l) {
                     let a = this.value;
                     $("#luckysheet-insertLink-dialog .show-box").hide(),
                         $("#luckysheet-insertLink-dialog .show-box-" + a).show()
                 }),
                     $(document).off("click.confirm").on("click.confirm", "#luckysheet-insertLink-dialog-confirm", function (l) {
-                        let a = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                        let a = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                             , o = a.row_focus || a.row[0]
                             , s = a.column_focus || a.column[0]
                             , u = $("#luckysheet-insertLink-dialog-linkText").val()
@@ -131,12 +131,12 @@ import { ht, xe } from "./099-ht.js";
                         if (d == "external") {
                             if (/^http[s]?:\/\//.test(f) || (f = "https://" + f),
                                 !/^http[s]?:\/\/([\w\-\.]+)+[\w-]*([\w\-\.\/\?%&=]+)?$/ig.test(f)) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', t.tooltipInfo1);
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', t.tooltipInfo1);
                                 return
                             }
                         } else {
-                            if (!p.iscelldata(g)) {
-                                U.info('<i class="fa fa-exclamation-triangle"></i>', t.tooltipInfo2);
+                            if (!formula.iscelldata(g)) {
+                                tooltip.info('<i class="fa fa-exclamation-triangle"></i>', t.tooltipInfo2);
                                 return
                             }
                             f = m + "!" + g
@@ -150,14 +150,14 @@ import { ht, xe } from "./099-ht.js";
                             , k = lsDeepCopyObject(e.hyperlink)
                             , b = lsDeepCopyObject(e.hyperlink);
                         b[o + "_" + s] = v;
-                        let w = we.deepCopyFlowData(h.flowdata)
+                        let w = editor.deepCopyFlowData(store.flowdata)
                             , x = w[o][s];
                         x == null && (x = {}),
                             x.fc = "rgb(0, 0, 255)",
                             x.un = 1,
                             x.v = x.m = u,
                             w[o][s] = x,
-                            e.ref(k, b, h.currentSheetIndex, w, [{
+                            e.ref(k, b, store.currentSheetIndex, w, [{
                                 row: [o, o],
                                 column: [s, s]
                             }]),
@@ -167,7 +167,7 @@ import { ht, xe } from "./099-ht.js";
             },
             dataAllocation: function () {
                 let e = this
-                    , n = h.luckysheet_select_save[h.luckysheet_select_save.length - 1]
+                    , n = store.luckysheet_select_save[store.luckysheet_select_save.length - 1]
                     , t = n.row_focus || n.row[0]
                     , l = n.column_focus || n.column[0]
                     , o = (e.hyperlink || {})[t + "_" + l] || {}
@@ -180,7 +180,7 @@ import { ht, xe } from "./099-ht.js";
                 let d = o.linkAddress || "";
                 if (u == "external")
                     $("#luckysheet-insertLink-dialog-linkAddress").val(d);
-                else if (p.iscelldata(d)) {
+                else if (formula.iscelldata(d)) {
                     let m = d.split("!")[0]
                         , g = d.split("!")[1];
                     $("#luckysheet-insertLink-dialog-linkSheet").val(m),
@@ -197,19 +197,19 @@ import { ht, xe } from "./099-ht.js";
                 if (l.linkType == "external")
                     window.open(l.linkAddress);
                 else {
-                    let a = p.getcellrange(l.linkAddress)
+                    let a = formula.getcellrange(l.linkAddress)
                         , o = a.sheetIndex
                         , s = [{
                             row: a.row,
                             column: a.column
                         }];
-                    o != h.currentSheetIndex && ($("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
+                    o != store.currentSheetIndex && ($("#luckysheet-sheet-area div.luckysheet-sheets-item").removeClass("luckysheet-sheets-item-active"),
                         $("#luckysheet-sheets-item" + o).addClass("luckysheet-sheets-item-active"),
-                        ve.changeSheet(o)),
-                        h.luckysheet_select_save = s,
-                        tt(!0);
-                    let u = a.row[0] - 1 == -1 ? 0 : h.visibledatarow[a.row[0] - 1]
-                        , d = a.column[0] - 1 == -1 ? 0 : h.visibledatacolumn[a.column[0] - 1];
+                        sheetManage.changeSheet(o)),
+                        store.luckysheet_select_save = s,
+                        showSelectionHighlight(!0);
+                    let u = a.row[0] - 1 == -1 ? 0 : store.visibledatarow[a.row[0] - 1]
+                        , d = a.column[0] - 1 == -1 ? 0 : store.visibledatacolumn[a.column[0] - 1];
                     $("#luckysheet-scrollbar-x").scrollLeft(d),
                         $("#luckysheet-scrollbar-y").scrollTop(u)
                 }
@@ -224,11 +224,11 @@ import { ht, xe } from "./099-ht.js";
                     , a = $("#luckysheet-cell-main").scrollTop()
                     , o = t[0] + l
                     , s = t[1] + a;
-                if (W.freezenverticaldata != null && t[0] < W.freezenverticaldata[0] - W.freezenverticaldata[2] || W.freezenhorizontaldata != null && t[1] < W.freezenhorizontaldata[0] - W.freezenhorizontaldata[2])
+                if (freeze.freezenverticaldata != null && t[0] < freeze.freezenverticaldata[0] - freeze.freezenverticaldata[2] || freeze.freezenhorizontaldata != null && t[1] < freeze.freezenhorizontaldata[0] - freeze.freezenhorizontaldata[2])
                     return;
                 let u = wt(s)[2]
                     , d = kt(o)[2]
-                    , f = be.mergeborer(h.flowdata, u, d);
+                    , f = be.mergeborer(store.flowdata, u, d);
                 if (f && (u = f.row[2],
                     d = f.column[2]),
                     n.hyperlink == null || n.hyperlink[u + "_" + d] == null)
@@ -236,10 +236,10 @@ import { ht, xe } from "./099-ht.js";
                 let m = n.hyperlink[u + "_" + d]
                     , g = m.linkTooltip;
                 (g == null || g.replace(/\s/g, "") == "") && (g = m.linkAddress);
-                let y = h.visibledatarow[u]
-                    , v = u - 1 == -1 ? 0 : h.visibledatarow[u - 1]
-                    , k = h.visibledatacolumn[d]
-                    , b = d - 1 == -1 ? 0 : h.visibledatacolumn[d - 1];
+                let y = store.visibledatarow[u]
+                    , v = u - 1 == -1 ? 0 : store.visibledatarow[u - 1]
+                    , k = store.visibledatacolumn[d]
+                    , b = d - 1 == -1 ? 0 : store.visibledatacolumn[d - 1];
                 f && (y = f.row[1],
                     v = f.row[0],
                     k = f.column[1],
@@ -252,29 +252,29 @@ import { ht, xe } from "./099-ht.js";
             },
             ref: function (e, n, t, l, a) {
                 let o = this;
-                if (h.clearjfundo) {
-                    h.jfundo.length = 0;
+                if (store.clearjfundo) {
+                    store.jfundo.length = 0;
                     let s = {};
                     s.type = "updateHyperlink",
                         s.sheetIndex = t,
                         s.historyHyperlink = e,
                         s.currentHyperlink = n,
-                        s.data = h.flowdata,
+                        s.data = store.flowdata,
                         s.curData = l,
                         s.range = a,
-                        h.jfredo.push(s)
+                        store.jfredo.push(s)
                 }
                 o.hyperlink = n,
-                    h.luckysheetfile[K(t)].hyperlink = n,
-                    h.flowdata = l,
-                    we.webWorkerFlowDataCache(h.flowdata),
-                    h.luckysheetfile[K(t)].data = h.flowdata,
-                    ne.allowUpdate && (ne.saveParam("all", t, n, {
+                    store.luckysheetfile[sheetPosition(t)].hyperlink = n,
+                    store.flowdata = l,
+                    editor.webWorkerFlowDataCache(store.flowdata),
+                    store.luckysheetfile[sheetPosition(t)].data = store.flowdata,
+                    server.allowUpdate && (server.saveParam("all", t, n, {
                         k: "hyperlink"
                     }),
-                        ne.historyParam(h.flowdata, t, a[0])),
+                        server.historyParam(store.flowdata, t, a[0])),
                     setTimeout(function () {
-                        He()
+                        redrawGrid()
                     }, 1)
             }
         },

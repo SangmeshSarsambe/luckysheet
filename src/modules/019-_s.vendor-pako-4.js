@@ -1,9 +1,9 @@
-import { kl } from "./000-runtime-header.js";
+import { lazyCommonJs } from "./000-runtime-header.js";
 import { dh, gs, hn } from "./016-gs.vendor-pako-1.js";
 import { ys } from "./017-ys.vendor-pako-2.js";
 import { Qi } from "./018-Qi.vendor-pako-3.js";
 
-    var Ch = kl(rn => {
+    var Ch = lazyCommonJs(rn => {
         "use strict";
         var Wl = hn()
             , kr = dh()
@@ -699,7 +699,7 @@ import { Qi } from "./018-Qi.vendor-pako-3.js";
         rn.deflateInfo = "pako deflate (from Nodeca project)"
     }
     );
-    var xs = kl(Ta => {
+    var xs = lazyCommonJs(Ta => {
         "use strict";
         var io = hn()
             , Th = !0
@@ -799,7 +799,7 @@ import { Qi } from "./018-Qi.vendor-pako-3.js";
         }
     }
     );
-    var _s = kl((Uv, Ih) => {
+    var _s = lazyCommonJs((Uv, Ih) => {
         "use strict";
         function X0() {
             this.input = null,

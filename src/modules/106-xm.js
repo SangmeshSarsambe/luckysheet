@@ -1,39 +1,39 @@
-import { Ie } from "./000-runtime-header.js";
-import { Ze, h } from "./002-Ze.store.js";
+import { lazyInit } from "./000-runtime-header.js";
+import { Ze, store } from "./002-Ze.store.js";
 import { Dt, Mt, de } from "./003-Mt.js";
-import { Q, vt } from "./010-vt.locale-index.js";
-import { Kt, we } from "./026-Kt.flowdata-control.js";
-import { Nt, Oe, Yt } from "./030-Yt.js";
-import { U, el } from "./066-el.dialogs.js";
-import { qa, xt } from "./068-qa.selection-copy-paste.js";
-import { Il, L, ht, lt, rt } from "./099-ht.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { Kt, editor } from "./026-Kt.flowdata-control.js";
+import { getDataBySelection, Oe, Yt } from "./030-Yt.js";
+import { tooltip, el } from "./066-el.dialogs.js";
+import { qa, selection } from "./068-qa.selection-copy-paste.js";
+import { Il, typeOf, ht, columnIndexToLetters, rt } from "./099-ht.js";
 
     function wm() {
-        let e = Q().drag;
+        let e = getLocale().drag;
         $("#luckysheet-copy-json-head").click(function (t) {
             if ($("body .luckysheet-cols-menu").hide(),
                 rt(),
-                h.luckysheet_select_save.length > 1) {
-                de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                store.luckysheet_select_save.length > 1) {
+                de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                 return
             }
-            if (h.config.merge != null) {
+            if (store.config.merge != null) {
                 let o = !1;
-                for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                    let u = h.luckysheet_select_save[s].row[0]
-                        , d = h.luckysheet_select_save[s].row[1]
-                        , f = h.luckysheet_select_save[s].column[0]
-                        , m = h.luckysheet_select_save[s].column[1];
-                    if (o = Dt(h.config, u, d, f, m),
+                for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                    let u = store.luckysheet_select_save[s].row[0]
+                        , d = store.luckysheet_select_save[s].row[1]
+                        , f = store.luckysheet_select_save[s].column[0]
+                        , m = store.luckysheet_select_save[s].column[1];
+                    if (o = Dt(store.config, u, d, f, m),
                         o)
                         break
                 }
                 if (o) {
-                    de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                    de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                     return
                 }
             }
-            let l = Nt(h.luckysheet_select_save[0])
+            let l = getDataBySelection(store.luckysheet_select_save[0])
                 , a = [];
             if (l.length != 0) {
                 if (l.length == 1) {
@@ -48,101 +48,101 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                             Oe(0, u, l) == null ? s[""] = Oe(o, u, l) : s[Oe(0, u, l)] = Oe(o, u, l);
                         a.push(s)
                     }
-                xt.copybyformat(t, JSON.stringify(a))
+                selection.copybyformat(t, JSON.stringify(a))
             }
         }),
             $("#luckysheet-copy-json-nohead").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let s = !1;
-                    for (let u = 0; u < h.luckysheet_select_save.length; u++) {
-                        let d = h.luckysheet_select_save[u].row[0]
-                            , f = h.luckysheet_select_save[u].row[1]
-                            , m = h.luckysheet_select_save[u].column[0]
-                            , g = h.luckysheet_select_save[u].column[1];
-                        if (s = Dt(h.config, d, f, m, g),
+                    for (let u = 0; u < store.luckysheet_select_save.length; u++) {
+                        let d = store.luckysheet_select_save[u].row[0]
+                            , f = store.luckysheet_select_save[u].row[1]
+                            , m = store.luckysheet_select_save[u].column[0]
+                            , g = store.luckysheet_select_save[u].column[1];
+                        if (s = Dt(store.config, d, f, m, g),
                             s)
                             break
                     }
                     if (s) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length == 0)
                     return;
-                let o = h.luckysheet_select_save[0].column[0];
+                let o = store.luckysheet_select_save[0].column[0];
                 for (let s = 0; s < l.length; s++) {
                     let u = {};
                     for (let d = 0; d < l[0].length; d++)
-                        u[lt(d + o)] = Oe(s, d, l);
+                        u[columnIndexToLetters(d + o)] = Oe(s, d, l);
                     a.push(u)
                 }
-                xt.copybyformat(t, JSON.stringify(a))
+                selection.copybyformat(t, JSON.stringify(a))
             }),
             $("#luckysheet-copy-array1").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let o = !1;
-                    for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = h.luckysheet_select_save[s].row[0]
-                            , d = h.luckysheet_select_save[s].row[1]
-                            , f = h.luckysheet_select_save[s].column[0]
-                            , m = h.luckysheet_select_save[s].column[1];
-                        if (o = Dt(h.config, u, d, f, m),
+                    for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                        let u = store.luckysheet_select_save[s].row[0]
+                            , d = store.luckysheet_select_save[s].row[1]
+                            , f = store.luckysheet_select_save[s].column[0]
+                            , m = store.luckysheet_select_save[s].column[1];
+                        if (o = Dt(store.config, u, d, f, m),
                             o)
                             break
                     }
                     if (o) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length != 0) {
                     for (let o = 0; o < l.length; o++)
                         for (let s = 0; s < l[0].length; s++)
                             a.push(Oe(o, s, l));
-                    xt.copybyformat(t, JSON.stringify(a))
+                    selection.copybyformat(t, JSON.stringify(a))
                 }
             }),
             $("#luckysheet-copy-array2").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let o = !1;
-                    for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = h.luckysheet_select_save[s].row[0]
-                            , d = h.luckysheet_select_save[s].row[1]
-                            , f = h.luckysheet_select_save[s].column[0]
-                            , m = h.luckysheet_select_save[s].column[1];
-                        if (o = Dt(h.config, u, d, f, m),
+                    for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                        let u = store.luckysheet_select_save[s].row[0]
+                            , d = store.luckysheet_select_save[s].row[1]
+                            , f = store.luckysheet_select_save[s].column[0]
+                            , m = store.luckysheet_select_save[s].column[1];
+                        if (o = Dt(store.config, u, d, f, m),
                             o)
                             break
                     }
                     if (o) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length != 0) {
                     for (let o = 0; o < l.length; o++) {
@@ -151,34 +151,34 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                             s.push(Oe(o, u, l));
                         a.push(s)
                     }
-                    xt.copybyformat(t, JSON.stringify(a))
+                    selection.copybyformat(t, JSON.stringify(a))
                 }
             }),
             $("#luckysheet-copy-arraymore-confirm").click(function (t) {
                 if (t.target.nodeName === "INPUT")
                     return;
                 if ($("body .luckysheet-cols-menu").hide(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let m = !1;
-                    for (let g = 0; g < h.luckysheet_select_save.length; g++) {
-                        let y = h.luckysheet_select_save[g].row[0]
-                            , v = h.luckysheet_select_save[g].row[1]
-                            , k = h.luckysheet_select_save[g].column[0]
-                            , b = h.luckysheet_select_save[g].column[1];
-                        if (m = Dt(h.config, y, v, k, b),
+                    for (let g = 0; g < store.luckysheet_select_save.length; g++) {
+                        let y = store.luckysheet_select_save[g].row[0]
+                            , v = store.luckysheet_select_save[g].row[1]
+                            , k = store.luckysheet_select_save[g].column[0]
+                            , b = store.luckysheet_select_save[g].column[1];
+                        if (m = Dt(store.config, y, v, k, b),
                             m)
                             break
                     }
                     if (m) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length == 0)
                     return;
@@ -188,7 +188,7 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                 let o = $("#luckysheet-copy-arraymore-row").val()
                     , s = $("#luckysheet-copy-arraymore-col").val();
                 if (o == "" && s == "") {
-                    xt.copybyformat(t, JSON.stringify(a)),
+                    selection.copybyformat(t, JSON.stringify(a)),
                         $("body .luckysheet-cols-menu").hide();
                     return
                 }
@@ -197,11 +197,11 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     s == "" ? s = 1 : (s = parseInt(s),
                         s == null && (s = 1)),
                     o.toString() == "NaN" || s.toString() == "NaN") {
-                    de() ? alert(e.inputCorrect) : U.info(e.inputCorrect, "");
+                    de() ? alert(e.inputCorrect) : tooltip.info(e.inputCorrect, "");
                     return
                 }
                 if (o < 1 || s < 1) {
-                    de() ? alert(e.notLessOne) : U.info(e.notLessOne, "");
+                    de() ? alert(e.notLessOne) : tooltip.info(e.notLessOne, "");
                     return
                 }
                 let u = a.length
@@ -212,170 +212,170 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     for (let y = 0; y < s; y++)
                         if (g.push(a[d++]),
                             d >= u) {
-                            xt.copybyformat(t, JSON.stringify(f)),
+                            selection.copybyformat(t, JSON.stringify(f)),
                                 $("body .luckysheet-cols-menu").hide();
                             return
                         }
                     f.push(g)
                 }
-                xt.copybyformat(t, JSON.stringify(f))
+                selection.copybyformat(t, JSON.stringify(f))
             }),
             $("#luckysheet-copy-diagonal").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let s = !1;
-                    for (let u = 0; u < h.luckysheet_select_save.length; u++) {
-                        let d = h.luckysheet_select_save[u].row[0]
-                            , f = h.luckysheet_select_save[u].row[1]
-                            , m = h.luckysheet_select_save[u].column[0]
-                            , g = h.luckysheet_select_save[u].column[1];
-                        if (s = Dt(h.config, d, f, m, g),
+                    for (let u = 0; u < store.luckysheet_select_save.length; u++) {
+                        let d = store.luckysheet_select_save[u].row[0]
+                            , f = store.luckysheet_select_save[u].row[1]
+                            , m = store.luckysheet_select_save[u].column[0]
+                            , g = store.luckysheet_select_save[u].column[1];
+                        if (s = Dt(store.config, d, f, m, g),
                             s)
                             break
                     }
                     if (s) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length == 0)
                     return;
                 let o = l[0].length;
                 for (let s = 0; s < l.length && !(s >= o); s++)
                     a.push(l[s][s]);
-                xt.copybyformat(t, JSON.stringify(a))
+                selection.copybyformat(t, JSON.stringify(a))
             }),
             $("#luckysheet-copy-antidiagonal").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let s = !1;
-                    for (let u = 0; u < h.luckysheet_select_save.length; u++) {
-                        let d = h.luckysheet_select_save[u].row[0]
-                            , f = h.luckysheet_select_save[u].row[1]
-                            , m = h.luckysheet_select_save[u].column[0]
-                            , g = h.luckysheet_select_save[u].column[1];
-                        if (s = Dt(h.config, d, f, m, g),
+                    for (let u = 0; u < store.luckysheet_select_save.length; u++) {
+                        let d = store.luckysheet_select_save[u].row[0]
+                            , f = store.luckysheet_select_save[u].row[1]
+                            , m = store.luckysheet_select_save[u].column[0]
+                            , g = store.luckysheet_select_save[u].column[1];
+                        if (s = Dt(store.config, d, f, m, g),
                             s)
                             break
                     }
                     if (s) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length == 0)
                     return;
                 let o = l[0].length;
                 for (let s = 0; s < l.length && !(s >= o); s++)
                     a.push(l[s][o - s - 1]);
-                xt.copybyformat(t, JSON.stringify(a))
+                selection.copybyformat(t, JSON.stringify(a))
             }),
             $("#luckysheet-copy-diagonaloffset").click(function (t) {
                 if (t.target.nodeName === "INPUT")
                     return;
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let u = !1;
-                    for (let d = 0; d < h.luckysheet_select_save.length; d++) {
-                        let f = h.luckysheet_select_save[d].row[0]
-                            , m = h.luckysheet_select_save[d].row[1]
-                            , g = h.luckysheet_select_save[d].column[0]
-                            , y = h.luckysheet_select_save[d].column[1];
-                        if (u = Dt(h.config, f, m, g, y),
+                    for (let d = 0; d < store.luckysheet_select_save.length; d++) {
+                        let f = store.luckysheet_select_save[d].row[0]
+                            , m = store.luckysheet_select_save[d].row[1]
+                            , g = store.luckysheet_select_save[d].column[0]
+                            , y = store.luckysheet_select_save[d].column[1];
+                        if (u = Dt(store.config, f, m, g, y),
                             u)
                             break
                     }
                     if (u) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length == 0)
                     return;
                 let o = l[0].length
                     , s = parseInt($("#luckysheet-copy-diagonaloffset-value").val());
                 if (s.toString() == "NaN") {
-                    de() ? alert(e.inputCorrect) : U.info(e.inputCorrect, "");
+                    de() ? alert(e.inputCorrect) : tooltip.info(e.inputCorrect, "");
                     return
                 }
                 if (s < 0) {
-                    de() ? alert(e.offsetColumnLessZero) : U.info(e.offsetColumnLessZero, "");
+                    de() ? alert(e.offsetColumnLessZero) : tooltip.info(e.offsetColumnLessZero, "");
                     return
                 }
                 s == null && (s = 1);
                 for (let u = 0; u < l.length && !(u + s >= o); u++)
                     a.push(l[u][u + s]);
-                xt.copybyformat(t, JSON.stringify(a))
+                selection.copybyformat(t, JSON.stringify(a))
             }),
             $("#luckysheet-copy-boolvalue").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                if (h.config.merge != null) {
+                if (store.config.merge != null) {
                     let o = !1;
-                    for (let s = 0; s < h.luckysheet_select_save.length; s++) {
-                        let u = h.luckysheet_select_save[s].row[0]
-                            , d = h.luckysheet_select_save[s].row[1]
-                            , f = h.luckysheet_select_save[s].column[0]
-                            , m = h.luckysheet_select_save[s].column[1];
-                        if (o = Dt(h.config, u, d, f, m),
+                    for (let s = 0; s < store.luckysheet_select_save.length; s++) {
+                        let u = store.luckysheet_select_save[s].row[0]
+                            , d = store.luckysheet_select_save[s].row[1]
+                            , f = store.luckysheet_select_save[s].column[0]
+                            , m = store.luckysheet_select_save[s].column[1];
+                        if (o = Dt(store.config, u, d, f, m),
                             o)
                             break
                     }
                     if (o) {
-                        de() ? alert(e.noPartMerge) : U.info(e.noPartMerge, "");
+                        de() ? alert(e.noPartMerge) : tooltip.info(e.noPartMerge, "");
                         return
                     }
                 }
-                let l = Nt(h.luckysheet_select_save[0])
+                let l = getDataBySelection(store.luckysheet_select_save[0])
                     , a = [];
                 if (l.length != 0) {
                     for (let o = 0; o < l.length; o++) {
                         let s = [];
                         for (let u = 0; u < l[0].length; u++) {
                             let d = !1, f;
-                            L(l[o][u]) == "object" ? f = l[o][u].v : f = l[o][u],
+                            typeOf(l[o][u]) == "object" ? f = l[o][u].v : f = l[o][u],
                                 f == null || f == "" ? d = !1 : (f = parseInt(f),
                                     f == null || f > 0 ? d = !0 : d = !1),
                                 s.push(d)
                         }
                         a.push(s)
                     }
-                    xt.copybyformat(t, JSON.stringify(a))
+                    selection.copybyformat(t, JSON.stringify(a))
                 }
             }),
             $("#luckysheet-matrix-turn-up").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = [];
@@ -388,16 +388,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(s)
                 }
-                we.controlHandler(a)
+                editor.controlHandler(a)
             }),
             $("#luckysheet-matrix-turn-left").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = [];
@@ -410,16 +410,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(s)
                 }
-                we.controlHandler(a)
+                editor.controlHandler(a)
             }),
             $("#luckysheet-matrix-turn-cw").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = [];
@@ -432,16 +432,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(s)
                 }
-                we.controlHandlerD(a)
+                editor.controlHandlerD(a)
             }),
             $("#luckysheet-matrix-turn-anticw").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = [];
@@ -454,16 +454,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(s)
                 }
-                we.controlHandlerD(a)
+                editor.controlHandlerD(a)
             }),
             $("#luckysheet-matrix-turn-trans").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = [];
@@ -476,7 +476,7 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(s)
                 }
-                we.controlHandlerD(a)
+                editor.controlHandlerD(a)
             });
         let n = function (t, l) {
             if (t == 0)
@@ -493,17 +493,17 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                 return;
             if ($("body .luckysheet-cols-menu").hide(),
                 rt(),
-                h.luckysheet_select_save.length > 1) {
-                de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                store.luckysheet_select_save.length > 1) {
+                de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                 return
             }
-            let l = Nt(h.luckysheet_select_save[0]);
+            let l = getDataBySelection(store.luckysheet_select_save[0]);
             if (l.length == 0)
                 return;
             let a = $("#luckysheet-matrix-cal-type").val()
                 , o = parseInt($("#luckysheet-matrix-cal-value").val());
             if (o.toString() == "NaN") {
-                de() ? alert(e.inputCorrect) : U.info(e.inputCorrect, "");
+                de() ? alert(e.inputCorrect) : tooltip.info(e.inputCorrect, "");
                 return
             }
             o == null && (o = 2);
@@ -519,16 +519,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                 }
                 s.push(d)
             }
-            we.controlHandler(s)
+            editor.controlHandler(s)
         }),
             $("#luckysheet-matrix-delezero-row").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = []
@@ -567,16 +567,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     a.push(m)
                 }
-                we.controlHandler(a)
+                editor.controlHandler(a)
             }),
             $("#luckysheet-matrix-delezero-column").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = []
@@ -626,16 +626,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     u.push(f)
                 }
-                we.controlHandler(u)
+                editor.controlHandler(u)
             }),
             $("#luckysheet-matrix-delerpt-row").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = []
@@ -659,16 +659,16 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                         u.push(null);
                     a.push(u)
                 }
-                we.controlHandler(a)
+                editor.controlHandler(a)
             }),
             $("#luckysheet-matrix-delerpt-column").click(function (t) {
                 if ($("body .luckysheet-cols-menu").hide(),
                     rt(),
-                    h.luckysheet_select_save.length > 1) {
-                    de() ? alert(e.noMulti) : U.info(e.noMulti, "");
+                    store.luckysheet_select_save.length > 1) {
+                    de() ? alert(e.noMulti) : tooltip.info(e.noMulti, "");
                     return
                 }
-                let l = Nt(h.luckysheet_select_save[0]);
+                let l = getDataBySelection(store.luckysheet_select_save[0]);
                 if (l.length == 0)
                     return;
                 let a = []
@@ -704,10 +704,10 @@ import { Il, L, ht, lt, rt } from "./099-ht.js";
                     }
                     u.push(f)
                 }
-                we.controlHandler(u)
+                editor.controlHandler(u)
             })
     }
-    var xm = Ie(() => {
+    var xm = lazyInit(() => {
         qa();
         ht();
         Mt();
