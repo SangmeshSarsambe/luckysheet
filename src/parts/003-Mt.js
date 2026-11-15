@@ -2,6 +2,8 @@
         return e == null || e.toString().replace(/\s/g, "") == ""
     }
     function B(e) {
+        if (typeof e == "number")
+            return e === e; // (custom) same result as the checks below for a number
         return !(e == null || e.toString().replace(/\s/g, "") === "" || typeof e == "boolean" || isNaN(e))
     }
     function H(e) {

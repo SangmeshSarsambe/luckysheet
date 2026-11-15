@@ -75,13 +75,40 @@ await step('activate Actuals', `luckysheet.setSheetActive(${order('Actuals')}); 
 await step('Actuals: edit input', `const p = window.__pickInput(100, 5); window.__p2 = p; luckysheet.setCellValue(p[0], p[1], p[2] + 1); return p`);
 await step('Actuals: set range values', 'const p = window.__p2; luckysheet.setRangeValue([[1, 2, 3], [4, 5, 6]], { range: { row: [p[0] + 1, p[0] + 2], column: [p[1], p[1] + 2] } }); return 1');
 await step('Actuals: undo', 'luckysheet.undo(); return 1');
-await step('Actuals: insert row', 'luckysheet.insertRow(300); return luckysheet.flowdata().length');
-await step('Actuals: undo insert row', 'luckysheet.undo(); return luckysheet.flowdata().length');
 await step('Actuals: delete row', 'luckysheet.deleteRow(310, 310); return luckysheet.flowdata().length');
 await step('Actuals: edit after delete', 'const p = window.__pickInput(100, 5); luckysheet.setCellValue(p[0], p[1], p[2] + 3); return p');
+
+// ---- fill-down and paste through the internal entry points (hook builds only) ----
+if (engine.includes('hooks')) {
+  const astep = async (name, body) => {
+    const before = consoleErrors.length;
+    let ms = null, info = null, err = null;
+    try {
+      [ms, info] = await page.evaluate('(async () => { const t = performance.now(); const r = await (async () => { ' + body + ' })(); return [Math.round(performance.now() - t), r]; })()');
+      await new Promise(r => setTimeout(r, 800));
+    } catch (e) { err = String(e.message).slice(0, 300); }
+    const dump = await page.evaluate(() => window.__dump());
+    out.dumps[name] = dump;
+    const rec = { name, ms, info, err, formulas: Object.keys(dump).length, newErrors: consoleErrors.slice(before) };
+    out.steps.push(rec);
+    console.log(name.padEnd(38), String(ms).padStart(7), 'ms', info != null ? JSON.stringify(info) : '', err ? 'ERR ' + err : '', rec.newErrors.length ? 'errors: ' + JSON.stringify(rec.newErrors) : '');
+  };
+  await step('activate Forecast (2)', `luckysheet.setSheetActive(${order('Forecast')}); return luckysheet.getSheet().name`);
+  await page.evaluate(() => {
+    window.__pickFormula = (minRow, minCol) => { const data = luckysheet.flowdata(); for (let r = minRow; r < data.length - 400; r++) for (let c = minCol; c < data[r].length; c++) { const cell = data[r][c]; if (cell && typeof cell.f === 'string' && /[A-Z]+\d+/.test(cell.f) && cell.f.indexOf('!') < 0) return [r, c, cell.f]; } };
+  });
+  await astep('Forecast: fill formula down 300', 'const I = luckysheet.__internals, d = I.dropCell, q = window.__q = window.__pickFormula(900, 5); d.copyRange = { row: [q[0], q[0]], column: [q[1], q[1]] }; d.applyRange = { row: [q[0] + 1, q[0] + 300], column: [q[1], q[1]] }; d.direction = "down"; d.applyType = "1"; I.h.luckysheet_select_save = [{ row: [q[0], q[0] + 300], column: [q[1], q[1]], row_focus: q[0], column_focus: q[1] }]; await d.update(); return q');
+  await step('Forecast: undo fill', 'luckysheet.undo(); return 1');
+  await astep('Forecast: copy 200x6 block, paste', 'const I = luckysheet.__internals, q = window.__q; const src = { row: [q[0], q[0] + 199], column: [q[1], q[1] + 5] }; I.h.luckysheet_select_save = [{ row: [q[0] + 400, q[0] + 400], column: [q[1], q[1]], row_focus: q[0] + 400, column_focus: q[1] }]; await I.selection.pasteHandlerOfCopyPaste({ dataSheetIndex: I.h.currentSheetIndex, copyRange: [src], RowlChange: false, HasMC: false }); return src');
+  await step('Forecast: undo paste', 'luckysheet.undo(); return 1');
+}
 await step('activate Weekly Summary', `luckysheet.setSheetActive(${order('Weekly Summary')}); return luckysheet.getSheet().name`);
 await step('activate Over Under', `luckysheet.setSheetActive(${order('Over Under')}); return luckysheet.getSheet().name`);
 
+// last, because the original bundle crashes on this undo and is left in a broken state
+await step('activate Actuals (2)', `luckysheet.setSheetActive(${order('Actuals')}); return luckysheet.getSheet().name`);
+await step('Actuals: insert row', 'luckysheet.insertRow(300); return luckysheet.flowdata().length');
+await step('Actuals: undo insert row', 'luckysheet.undo(); return luckysheet.flowdata().length');
 out.diag = await page.evaluate(() => ({ builds: window.__depBuildCount, fallbacks: window.__depFallbackPath, sigMismatch: window.__depSigMismatch, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null }));
 await page.screenshot({ path: `data/browser-${engine}.png` });
 out.consoleErrors = consoleErrors;

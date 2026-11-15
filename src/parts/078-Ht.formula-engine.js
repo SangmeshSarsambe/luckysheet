@@ -5423,21 +5423,78 @@ parseDateToSerial: function (input) {
             p._passRangeCache = null,
             p._PASS_RANGE_CACHE_MAX_PER_SHEET = 256,
             p._passRangeCacheBegin = function () {
-                this._passRangeCache = { byKey: new Map(), bySheet: {} };
+                this._passRangeCache = { byKey: new Map(), bySheet: {}, family: new Map(), familyCount: 0, meta: new WeakMap(), sumPrefix: new Map() };
             },
             p._passRangeCacheEnd = function () {
                 this._passRangeCache = null;
             },
-            p._passRangeCacheAdd = function (key, si, rows, cols, data) {
+            p._passRangeCacheAdd = function (key, si, rows, cols, data, familyKey) {
                 const pc = this._passRangeCache;
                 if (!pc || key == null) return;
                 const list = pc.bySheet[si] || (pc.bySheet[si] = []);
                 if (list.length >= this._PASS_RANGE_CACHE_MAX_PER_SHEET) return;
-                const en = { r0: rows[0], r1: rows[1], c0: cols[0], c1: cols[1], rowl: rows[1] - rows[0] + 1, coll: cols[1] - cols[0] + 1, data: data, derived: null };
+                const en = { r0: rows[0], r1: rows[1], c0: cols[0], c1: cols[1], rowl: rows[1] - rows[0] + 1, coll: cols[1] - cols[0] + 1, data: data, derived: null, si: si };
                 list.push(en);
                 pc.byKey.set(key, en);
                 pc.byData || (pc.byData = new Map());
                 pc.byData.set(data, en);
+                // the first (patched) member of a family; only entries that are in `list`
+                // may serve as one, because only those are kept in sync
+                if (familyKey != null && pc.familyCount < this._PASS_RANGE_FAMILY_MAX && !pc.family.has(familyKey)) {
+                    pc.family.set(familyKey, en);
+                    pc.familyCount++;
+                    pc.meta.set(data, { fk: familyKey, r0: rows[0], r1: rows[1] });
+                }
+            },
+            p._PASS_RANGE_FAMILY_MAX = 512,
+            // A longer member of a family was read: it becomes the family's entry. An entry
+            // that only exists for the family is replaced in place so the patch list does
+            // not grow with every extension.
+            p._passRangeFamilyExtend = function (familyKey, prev, si, rows, cols, data) {
+                const pc = this._passRangeCache;
+                if (!pc) return;
+                const list = pc.bySheet[si] || (pc.bySheet[si] = []);
+                const en = { r0: rows[0], r1: rows[1], c0: cols[0], c1: cols[1], rowl: rows[1] - rows[0] + 1, coll: cols[1] - cols[0] + 1, data: data, derived: null, si: si, famOnly: true, pos: -1 };
+                if (prev.famOnly && list[prev.pos] === prev) {
+                    en.pos = prev.pos;
+                    list[prev.pos] = en;
+                } else {
+                    en.pos = list.length;
+                    list.push(en);
+                }
+                pc.family.set(familyKey, en);
+            },
+            // Incremental SUM over a family: SUM(A$1:A6) continues from SUM(A$1:A5) with the
+            // same additions in the same order. Returns undefined when it does not apply.
+            p._passSumFamily = function (rangeObj, add) {
+                const pc = this._passRangeCache;
+                if (!pc || rangeObj == null || !Array.isArray(rangeObj.data)) return;
+                const meta = pc.meta.get(rangeObj.data);
+                if (meta === undefined) return;
+                let st = pc.sumPrefix.get(meta.fk);
+                if (st === undefined) {
+                    const fam = pc.family.get(meta.fk);
+                    if (fam === undefined) return;
+                    st = { si: fam.si, r0: meta.r0, c0: fam.c0, c1: fam.c1, r1: meta.r0 - 1, acc: 0, err: null };
+                    pc.sumPrefix.set(meta.fk, st);
+                }
+                if (meta.r1 < st.r1) return;              // shorter than what was summed: normal path
+                const data = rangeObj.data;
+                if (data.length !== meta.r1 - meta.r0 + 1) return;
+                if (st.err !== null) return st.err;        // first error lies inside the prefix
+                for (let r = st.r1 + 1; r <= meta.r1; r++) {
+                    const row = data[r - meta.r0];
+                    for (let c = 0; c < row.length; c++) {
+                        const cell = row[c];
+                        let v = cell;
+                        cell !== null && typeof cell === "object" && !Array.isArray(cell) && (v = cell.v);
+                        if (v == null) continue;
+                        if (H(v)) { st.err = v; st.r1 = meta.r1; return v; }
+                        B(v) && (st.acc = add(st.acc, "+", v));
+                    }
+                }
+                st.r1 = meta.r1;
+                return st.acc;
             },
             // Derived per-range structures (e.g. value -> row hash for exact lookups).
             // Returns null when rangeObj is not a pass-cached range, so callers fall back
@@ -5555,6 +5612,13 @@ parseDateToSerial: function (input) {
                         en.data[r - en.r0][c - en.c0] = val;
                         en.derived = null;
                     }
+                }
+                // a running sum that already included this cell is no longer valid
+                if (pc.sumPrefix.size > 0) {
+                    const _si = String(si);
+                    pc.sumPrefix.forEach(function (st, k) {
+                        String(st.si) === _si && r >= st.r0 && r <= st.r1 && c >= st.c0 && c <= st.c1 && pc.sumPrefix.delete(k);
+                    });
                 }
             },
             p._formulaDependencyIndex = null,

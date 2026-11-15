@@ -24,7 +24,7 @@
     <script>
       const q = new URLSearchParams(location.search);
       const engine = q.get('engine') || 'new';
-      const src = engine === 'orig' ? '../js/luckysheet.umd.0.5.5.js' : '../dist/luckysheet.umd.js';
+      const src = { orig: '../js/luckysheet.umd.0.5.5.js', new: '../dist/luckysheet.umd.js', orighooks: '../dist/original.hooks.js', newhooks: '../dist/luckysheet.umd.hooks.js' }[engine];
       const bar = document.getElementById('bar');
       window.__t = { engine, errors: [] };
       window.addEventListener('error', e => window.__t.errors.push(String(e.message)));

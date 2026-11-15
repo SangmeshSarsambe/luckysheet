@@ -120,3 +120,32 @@ export function runStructureScenario(eng) {
   editValue(eng, 1, 0, 0, 500); steps.push(dump(eng));            // Other!A1 -> S!D1
   return steps;
 }
+
+// Running totals over a column that itself contains formulas, decimals, text, blanks
+// and an error; edits land inside ranges that were already summed.
+export function runRunningTotalScenario(eng, N = 120) {
+  const cells = {};
+  for (let r = 1; r <= N; r++) {
+    if (r % 17 === 0) cells['A' + r] = 'text';
+    else if (r % 23 === 0) { /* blank */ }
+    else cells['A' + r] = r % 5 === 0 ? `=B${r}*0.1+C1` : r * 1.25;
+    cells['B' + r] = r;
+    cells['D' + r] = `=SUM(A$1:A${r})`;
+    cells['E' + r] = `=SUM(A$1:B${r})`;
+    cells['F' + r] = `=SUM(D$1:D${r})+AVERAGE(A$1:A${r})`;
+    cells['G' + r] = `=SUM(A$3:A${Math.max(3, r)})-SUM(A$1:A${r})`;
+  }
+  cells['C1'] = 0.5;
+  cells['H1'] = `=SUM(A1:A${N})+SUM(A1:A${N})`;
+  setWorkbook(eng, [{ name: 'S', rows: N + 5, cols: 10, cells }]);
+  const steps = [];
+  fullRecalc(eng); steps.push(dump(eng));
+  editValue(eng, 0, 0, 0, 1000.5); steps.push(dump(eng));        // A1
+  editValue(eng, 0, 0, 2, 2.75); steps.push(dump(eng));          // C1 -> every 5th A -> sums
+  editValue(eng, 0, 59, 1, 7); steps.push(dump(eng));            // B60 -> A60 -> sums below
+  editValue(eng, 0, 40, 0, '#N/A'); steps.push(dump(eng));       // error inside the ranges
+  editValue(eng, 0, 40, 0, 3); steps.push(dump(eng));            // error removed
+  editValue(eng, 0, N - 1, 0, 9.125); steps.push(dump(eng));     // last row only
+  fullRecalc(eng); steps.push(dump(eng));
+  return steps;
+}

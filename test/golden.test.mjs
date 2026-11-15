@@ -32,3 +32,12 @@ test('adding and removing formulas patches the dependency index instead of rebui
   assert.equal(current.window.__depBuildCount, 1, 'new build: one index build for the whole scenario');
   assert.ok(original.window.__depBuildCount > 1, 'original rebuilt the index repeatedly');
 });
+
+import { runRunningTotalScenario } from './scenarios.mjs';
+test('running totals (shared range prefixes, incremental SUM) match original', () => {
+  const a = runRunningTotalScenario(original);
+  const b = runRunningTotalScenario(current);
+  a.forEach((step, i) => assert.deepEqual(b[i], step, `step ${i} differs`));
+  assert.equal(typeof a[0]['S!R120C4'], 'number');
+  assert.equal(a[4]['S!R120C4'], '#N/A');
+});

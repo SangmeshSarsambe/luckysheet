@@ -30,6 +30,12 @@
                         return p.error.v
                 }
                 try {
+                    // (custom) one range argument: continue the running sum of its family
+                    if (arguments.length == 1 && p._passRangeCache) {
+                        var _fs = p._passSumFamily(arguments[0], _t);
+                        if (_fs !== void 0)
+                            return _fs
+                    }
                     for (var t = [], e = 0; e < arguments.length; e++) {
                         var l = arguments[e];
                         if (L(l) == "array") {

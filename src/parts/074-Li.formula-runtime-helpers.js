@@ -767,6 +767,35 @@
                         Pi.default)(e).multiply(t).value()),
             l
     }
+    // (custom) Overlays pending formula results for rows r0..r1 / columns c0..c1 of sheet
+    // `o` onto `f` (one array per row, starting at r0).
+    function lsOverlayPending(f, r0, r1, c0, c1, o) {
+        if (p.execFunctionGlobalData == null)
+            return;
+        if (f.length === r1 - r0 + 1) {
+            // Row-indexed pending results: only rows that actually have one are touched.
+            let _rows = p._egdRowsFor(o);
+            if (_rows !== void 0 && _rows.size > 0)
+                if (_rows.size < f.length)
+                    _rows.forEach(function (_cols, _r) {
+                        _r >= r0 && _r <= r1 && _cols.forEach(function (_b, _c) {
+                            _b != null && _c >= c0 && _c <= c1 && (f[_r - r0][_c - c0] = _b)
+                        })
+                    });
+                else
+                    for (let v = r0; v <= r1; v++) {
+                        let _cols = _rows.get(v);
+                        _cols !== void 0 && _cols.forEach(function (_b, _c) {
+                            _b != null && _c >= c0 && _c <= c1 && (f[v - r0][_c - c0] = _b)
+                        })
+                    }
+        } else
+            for (let v = r0; v <= r1; v++)
+                for (let k = c0; k <= c1; k++) {
+                    let b = p.execFunctionGlobalData[v + "_" + k + "_" + o];
+                    b != null && (f[v - r0][k - c0] = b)
+                }
+    }
     function nr(e) {
         if (window.luckysheet_getcelldata_cache == null && (window.luckysheet_getcelldata_cache = {}),
             e in window.luckysheet_getcelldata_cache)
@@ -860,37 +889,36 @@
                         _yh
                 }
             }
-            let f = la(s, {
+            // (custom) Ranges that share sheet, top row and columns (e.g. A$1:A5, A$1:A6, ...)
+            // form a "family". The longest one read so far is kept; a shorter request is a
+            // prefix of it and a longer one only has to read the extra rows. Row arrays are
+            // shared, so p._passRangeCachePatch keeps every member in sync.
+            let f = null
+                , _fk = null
+                , _fam = null;
+            if (_pc && s != null) {
+                _fk = o + "|" + u[0] + "|" + d[0] + "_" + d[1];
+                _fam = _pc.family.get(_fk);
+                if (_fam !== void 0)
+                    if (u[1] <= _fam.r1)
+                        f = _fam.data.slice(0, u[1] - u[0] + 1);
+                    else {
+                        let _extra = la(s, {
+                            row: [_fam.r1 + 1, u[1]],
+                            column: d
+                        }, o);
+                        _extra.length === u[1] - _fam.r1 && (lsOverlayPending(_extra, _fam.r1 + 1, u[1], d[0], d[1], o),
+                            f = _fam.data.concat(_extra),
+                            p._passRangeFamilyExtend(_fk, _fam, o, u, d, f))
+                    }
+                f !== null && _pc.meta.set(f, { fk: _fk, r0: u[0], r1: u[1] })
+            }
+            let _fresh = f === null;
+            _fresh && (f = la(s, {
                 row: u,
                 column: d
-            }, s == null ? null : o);
-            if (p.execFunctionGlobalData != null) {
-                // (custom) overlay pending results. When there are fewer pending results than
-                // cells in the range, walk the pending results instead of probing every cell.
-                if (f.length === u[1] - u[0] + 1) {
-                    // Row-indexed pending results: only rows that actually have one are touched.
-                    let _rows = p._egdRowsFor(o);
-                    if (_rows !== void 0 && _rows.size > 0)
-                        if (_rows.size < f.length)
-                            _rows.forEach(function (_cols, _r) {
-                                _r >= u[0] && _r <= u[1] && _cols.forEach(function (_b, _c) {
-                                    _b != null && _c >= d[0] && _c <= d[1] && (f[_r - u[0]][_c - d[0]] = _b)
-                                })
-                            });
-                        else
-                            for (let v = u[0]; v <= u[1]; v++) {
-                                let _cols = _rows.get(v);
-                                _cols !== void 0 && _cols.forEach(function (_b, _c) {
-                                    _b != null && _c >= d[0] && _c <= d[1] && (f[v - u[0]][_c - d[0]] = _b)
-                                })
-                            }
-                } else
-                    for (let v = u[0]; v <= u[1]; v++)
-                        for (let k = d[0]; k <= d[1]; k++) {
-                            let b = p.execFunctionGlobalData[v + "_" + k + "_" + o];
-                            b != null && (f[v - u[0]][k - d[0]] = b)
-                        }
-            }
+            }, s == null ? null : o),
+                lsOverlayPending(f, u[0], u[1], d[0], d[1], o));
             let m = u[1] - u[0] + 1
                 , g = d[1] - d[0] + 1
                 , y = {
@@ -900,7 +928,7 @@
                     coll: g,
                     data: f
                 };
-            _pc && f.length === m && p._passRangeCacheAdd(_pk, o, u, d, f);
+            _pc && _fresh && f.length === m && p._passRangeCacheAdd(_pk, o, u, d, f, _fk);
             return window.luckysheet_getcelldata_cache[e] = y,
                 y
         }

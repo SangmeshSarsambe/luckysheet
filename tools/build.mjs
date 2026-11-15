@@ -16,3 +16,22 @@ if (vi > -1) {
   if (sha(ref) !== sha(out)) { console.error('VERIFY FAILED: output differs from', process.argv[vi + 1]); process.exit(1); }
   console.log('verify OK: byte-identical to', process.argv[vi + 1]);
 }
+
+// `--hooks` also writes test-only variants that expose engine internals as
+// luckysheet.__internals (used by the browser tests; never ship these):
+//   dist/luckysheet.umd.hooks.js (this build) and dist/original.hooks.js (the untouched original)
+if (process.argv.includes('--hooks')) {
+  const inject = (buf) => {
+    let src = buf.toString('latin1');
+    const tail = 'return lv();';
+    const at = src.lastIndexOf(tail);
+    if (at < 0) throw new Error('bundle tail not found');
+    return Buffer.from(src.slice(0, at) +
+      'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me }, get ve() { return ve },' +
+      ' get ne() { return ne }, get we() { return we }, get dropCell() { return ll }, get selection() { return xt }, Ye: Ye };' +
+      ' return __ex;' + src.slice(at + tail.length), 'latin1');
+  };
+  fs.writeFileSync('dist/luckysheet.umd.hooks.js', inject(out));
+  fs.writeFileSync('dist/original.hooks.js', inject(fs.readFileSync(manifest.source)));
+  console.log('wrote dist/luckysheet.umd.hooks.js and dist/original.hooks.js');
+}
