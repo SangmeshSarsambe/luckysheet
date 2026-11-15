@@ -272,9 +272,9 @@
 
                     const n = we.deepCopyFlowData(h.flowdata);
                     const sheet = h.luckysheetfile[K(h.currentSheetIndex)];
-                    const cfg = $.extend(true, {}, h.config);
+                    const cfg = lsDeepCopyObject(h.config);
                     const borderCache = Ur();
-                    const dataVerification = $.extend(true, {}, sheet.dataVerification || {});
+                    const dataVerification = lsDeepCopyObject(sheet.dataVerification || {});
                     cfg.borderInfo = Array.isArray(cfg.borderInfo) ? cfg.borderInfo : [];
 
                     const { direction: s, copyRange: d, applyRange: b } = e;
@@ -442,7 +442,7 @@
                     }
 
                     // Conditional formatting splitting (unchanged)
-                    const cf = $.extend(true, [], sheet.luckysheet_conditionformat_save || []);
+                    const cf = lsDeepCopyArray(sheet.luckysheet_conditionformat_save || []);
                     if (cf && cf.length > 0) {
                         for (let A = 0; A < cf.length; A++) {
                             const ranges = cf[A].cellrange || [];
@@ -473,9 +473,9 @@
 
                     const n = we.deepCopyFlowData(h.flowdata);
                     const sheet = h.luckysheetfile[K(h.currentSheetIndex)];
-                    const cfg = $.extend(true, {}, h.config);
+                    const cfg = lsDeepCopyObject(h.config);
                     const borderCache = Ur();
-                    const dataVerification = $.extend(true, {}, sheet.dataVerification || {});
+                    const dataVerification = lsDeepCopyObject(sheet.dataVerification || {});
                     cfg.borderInfo = Array.isArray(cfg.borderInfo) ? cfg.borderInfo : [];
 
                     const { direction: s, copyRange: d, applyRange: b } = e;
@@ -628,7 +628,7 @@
                     }
 
                     // Conditional formatting splitting (unchanged)
-                    const cf = $.extend(true, [], sheet.luckysheet_conditionformat_save || []);
+                    const cf = lsDeepCopyArray(sheet.luckysheet_conditionformat_save || []);
                     if (cf && cf.length > 0) {
                         for (let A = 0; A < cf.length; A++) {
                             const ranges = cf[A].cellrange || [];

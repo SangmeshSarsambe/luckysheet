@@ -1406,7 +1406,7 @@
                 const valuesOnly = pasteSpecial === "values";
 
                 let t = Q().paste;
-                let l = $.extend(true, {}, h.config);
+                let l = lsDeepCopyObject(h.config);
                 if (l.merge == null) l.merge = {};
 
                 const hasMC = e.HasMC;
@@ -1446,7 +1446,7 @@
                 }
 
                 // Deep copy of source matrix
-                let v = $.extend(true, [], g);
+                let v = lsDeepCopyArray(g);
 
                 // ---------------------------
                 // 2) Convert source cells to "values only"
@@ -1455,7 +1455,7 @@
                     if (cell == null) return null;
                     if (L(cell) !== "object") return cell;
 
-                    const c = $.extend(true, {}, cell);
+                    const c = lsDeepCopyObject(cell);
 
                     // Remove formula & special formula payloads
                     if (c.f != null) delete c.f;
@@ -1539,7 +1539,7 @@
 
                 // Only needed when copying borders/validation/etc.
                 const borderMap = valuesOnly ? null : Ur(sourceSheetIndex);
-                const srcDV = valuesOnly ? null : $.extend(true, {}, h.luckysheetfile[K(sourceSheetIndex)].dataVerification);
+                const srcDV = valuesOnly ? null : lsDeepCopyObject(h.luckysheetfile[K(sourceSheetIndex)].dataVerification);
 
                 let q = null;     // destination data verification changes
                 let ce = null;    // conditional formats copy (kept only in "all")
@@ -1585,7 +1585,7 @@
                                     // Data verification
                                     if (srcDV && srcDV[u + G - Y + "_" + (f + pe - X)]) {
                                         if (q == null) {
-                                            q = $.extend(true, {}, h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
+                                            q = lsDeepCopyObject(h.luckysheetfile[K(h.currentSheetIndex)].dataVerification);
                                         }
                                         q[G + "_" + pe] = srcDV[u + G - Y + "_" + (f + pe - X)];
                                     }
@@ -1605,7 +1605,7 @@
                                 // Paste the value cell
                                 let oe = null;
                                 if (v[G - Y] != null && v[G - Y][pe - X] != null) {
-                                    oe = $.extend(true, {}, v[G - Y][pe - X]);
+                                    oe = lsDeepCopyObject(v[G - Y][pe - X]);
                                 }
 
                                 // In values-only mode: ensure no formula sneaks in

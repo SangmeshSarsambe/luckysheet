@@ -337,7 +337,7 @@
                     l = h.luckysheetfile.length,
                     a = t.generateRandomSheetIndex(),
                     o = t.getSheetIndex(e),
-                    s = $.extend(true, {}, h.luckysheetfile[o]); // Deep clone
+                    s = lsDeepCopyObject(h.luckysheetfile[o]); // Deep clone
 
                 let oldIndex = s.index; // Save old sheet index
                 s.order = l;
