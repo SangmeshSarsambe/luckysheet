@@ -1001,13 +1001,19 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                         if (volSet) for (const vk of volSet) seeds.add(vk);
                     }
                     for (const sk of seeds) addImpacted(sk);
+                    // dependents are added straight into the impacted set; the position of a
+                    // formula comes from its index entry instead of re-parsing its key
+                    const sink = { add: addImpacted };
                     while (queue.length > 0) {
                         const k = queue.pop();
+                        const mk = idx.dependencies[k];
+                        if (mk) {
+                            this._depDependentsOfCell(idx, mk.r, mk.c, mk.index, sink);
+                            continue;
+                        }
                         const km = /^r(\d+)c(\d+)i(.+)$/.exec(k);
                         if (!km) continue;
-                        const next = new Set();
-                        this._depDependentsOfCell(idx, parseInt(km[1], 10), parseInt(km[2], 10), km[3], next);
-                        for (const nk of next) addImpacted(nk);
+                        this._depDependentsOfCell(idx, parseInt(km[1], 10), parseInt(km[2], 10), km[3], sink);
                     }
 
                     if (impacted.size === 0) {
@@ -1044,39 +1050,61 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                         }
                     }
 
-                    const sheetCells = {};
+                    // Impacted formula cells per sheet and column, rows sorted, so "which impacted
+                    // formulas lie inside this range?" only visits the range's own columns.
+                    const sheetCols = {};
                     for (const nk of Object.keys(nodes)) {
                         const nd = nodes[nk];
                         const skey = String(nd.index);
-                        if (!sheetCells[skey]) sheetCells[skey] = [];
-                        sheetCells[skey].push({ r: nd.r, c: nd.c, k: nk });
+                        const cols = sheetCols[skey] || (sheetCols[skey] = new Map());
+                        let col = cols.get(nd.c);
+                        col || cols.set(nd.c, col = []);
+                        col.push({ r: nd.r, k: nk });
                     }
-                    for (const skey of Object.keys(sheetCells)) {
-                        sheetCells[skey].sort((a, b) => (a.r - b.r) || (a.c - b.c));
+                    for (const skey of Object.keys(sheetCols)) {
+                        sheetCols[skey].forEach(col => col.sort((a, b) => a.r - b.r));
                     }
-                    const collectContained = (rg, out) => {
-                        const skey = String(rg.si);
-                        const arr = sheetCells[skey];
-                        if (!arr) return;
-                        let lo = 0, hi = arr.length;
+                    const collectColumn = (col, rg, out) => {
+                        let lo = 0, hi = col.length;
                         while (lo < hi) {
                             const mid = (lo + hi) >> 1;
-                            if (arr[mid].r < rg.r0) lo = mid + 1; else hi = mid;
+                            if (col[mid].r < rg.r0) lo = mid + 1; else hi = mid;
                         }
-                        for (let i = lo; i < arr.length; i++) {
-                            const p = arr[i];
-                            if (p.r > rg.r1) break;
-                            if (p.c >= rg.c0 && p.c <= rg.c1) out.push(p.k);
+                        for (let i = lo; i < col.length && col[i].r <= rg.r1; i++) out.push(col[i].k);
+                    };
+                    const collectContained = (rg, out) => {
+                        const cols = sheetCols[String(rg.si)];
+                        if (!cols) return;
+                        if (rg.c1 - rg.c0 + 1 <= cols.size) {
+                            for (let c = rg.c0; c <= rg.c1; c++) {
+                                const col = cols.get(c);
+                                col !== undefined && collectColumn(col, rg, out);
+                            }
+                        } else {
+                            cols.forEach((col, c) => { c >= rg.c0 && c <= rg.c1 && collectColumn(col, rg, out); });
                         }
                     };
-                    for (const nodeKey of Object.keys(nodes)) {
+                    // opts.lean (used by the recalculation itself): do not store every edge on
+                    // both nodes. The sort asks for a node's parents exactly once, so they are
+                    // looked up at that moment instead. Other callers get the full edge maps.
+                    const parentKeysOf = (nodeKey) => {
                         const node = nodes[nodeKey];
-                        for (const rg of node.refRanges) {
-                            const hits = [];
-                            collectContained(rg, hits);
-                            for (const hk of hits) {
-                                node.parents[hk] = 1;
-                                nodes[hk].children[nodeKey] = 1;
+                        if (!node) return [];
+                        const hits = [];
+                        for (const rg of node.refRanges) collectContained(rg, hits);
+                        if (hits.length < 2) return hits;
+                        return Array.from(new Set(hits)).sort();
+                    };
+                    if (!opts.lean) {
+                        for (const nodeKey of Object.keys(nodes)) {
+                            const node = nodes[nodeKey];
+                            for (const rg of node.refRanges) {
+                                const hits = [];
+                                collectContained(rg, hits);
+                                for (const hk of hits) {
+                                    node.parents[hk] = 1;
+                                    nodes[hk].children[nodeKey] = 1;
+                                }
                             }
                         }
                     }
@@ -1099,7 +1127,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                             }
                         }
                     }
-                    return { nodes: nodes, refToChildren: refToChildren, volatileNodesBySheet: volatileNodesBySheet, impacted: impacted };
+                    return { nodes: nodes, refToChildren: refToChildren, volatileNodesBySheet: volatileNodesBySheet, impacted: impacted, parentKeysOf: opts.lean ? parentKeysOf : null };
                 } catch (err) {
                     if (window.console && console.warn) console.warn('[DependencyIndex] graph build failed, falling back:', err);
                     return null;
@@ -1119,7 +1147,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                 const dataStart = this.groupValuesRefreshData ? this.groupValuesRefreshData.length : 0;
                 var _depT0 = performance.now();
                 try {
-                    const graph = this._dependencyTryBuildGraph(execSet, opts);
+                    const graph = this._dependencyTryBuildGraph(execSet, Object.assign({}, opts, { lean: true }));
                     var _graphMs = performance.now() - _depT0;
                     if (!graph) { if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "graphBuild", ms: _graphMs, result: "null" }); return false; }
                     const nodes = graph.nodes;
@@ -1130,9 +1158,9 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     const processed = {};
                     const color = {};
                     let cycleDetected = false;
-                    const parentsOf = (k) => Object.keys(nodes[k]?.parents || {})
+                    const parentsOf = graph.parentKeysOf || ((k) => Object.keys(nodes[k]?.parents || {})
                         .filter(pk => nodes[pk] && impacted.has(pk))
-                        .sort();
+                        .sort());
                     const dfsVisit = (root) => {
                         if (processed[root]) return;
                         const rootColor = color[root] || 'w';

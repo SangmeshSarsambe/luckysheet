@@ -4608,7 +4608,7 @@ parseDateToSerial: function (input) {
                 // Parse formula to JS (with cache)
                 // -------------------------
                 let ef = s._outsideStrings(e, x => x.replace(/\$/g, ""));
-                let f = $.trim(s.functionParserExe(ef));
+                let f = s._parsedFormula(ef);
                 // Normalize function HTML index for UI (unchanged)
                 if (f.substr(0, 20) === "luckysheet_function." ||
                     f.substr(0, 22) === "luckysheet_compareWith") {
@@ -4691,12 +4691,24 @@ parseDateToSerial: function (input) {
 
                     // ---- Compile once per unique JS 'f' & execute ----
 
-                    let compiled = compiledFormulaCache.get(f);
-                    if (!compiled) {
-                        compiled = new Function("return " + f);
-                        compiledFormulaCache.set(f, compiled);
+                    // (custom) Formulas that differ only in the cells they reference share one
+                    // compiled function: the references are passed in as arguments.
+                    const _tpl = s._formulaTemplate(f);
+                    if (_tpl) {
+                        let compiled = compiledFormulaCache.get(_tpl.key);
+                        if (!compiled) {
+                            compiled = new Function("__r", "return " + _tpl.key);
+                            compiledFormulaCache.set(_tpl.key, compiled);
+                        }
+                        m = compiled(_tpl.refs);
+                    } else {
+                        let compiled = compiledFormulaCache.get(f);
+                        if (!compiled) {
+                            compiled = new Function("return " + f);
+                            compiledFormulaCache.set(f, compiled);
+                        }
+                        m = compiled();
                     }
-                    m = compiled();
                     // Replace DEL (0x7F) with double quote (Luckysheet internal)
                     if (typeof m === "string") {
                         m = m.replace(/\x7F/g, '"');

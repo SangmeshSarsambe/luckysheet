@@ -6523,7 +6523,11 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                         return out
                     });
                     if (_hd) {
-                        for (var _na = formula.normalizeExcelDate(a), f = 0; f < _hd.length; f++)
+                        var _na = formula.normalizeExcelDate(a)
+                            , _hf = formula._firstEqualIndex(arguments[1], "hlookupIndex", _hd, _na);
+                        if (_hf !== void 0)
+                            return _hf < 0 ? formula.error.na : Oe(s - 1, _hf, o);
+                        for (var f = 0; f < _hd.length; f++)
                             if (formula.acompareb(_hd[f], _na))
                                 return Oe(s - 1, f, o);
                         return formula.error.na

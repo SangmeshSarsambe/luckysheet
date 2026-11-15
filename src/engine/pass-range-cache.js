@@ -191,6 +191,45 @@ import { isRealNumber, isErrorValue } from "../modules/003-Mt.js";
             // object (cell updated in place) the value is assumed to have changed. Lookup
             // hashes and running sums only depend on cell values, so they are kept when a
             // formula is recomputed to the same value.
+            // First position in `values` (belonging to pass-cached range `rangeObj`) for which
+            // acompareb(values[i], lookup) is true, using a hash for plain equality lookups.
+            // Returns the index, -1 for "no match", or undefined when the hash does not
+            // apply (caller then scans). Same classification rules as _ifsCandidates.
+            p._firstEqualIndex = function (rangeObj, name, values, lookup) {
+                let kind = null, key = null;
+                if ((typeof lookup === "number" || typeof lookup === "string") && isRealNumber(lookup)) {
+                    key = parseFloat(lookup);
+                    if (key === key) kind = "num";
+                } else if (typeof lookup === "string" && lookup.trim() !== "" && lookup.indexOf("*") === -1 && lookup.indexOf("?") === -1 && lookup.charCodeAt(0) !== 35 && !this.isCompareOperator(lookup).flag) {
+                    kind = "str";
+                    key = lookup;
+                }
+                if (!kind) return;
+                const idx = this._passDerived(rangeObj, name, function () {
+                    const num = new Map(), str = new Map(), odd = [];
+                    for (let i = 0; i < values.length; i++) {
+                        const f = values[i];
+                        let m = null, k = null;
+                        if (typeof f === "number") { if (f === f) { m = num; k = f; } }
+                        else if (typeof f === "string" && f.charCodeAt(0) !== 35) {
+                            if (isRealNumber(f)) { k = parseFloat(f); if (k === k) m = num; }
+                            else if (f.trim() !== "") { m = str; k = f; }
+                        }
+                        if (m) { m.has(k) || m.set(k, i); }
+                        else odd.push(i);
+                    }
+                    return { num: num, str: str, odd: odd };
+                });
+                if (!idx) return;
+                let best = (kind === "num" ? idx.num : idx.str).get(key);
+                if (best === undefined) best = -1;
+                for (let j = 0; j < idx.odd.length; j++) {
+                    const i = idx.odd[j];
+                    if (best !== -1 && i > best) break;
+                    if (this.acompareb(values[i], lookup)) { best = i; break; }
+                }
+                return best;
+            },
             p._passRangeCachePatch = function (r, c, si, val, changed) {
                 const pc = this._passRangeCache;
                 if (!pc) return;
