@@ -59,3 +59,31 @@ test('engine caches: window aliases and lsState are the same storage', () => {
   runStructureScenario(current);
   assert.ok(w.__compiledFormulaCache instanceof w.Map && w.__compiledFormulaCache.size > 0);
 });
+
+// Load-time pass: execFunctionGroupChanged recalculates volatile formulas (found via
+// celldata) and what depends on them. Run with and without the dependency index.
+function runLoadPass(eng, indexOn) {
+  const me = eng.I.me, prev = me.enableDependencyIndexOptimization;
+  me.enableDependencyIndexOptimization = indexOn;
+  try {
+    const files = setWorkbook(eng, [
+      { name: 'S', cells: { A1: 5, A2: 7, B1: '=INDIRECT("A"&1)+A2', B2: '=B1*2', B3: '=SUM(A1:A2)', C1: '=Other!A1+B2' } },
+      { name: 'Other', cells: { A1: '=OFFSET(S!A1,1,0)', A2: '=A1+1' } },
+    ]);
+    files.forEach(sh => { sh.celldata = []; sh.data.forEach((row, r) => row.forEach((cell, c) => { if (cell) sh.celldata.push({ r, c, v: cell }); })); });
+    files[0].data[0][0].v = 50;      // grid differs from what the formulas were last computed with
+    files[0].data[1][0].v = 70;
+    eng.I.p.execFunctionGroupChanged();
+    eng.I.p.groupValuesRefresh();
+    eng.I.p.execFunctionGlobalData = null;
+    return dump(eng);
+  } finally { me.enableDependencyIndexOptimization = prev; }
+}
+import { setWorkbook } from './harness.mjs';
+import { dump } from './scenarios.mjs';
+test('load-time volatile pass matches original (fallback path and index path)', () => {
+  const a = runLoadPass(original, false), b = runLoadPass(current, false);
+  assert.deepEqual(b, a);
+  assert.equal(b['S!R1C2'], 120);                       // INDIRECT formula was recalculated
+  assert.deepEqual(runLoadPass(current, true), runLoadPass(original, true));
+});

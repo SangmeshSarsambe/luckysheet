@@ -3696,9 +3696,110 @@ parseDateToSerial: function (input) {
                     return;
                 }
 
+                return s._recalcFallback(e, n, l, execSet, { forceRefresh: forceRefresh, mode: "edit", t0: _efgT0 });
+            },
+
+            execFunctionGroupChanged: function (e, n, t, l, a, o = false, oldData = undefined) {
+                // Preserve original early return semantics
+                if (o) return;
+
+                const s = this;
+                // formulas whose result can change without any of their inputs changing
+                function isVolatileFormula(formula) {
+                    return (
+                        /\bNOW\s*\(/i.test(formula) ||
+                        /\bTODAY\s*\(/i.test(formula) ||
+                        /\bRAND\s*\(/i.test(formula) ||
+                        /\bRANDBETWEEN\s*\(/i.test(formula) ||
+                        /\bOFFSET\s*\(/i.test(formula) ||
+                        /\bINDIRECT\s*\(/i.test(formula) ||
+                        /\bCELL\s*\(/i.test(formula) ||
+                        /\bINFO\s*\(/i.test(formula)
+                    );
+                }
+                // ---------- Initialize helpers (unchanged from your code) ----------
+                if (a == null) a = h.flowdata;
+                if (!window.luckysheet_compareWith) {
+                    window.luckysheet_compareWith = ja;
+                    window.luckysheet_getarraydata = wc;
+                    window.luckysheet_getcelldata = nr;
+                    window.luckysheet_parseData = Ua;
+                    window.luckysheet_getValue = qn;
+                    window.luckysheet_indirect_check = xc;
+                    window.luckysheet_indirect_check_return = _c;
+                    window.luckysheet_offset_check = Cc;
+                    window.luckysheet_calcADPMM = _t;
+                    window.luckysheet_getSpecialReference = Tc;
+                }
+
+                if (!s.execFunctionGlobalData) s.execFunctionGlobalData = {};
+                if (l == null) l = h.currentSheetIndex;
+
+                // ---------- Store explicit value if provided ----------
+                if (t != null) {
+                    const tmp = [[{ v: null }]];
+                    At(0, 0, tmp, t);
+                    s._egdSet(e, n, l, tmp[0][0]);
+                }
+
+                // ---------- Build sheetMap & execSet (volatile scan) ----------
+                lsState.vlookupCache = {};
+                lsState.xlookupCache = {};
+                let sheetsInfo = Ft() || [];
+                let sheetMap = {};
+                const execSet = {};
+                for (let i = 0; i < sheetsInfo.length; i++) {
+                    const sheet = sheetsInfo[i];
+                    const sheetIndex = sheet.index;
+                    sheetMap[sheetsInfo[i].index] = (sheetsInfo[i].data ? sheetsInfo[i].data.length - 1 : 0);
+                    const celldata = sheet.celldata ?? [];
+                    for (let j = 0; j < celldata.length; j++) {
+                        const cell = celldata[j];
+                        const formula = cell?.v?.f;
+                        if (formula && isVolatileFormula(formula)) {
+                            const key = "r" + cell.r + "c" + cell.c + "i" + sheetIndex;
+                            execSet[key] = 1;
+                        }
+                    }
+
+                }
+                if (Object.keys(execSet).length === 0) {
+                    sheetsInfo = null;
+                    sheetMap = null;
+                    return;
+                }
+
+                // ---------- Build execSet (changed/explicit targets) ----------
+                if (s.execFunctionExist == null) {
+                    execSet["r" + e + "c" + n + "i" + l] = 1;
+                } else {
+                    for (let i = 0; i < s.execFunctionExist.length; i++) {
+                        const T = s.execFunctionExist[i];
+                        execSet["r" + T.r + "c" + T.c + "i" + T.i] = 1;
+                    }
+                }
+
+                // ---------- Optimized dependency-index path (with fallback) ----------
+                if (s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: true, validate: me.validateDependencyIndex === true })) {
+                    return;
+                }
+
+                return s._recalcFallback(e, n, l, execSet, { mode: "volatile" });
+            },
+
+            // Fallback recalculation, shared by execFunctionGroup (mode "edit") and
+            // execFunctionGroupChanged (mode "volatile", the load-time pass). Used only when
+            // the dependency index is disabled or could not be built: it rebuilds a per-cell
+            // dependency graph from the calc chains on every call.
+            _recalcFallback: function (e, n, l, execSet, opts) {
+                const s = this;
+                opts = opts || {};
+                const forceRefresh = opts.forceRefresh === true;
+                const _volatileOnly = opts.mode === "volatile";
+                const _efgT0 = opts.t0 != null ? opts.t0 : performance.now();
                 // ---------- Gather function cells (fallback) ----------
-                window.__depFallbackPath = (window.__depFallbackPath || 0) + 1;
-                window.__depFallbackPathLast = { row: e, col: n, sheet: l };
+                if (!_volatileOnly) window.__depFallbackPath = (window.__depFallbackPath || 0) + 1;
+                if (!_volatileOnly) window.__depFallbackPathLast = { row: e, col: n, sheet: l };
                 let allFuncCells = [];
                 let sheetIndices = null;
                 if (e != null && n != null) {
@@ -4181,6 +4282,11 @@ parseDateToSerial: function (input) {
                 // - e,n provided (cell edit): keep safety net (graph may miss full-range refs)
                 // - e=null, n=null, no execFunctionExist: no cell changed, skip
                 if (impacted.size === 0) {
+                    if (_volatileOnly) {
+                        allFuncCells = null;
+                        s.execFunctionExist = null;
+                        return;
+                    }
                     if (forceRefresh) {
                         for (const k of Object.keys(nodes)) impacted.add(k);
                     } else if (e == null && n == null && !s.execFunctionExist) {
@@ -4232,7 +4338,7 @@ parseDateToSerial: function (input) {
 
                 if (cycleDetected) {
                     console.warn("Calculation cycle detected (DFS).");
-		    if (h.cycleErrorElement)
+		    if (h.cycleErrorElement && !_volatileOnly)
                         $(`#${h.cycleErrorElement}`).css('display', 'block');
                     // Continue (legacy behavior)
                 }
@@ -4268,636 +4374,7 @@ parseDateToSerial: function (input) {
                 lsState.xlookupCache = {};
                 s.execFunctionExist = null;
                 var _efgMs2 = performance.now() - _efgT0;
-                if (window.__perfDiag) window.__perfDiag.push({ fn: "execFunctionGroup", path: "fallback", ms: _efgMs2, row: e, col: n, sheet: l });
-            },
-
-            execFunctionGroupChanged: function (e, n, t, l, a, o = false, oldData = undefined) {
-                // Preserve original early return semantics
-                if (o) return;
-
-                const s = this;
-                // ---------- Initialize helpers (unchanged from your code) ----------
-                if (a == null) a = h.flowdata;
-                if (!window.luckysheet_compareWith) {
-                    window.luckysheet_compareWith = ja;
-                    window.luckysheet_getarraydata = wc;
-                    window.luckysheet_getcelldata = nr;
-                    window.luckysheet_parseData = Ua;
-                    window.luckysheet_getValue = qn;
-                    window.luckysheet_indirect_check = xc;
-                    window.luckysheet_indirect_check_return = _c;
-                    window.luckysheet_offset_check = Cc;
-                    window.luckysheet_calcADPMM = _t;
-                    window.luckysheet_getSpecialReference = Tc;
-                }
-
-                if (!s.execFunctionGlobalData) s.execFunctionGlobalData = {};
-                if (l == null) l = h.currentSheetIndex;
-
-                // ---------- Store explicit value if provided ----------
-                if (t != null) {
-                    const tmp = [[{ v: null }]];
-                    At(0, 0, tmp, t);
-                    s._egdSet(e, n, l, tmp[0][0]);
-                }
-
-                // ---------- Build sheetMap & execSet (volatile scan) ----------
-                lsState.vlookupCache = {};
-                lsState.xlookupCache = {};
-                let sheetsInfo = Ft() || [];
-                let sheetMap = {};
-                const execSet = {};
-                for (let i = 0; i < sheetsInfo.length; i++) {
-                    const sheet = sheetsInfo[i];
-                    const sheetIndex = sheet.index;
-                    sheetMap[sheetsInfo[i].index] = (sheetsInfo[i].data ? sheetsInfo[i].data.length - 1 : 0);
-                    const celldata = sheet.celldata ?? [];
-                    for (let j = 0; j < celldata.length; j++) {
-                        const cell = celldata[j];
-                        const formula = cell?.v?.f;
-                        if (formula && isVolatileFormula(formula)) {
-                            const key = "r" + cell.r + "c" + cell.c + "i" + sheetIndex;
-                            execSet[key] = 1;
-                        }
-                    }
-
-                }
-                if (Object.keys(execSet).length === 0) {
-                    sheetsInfo = null;
-                    sheetMap = null;
-                    return;
-                }
-
-                // ---------- Build execSet (changed/explicit targets) ----------
-                if (s.execFunctionExist == null) {
-                    execSet["r" + e + "c" + n + "i" + l] = 1;
-                } else {
-                    for (let i = 0; i < s.execFunctionExist.length; i++) {
-                        const T = s.execFunctionExist[i];
-                        execSet["r" + T.r + "c" + T.c + "i" + T.i] = 1;
-                    }
-                }
-
-                // ---------- Optimized dependency-index path (with fallback) ----------
-                if (s._dependencyTryExecute(execSet, { recomputeAllOnEmpty: true, validate: me.validateDependencyIndex === true })) {
-                    return;
-                }
-
-                // ---------- Gather function cells (fallback) ----------
-                let allFuncCells = [];
-                let sheetIndices = null;
-                if (e != null && n != null) {
-                    const formulaOrValue = (lsState.cellDataCache && Object.keys(lsState.cellDataCache).join("+")) || null;
-                    sheetIndices = s.getAllDependentSheetsFromSheet(l, formulaOrValue);
-                    allFuncCells = s.getAllDependentFunctionGroup(sheetIndices) || [];
-                } else if (s.execFunctionExist && s.execFunctionExist.length > 0) {
-                    sheetIndices = s.getAllDependentSheetsFromSheet(s.execFunctionExist[0].i, null);
-                    allFuncCells = s.getAllDependentFunctionGroup(sheetIndices) || [];
-                }
-                else {
-                    allFuncCells = s.getAllFunctionGroup() || [];
-                }
-
-                // ---------- Local caches ----------
-                // Per-run memo for getcellrange (safe; no cross-run state)
-                const _rgCache = new Map();
-                function rgCached(txt, sheetIndex) {
-                    const key = sheetIndex + '|' + (txt || '').trim();
-                    if (_rgCache.has(key)) return _rgCache.get(key);
-                    const rect = s.getcellusedrange((txt || '').trim(), sheetIndex);
-                    _rgCache.set(key, rect);
-                    return rect;
-                }
-
-                // Keep your original object shape from keysForRange for zero-risk parity
-                const rangeToKeysCache = {};
-                function keysForRange(R) {
-                    // R: { row: [r0, r1], column: [c0, c1], sheetIndex }
-                    const cacheKey = `r${R.row[0]}_${R.row[1]}_c${R.column[0]}_${R.column[1]}_i${R.sheetIndex}`;
-                    if (rangeToKeysCache[cacheKey]) return rangeToKeysCache[cacheKey];
-
-                    // Clamp by actual dataset height (matches your original)
-                    const maxRow = sheetMap[R.sheetIndex] ?? R.row[1];
-                    const aRow = R.row[1] > maxRow ? maxRow : R.row[1];
-
-                    const list = [];
-                    for (let rr = R.row[0]; rr <= aRow; rr++) {
-                        for (let cc = R.column[0]; cc <= R.column[1]; cc++) {
-                            const k = "r" + rr + "c" + cc + "i" + R.sheetIndex;
-                            list.push({ key: k, r: rr, c: cc, sheetIndex: R.sheetIndex });
-                        }
-                    }
-                    rangeToKeysCache[cacheKey] = list;
-                    return list;
-                }
-                function isVolatileFormula(formula) {
-                    return (
-                        /\bNOW\s*\(/i.test(formula) ||
-                        /\bTODAY\s*\(/i.test(formula) ||
-                        /\bRAND\s*\(/i.test(formula) ||
-                        /\bRANDBETWEEN\s*\(/i.test(formula) ||
-                        /\bOFFSET\s*\(/i.test(formula) ||
-                        /\bINDIRECT\s*\(/i.test(formula) ||
-                        /\bCELL\s*\(/i.test(formula) ||
-                        /\bINFO\s*\(/i.test(formula)
-                    );
-                }
-                // ---------- Helpers: lightweight parser utilities ----------
-                const fmrSplit = /==|!=|<>|<=|>=|[,()=+\-/*%&^><]/;  // tokenizer fallback
-                const QUOTED_CELL_PATTERN = /"'\"\s*&\s*(\$?[A-Z]+\$?\d+)\s*&\s*\"'/g;
-                function excelRefToRowCol(ref) {
-                    ref = ref.replace(/\$/g, '');
-
-                    const [, colLetters, rowStr] = ref.match(/([A-Z]+)(\d+)/);
-                    let col = 0;
-
-                    for (const ch of colLetters) {
-                        col = col * 26 + (ch.charCodeAt(0) - 64);
-                    }
-
-                    return {
-                        row: parseInt(rowStr, 10) - 1,
-                        col: col - 1
-                    };
-                }
-                function replaceQuotedCellWithValue(text, index) {
-                    return text.replace(QUOTED_CELL_PATTERN, (match, cellRef) => {
-                        const { row, col } = excelRefToRowCol(cellRef);
-                        const value = luckysheet.getluckysheetfile().find(x => x.index == index).celldata.find(x => x.r == row && x.c == col)?.v?.v
-                        // Wrap value in single quotes (same intent as original formula)
-                        return `"'${value}'`;
-                    });
-                }
-                function parseCall(name, text) {
-                    // Returns { name, args: [ ... ], start, end } or null
-
-                    const re = new RegExp(`${name}\\s*\\(`, 'i');
-                    const m = text.match(re);
-                    if (!m) return null;
-                    let i = m.index + m[0].length, depth = 1, cur = '', args = [];
-                    while (i < text.length && depth > 0) {
-                        const ch = text[i++];
-                        if (ch === '(') { depth++; cur += ch; }
-                        else if (ch === ')') {
-                            depth--;
-                            if (depth === 0) { if (cur.trim()) args.push(cur.trim()); break; }
-                            cur += ch;
-                        } else if (ch === ',' && depth === 1) {
-                            args.push(cur.trim()); cur = '';
-                        } else {
-                            cur += ch;
-                        }
-                    }
-                    return { name, args, start: m.index, end: i };
-                }
-                function parseAllCalls(name, text) {
-                    const res = [];
-                    let offset = 0;
-
-                    while (offset < text.length) {
-                        const slice = text.slice(offset);
-                        const call = parseCall(name, slice);
-                        if (!call) break;
-
-                        call.start += offset;
-                        call.end += offset;
-                        res.push(call);
-
-                        offset = call.end;
-                    }
-                    return res;
-                }
-                function parseIntIfLiteral(x) {
-                    if (x == null) return null;
-                    const t = ('' + x).trim();
-                    if (/^[+-]?\d+$/.test(t)) return parseInt(t, 10);
-                    return null;
-                }
-                function isFalseyExact(x) {
-                    if (x == null) return false;
-                    const t = ('' + x).trim().toLowerCase();
-                    return t === '0' || t === 'false';
-                }
-                // ---------- Collect dependency keys (function-aware narrowing + FIX for early-return) ----------
-                function collectRefKeysForNode(formulaStr, T) {
-                    const depKeys = new Set();
-                    const selfKey = "r" + T.r + "c" + T.c + "i" + T.index;
-
-                    // ---- Rect de-dup ----
-                    const rectSeen = new Set();
-                    function rectId(rect) {
-                        return rect
-                            ? `${rect.sheetIndex}|${rect.row[0]}_${rect.row[1]}|${rect.column[0]}_${rect.column[1]}`
-                            : '';
-                    }
-
-                    function addRect(rect, excludeSelf = false) {
-                        if (!rect) return;
-                        const id = rectId(rect);
-                        if (rectSeen.has(id)) return;
-                        rectSeen.add(id);
-
-                        const refs = keysForRange(rect) || [];
-                        for (const r of refs) {
-                            if (excludeSelf && r.key === selfKey) continue;
-                            depKeys.add(r.key);
-                        }
-                    }
-
-                    // ---- Masking ----
-                    let masked = formulaStr;
-                    function maskSpan(meta) {
-                        if (!meta || meta.start == null || meta.end == null) return;
-                        const len = Math.max(0, meta.end - meta.start);
-                        if (len > 0) {
-                            masked =
-                                masked.slice(0, meta.start) +
-                                " ".repeat(len) +
-                                masked.slice(meta.end);
-                        }
-                    }
-
-                    // ---- MULTI-call parser wrapper (no parseCall change) ----
-
-
-                    // ---- Collect ALL calls ----
-                    const calls = {
-                        HLOOKUP: parseAllCalls('HLOOKUP', formulaStr),
-                        VLOOKUP: parseAllCalls('VLOOKUP', formulaStr),
-                        XLOOKUP: parseAllCalls('XLOOKUP', formulaStr),
-                        INDEX: parseAllCalls('INDEX', formulaStr),
-                        MATCH: parseAllCalls('MATCH', formulaStr),
-                        SUMIF: parseAllCalls('SUMIF', formulaStr),
-                        SUMIFS: parseAllCalls('SUMIFS', formulaStr),
-                        AVERAGEIF: parseAllCalls('AVERAGEIF', formulaStr),
-                        AVERAGEIFS: parseAllCalls('AVERAGEIFS', formulaStr),
-                        COUNTIF: parseAllCalls('COUNTIF', formulaStr),
-                        COUNTIFS: parseAllCalls('COUNTIFS', formulaStr),
-                        MINIFS: parseAllCalls('MINIFS', formulaStr),
-                        MAXIFS: parseAllCalls('MAXIFS', formulaStr),
-                        SUMPRODUCT: parseAllCalls('SUMPRODUCT', formulaStr),
-                        OFFSET: parseAllCalls('OFFSET', formulaStr),
-                        INDIRECT: parseAllCalls('INDIRECT', formulaStr),
-                    };
-
-                    // ---- HLOOKUP ----
-                    for (const hCall of calls.HLOOKUP) {
-                        if (!hCall.args || hCall.args.length < 3) continue;
-
-                        const [lookup, table, rowNum, range_lookup] = hCall.args;
-                        addRect(rgCached(lookup, T.index));
-                        const exact = isFalseyExact(range_lookup) || range_lookup == null;
-                        const rect = rgCached(table, T.index);
-
-                        if (rect) {
-                            addRect({ row: [rect.row[0], rect.row[0]], column: rect.column, sheetIndex: rect.sheetIndex });
-
-                            const ri = parseIntIfLiteral(rowNum);
-                            if (exact && Number.isFinite(ri)) {
-                                const rr = rect.row[0] + ri - 1;
-                                addRect({ row: [rr, rr], column: rect.column, sheetIndex: rect.sheetIndex });
-                            } else {
-                                addRect(rect);
-                            }
-                        }
-                        maskSpan(hCall);
-                    }
-
-                    // ---- VLOOKUP ----
-                    for (const vCall of calls.VLOOKUP) {
-                        if (!vCall.args || vCall.args.length < 3) continue;
-
-                        const [lookup, table, colNum, range_lookup] = vCall.args;
-                        addRect(rgCached(lookup, T.index));
-                        const exact = isFalseyExact(range_lookup) || range_lookup == null;
-                        const rect = rgCached(table, T.index);
-
-                        if (rect) {
-                            addRect({ row: rect.row, column: [rect.column[0], rect.column[0]], sheetIndex: rect.sheetIndex });
-
-                            const ci = parseIntIfLiteral(colNum);
-                            if (exact && Number.isFinite(ci)) {
-                                const cc = rect.column[0] + ci - 1;
-                                addRect({ row: rect.row, column: [cc, cc], sheetIndex: rect.sheetIndex });
-                            } else {
-                                addRect(rect);
-                            }
-                        }
-                        maskSpan(vCall);
-                    }
-
-                    // ---- XLOOKUP ----
-                    for (const xlk of calls.XLOOKUP) {
-                        if (!xlk.args || xlk.args.length < 3) continue;
-                        const [lookup_value, lookup, ret] = xlk.args;
-                        addRect(rgCached(lookup_value, T.index));
-                        addRect(rgCached(lookup, T.index));
-                        addRect(rgCached(ret, T.index));
-                        maskSpan(xlk);
-                    }
-
-                    // ---- INDEX ----
-                    for (const idx of calls.INDEX) {
-                        if (!idx.args || idx.args.length < 1) continue;
-
-                        const [array, rn, cn] = idx.args;
-                        const rect = rgCached(array, T.index);
-                        if (!rect) continue;
-
-                        const r = parseIntIfLiteral(rn);
-                        const c = parseIntIfLiteral(cn);
-
-                        if (Number.isFinite(r) && Number.isFinite(c)) {
-                            addRect({
-                                row: [rect.row[0] + r - 1, rect.row[0] + r - 1],
-                                column: [rect.column[0] + c - 1, rect.column[0] + c - 1],
-                                sheetIndex: rect.sheetIndex
-                            });
-                        } else {
-                            addRect(rect);
-                        }
-                        maskSpan(idx);
-                    }
-
-                    // ---- MATCH ----
-                    for (const mt of calls.MATCH) {
-                        if (!mt.args || mt.args.length < 2) continue;
-                        addRect(rgCached(mt.args[0], T.index));
-                        addRect(rgCached(mt.args[1], T.index));
-                        maskSpan(mt);
-                    }
-
-                    // ---- SUMIF / SUMIFS ----
-                    for (const sif of calls.SUMIF) {
-                        const [cr, , sr] = sif.args || [];
-                        addRect(rgCached(cr, T.index));
-                        addRect(rgCached(sr || cr, T.index), true);
-                        maskSpan(sif);
-                    }
-
-                    for (const sifs of calls.SUMIFS) {
-                        const [sum, ...rest] = sifs.args || [];
-                        addRect(rgCached(sum, T.index), true);
-                        for (let i = 0; i < rest.length; i += 2)
-                            addRect(rgCached(rest[i], T.index));
-                        maskSpan(sifs);
-                    }
-
-                    // ---- SUMPRODUCT ----
-                    for (const sp of calls.SUMPRODUCT) {
-                        for (const a of sp.args || [])
-                            addRect(rgCached(a, T.index));
-                        maskSpan(sp);
-                    }
-
-                    // ---- OFFSET ----
-                    for (const off of calls.OFFSET) {
-                        if (!off.args || off.args.length < 3) continue;
-
-                        const [ref, r, c, h, w] = off.args;
-                        const base = rgCached(ref, T.index);
-                        if (!base) continue;
-
-                        const rr = parseIntIfLiteral(r);
-                        const cc = parseIntIfLiteral(c);
-                        const hh = parseIntIfLiteral(h);
-                        const ww = parseIntIfLiteral(w);
-
-                        if (Number.isFinite(rr) && Number.isFinite(cc)) {
-                            addRect({
-                                row: [base.row[0] + rr, base.row[0] + rr + (hh || base.row[1] - base.row[0])],
-                                column: [base.column[0] + cc, base.column[0] + cc + (ww || base.column[1] - base.column[0])],
-                                sheetIndex: base.sheetIndex
-                            });
-                        } else {
-                            addRect(base);
-                        }
-                        maskSpan(off);
-                    }
-
-                    // ---- INDIRECT (static only) ----
-                    for (const ind of calls.INDIRECT) {
-                        if (!ind.args || ind.args.length < 1) continue;
-
-                        const t = ('' + ind.args[0]).trim();
-                        const m = t.match(/^"(.*)"$/);
-                        if (m && m[1]) {
-                            addRect(rgCached(m[1], T.index));
-                            maskSpan(ind);
-                        }
-                    }
-
-                    // ---- FALLBACK ----
-                    const tokens = masked.split(fmrSplit).filter(Boolean);
-                    for (const tk of tokens) {
-                        const t = tk.trim();
-                        if (!t) continue;
-                        const rg = rgCached(t, T.index);
-                        if (rg) addRect(rg);
-                    }
-
-                    return depKeys;
-                }
-
-                // ---------- Build formula nodes & reverse index ----------
-                const nodes = {};         // key → node {key, r,c,index, formula, parents, children, refKeys, color, cellAddress}
-                const refToChildren = {}; // refKey → Set(nodeKey, ...)
-                const volatileNodesBySheet = {}; // sheetIndex → Set(nodeKey) (for INDIRECT etc.)
-                function addChildEdge(refKey, nodeKey) {
-                    if (!refToChildren[refKey]) refToChildren[refKey] = new Set();
-                    refToChildren[refKey].add(nodeKey);
-                }
-
-                for (let i = 0; i < allFuncCells.length; i++) {
-                    const T = allFuncCells[i];
-                    const nodeKey = "r" + T.r + "c" + T.c + "i" + T.index;
-
-                    // Prefer zl(...); fallback to ve.getSheetByIndex
-                    let R =
-                        zl(T.r, T.c, T.index) ||
-                        ve.getSheetByIndex(T.index)?.celldata?.find(x => x?.r === T.r && x?.c === T.c)?.v?.f;
-
-                    if (!R) continue;
-
-                    R = replaceQuotedCellWithValue(R, T.index);
-                    const node = nodes[nodeKey] = {
-                        key: nodeKey,
-                        r: T.r,
-                        c: T.c,
-                        index: T.index,
-                        calc_funcStr: R,
-                        parents: {},
-                        children: {},
-                        refKeys: new Set(),
-                        color: "w",
-                        cellAddress: s.getExcelAddr(T.r, T.c)
-                    };
-
-                    // Collect ref keys (with per-run rgCached and per-node rect dedup)
-                    const refKeys = collectRefKeysForNode(R, T);
-                    for (const k of refKeys) {
-                        node.refKeys.add(k);
-                        addChildEdge(k, nodeKey);
-                    }
-
-                    // Volatility marker (INDIRECT non-static)
-                    for (const indMeta of parseAllCalls('INDIRECT', R)) {
-                        if (!indMeta.args || indMeta.args.length < 1) continue;
-                        const [ref_text] = indMeta.args;
-                        const isStaticText = /^".*"$/.test((ref_text || '').trim());
-                        if (!isStaticText) {
-                            if (!volatileNodesBySheet[T.index]) {
-                                volatileNodesBySheet[T.index] = new Set();
-                            }
-                            volatileNodesBySheet[T.index].add(nodeKey);
-                            break; // one dynamic INDIRECT is enough to mark node volatile
-                        }
-                    }
-
-                }
-
-                // ---------- Connect graph edges between formula nodes ----------
-                for (const nodeKey of Object.keys(nodes)) {
-                    const node = nodes[nodeKey];
-                    for (const refKey of node.refKeys) {
-                        if (nodes[refKey]) {
-                            // node depends on refKey
-                            node.parents[refKey] = 1;
-                            nodes[refKey].children[nodeKey] = 1;
-                        }
-                    }
-                }
-
-                // ---------- Build IMPACTED set (downstream closure) ----------
-                const impacted = new Set();
-                const queue = [];
-
-                // Seed from execSet keys (value or formula changes)
-                const execKeys = Object.keys(execSet);
-                for (let i = 0; i < execKeys.length; i++) {
-                    const changedKey = execKeys[i];
-
-                    // (1) Any formula node referencing this changed cell
-                    const directChildren = refToChildren[changedKey];
-                    if (directChildren) {
-                        for (const childKey of directChildren) {
-                            if (!impacted.has(childKey)) {
-                                impacted.add(childKey);
-                                queue.push(childKey);
-                            }
-                        }
-                    }
-
-                    // (2) If changedKey itself is a formula node, include it
-                    if (nodes[changedKey] && !impacted.has(changedKey)) {
-                        impacted.add(changedKey);
-                        queue.push(changedKey);
-                    }
-
-                    // (3) Volatile nodes on the same sheet (INDIRECT etc.)
-                    // Extract sheetIndex from changedKey: r{r}c{c}i{sheetIndex}
-                    const si = changedKey.split('i')[1];
-                    if (volatileNodesBySheet[si]) {
-                        for (const vk of volatileNodesBySheet[si]) {
-                            if (!impacted.has(vk)) {
-                                impacted.add(vk);
-                                queue.push(vk);
-                            }
-                        }
-                    }
-                }
-
-                // Downstream closure across formula nodes
-                while (queue.length > 0) {
-                    const k = queue.pop();
-                    const nnode = nodes[k];
-                    if (!nnode) continue;
-                    const childKeys = Object.keys(nnode.children || {});
-                    for (let ci = 0; ci < childKeys.length; ci++) {
-                        const ck = childKeys[ci];
-                        if (!impacted.has(ck)) {
-                            impacted.add(ck);
-                            queue.push(ck);
-                        }
-                    }
-                }
-
-                // Fallback: if nothing impacted, skip — volatile-only path
-                if (impacted.size === 0) {
-                    allFuncCells = null;
-                    s.execFunctionExist = null;
-                    return;
-                }
-
-                // ---------- Topological sort with cycle detection (keep your DFS order) ----------
-                const ordered = [];
-                const processed = {};
-                const color = {}; // key -> 'w'|'g'|'b'
-                let cycleDetected = false;
-
-                function dfsVisit(k, stack) {
-                    if (processed[k]) return;
-                    const curColor = color[k] || 'w';
-                    if (curColor === 'g') { cycleDetected = true; return; }
-                    if (curColor === 'b') return;
-
-                    color[k] = 'g';
-                    stack.push(k);
-
-                    const parents = Object.keys(nodes[k]?.parents || {})
-                        .filter(pk => nodes[pk] && impacted.has(pk))
-                        .sort();
-
-                    for (let i = 0; i < parents.length; i++) {
-                        const pk = parents[i];
-                        if (!processed[pk]) dfsVisit(pk, stack);
-                    }
-
-                    color[k] = 'b';
-                    processed[k] = 1;
-                    ordered.push(nodes[k]);
-                    stack.pop();
-                }
-
-                for (const k of impacted) {
-                    if (nodes[k] && !processed[k]) dfsVisit(k, []);
-                }
-
-                if (cycleDetected) {
-                    console.warn("Calculation cycle detected (DFS).");
-                    // Continue (legacy behavior)
-                }
-
-                // ---------- Evaluate ----------
-                lsState.vlookupCache = {};
-                lsState.xlookupCache = {};
-                s._passRangeCacheBegin();
-                try {
-                for (let i = 0; i < ordered.length; i++) {
-                    const T = ordered[i];
-                    lsState.cellDataCache = null;
-                    lsState.vlookupCache = {};
-                    lsState.xlookupCache = {};
-                    const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    const _egd = s._egdSet(T.r, T.c, T.index, {
-                        v: Rres[1],
-                        f: Rres[2]
-                    });
-                    s._passRangeCachePatch(T.r, T.c, T.index, _egd);
-                    s.groupValuesRefreshData.push({
-                        r: T.r,
-                        c: T.c,
-                        v: Rres[1],
-                        f: Rres[2],
-                        spe: Rres[3],
-                        index: T.index
-                    });
-                }
-                } finally { s._passRangeCacheEnd(); }
-                allFuncCells = null;
-                lsState.vlookupCache = {};
-                lsState.xlookupCache = {};
-                s.execFunctionExist = null;
+                if (window.__perfDiag && !_volatileOnly) window.__perfDiag.push({ fn: "execFunctionGroup", path: "fallback", ms: _efgMs2, row: e, col: n, sheet: l });
             },
 
             getChildrenVertex: function (e, n, t) {
