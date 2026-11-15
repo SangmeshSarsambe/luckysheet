@@ -1,3 +1,5 @@
+import { lsState } from "./state.js";
+
     // Formula text helpers and the bounded compiled-formula cache.
     // Custom engine code (not part of the original bundle). Installed onto the formula
     // engine object by src/parts/078-Ht.formula-engine.js. Shares the bundle's scope, so it
@@ -16,3 +18,5 @@
             }
             ;
     }
+
+export { lsInstallCompileCache };

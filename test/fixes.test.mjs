@@ -5,7 +5,7 @@ import { loadEngine, setWorkbook, cellValue } from './harness.mjs';
 import { fullRecalc, editValue } from './scenarios.mjs';
 
 // LS_BUNDLE lets you run these against the original bundle to see them fail there.
-const eng = loadEngine(process.env.LS_BUNDLE || 'dist/luckysheet.umd.js');
+const eng = loadEngine(process.env.LS_BUNDLE || 'dist/luckysheet.umd.hooks.js');
 const calc = (cells, sheets = []) => {
   setWorkbook(eng, [{ name: 'S', cells }, ...sheets]);
   fullRecalc(eng);

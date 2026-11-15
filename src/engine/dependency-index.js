@@ -1,3 +1,10 @@
+import { lsState } from "./state.js";
+import { me } from "../modules/001-Sl.config.js";
+import { h } from "../modules/002-Ze.store.js";
+import { Ft } from "../modules/013-Et.store-getters.js";
+import { O2 } from "../modules/030-Yt.js";
+import { ve } from "../modules/077-gl.sheet-manage.js";
+
     // Persistent dependency index: which formulas read which ranges; incremental recalculation.
     // Custom engine code (not part of the original bundle). Installed onto the formula
     // engine object by src/parts/078-Ht.formula-engine.js. Shares the bundle's scope, so it
@@ -1184,3 +1191,5 @@
             }
             ;
     }
+
+export { lsInstallDependencyIndex };

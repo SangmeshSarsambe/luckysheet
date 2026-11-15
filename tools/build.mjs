@@ -1,37 +1,43 @@
-// Build: concatenates src/parts/* in manifest order into dist/luckysheet.umd.js.
-// `--verify <file>` additionally checks the output is byte-identical to <file>.
+// Build: bundles the ES modules under src/ into ONE script, dist/luckysheet.umd.js,
+// that defines the global `luckysheet` exactly like the original bundle did.
+//   node tools/build.mjs            production file
+//   node tools/build.mjs --hooks    also dist/luckysheet.umd.hooks.js (exposes luckysheet.__internals
+//                                   for tests) and dist/original.hooks.js (the untouched original
+//                                   bundle with the same hook, for comparisons). Never ship those.
 import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
-const partsDir = 'src/parts';
-const manifest = JSON.parse(fs.readFileSync(path.join(partsDir, 'manifest.json'), 'utf8'));
-const out = Buffer.concat(manifest.parts.map(p => fs.readFileSync(path.join(partsDir, p.file))));
-fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync('dist/luckysheet.umd.js', out);
-const sha = b => crypto.createHash('sha256').update(b).digest('hex');
-console.log('dist/luckysheet.umd.js', out.length, 'bytes', sha(out).slice(0, 16));
-const vi = process.argv.indexOf('--verify');
-if (vi > -1) {
-  const ref = fs.readFileSync(process.argv[vi + 1]);
-  if (sha(ref) !== sha(out)) { console.error('VERIFY FAILED: output differs from', process.argv[vi + 1]); process.exit(1); }
-  console.log('verify OK: byte-identical to', process.argv[vi + 1]);
-}
+import { build } from 'esbuild';
 
-// `--hooks` also writes test-only variants that expose engine internals as
-// luckysheet.__internals (used by the browser tests; never ship these):
-//   dist/luckysheet.umd.hooks.js (this build) and dist/original.hooks.js (the untouched original)
+const common = {
+  bundle: true,
+  format: 'iife',
+  globalName: 'luckysheet',
+  // the entry's default export is the API object; make that the global itself
+  footer: { js: 'luckysheet = luckysheet.default;' },
+  charset: 'utf8',
+  legalComments: 'inline',
+  minify: false,
+  treeShaking: false,   // keep every declaration, exactly like the original bundle
+  logLevel: 'warning',
+  logLimit: 40,
+};
+const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16);
+fs.mkdirSync('dist', { recursive: true });
+await build({ ...common, entryPoints: ['src/index.js'], outfile: 'dist/luckysheet.umd.js' });
+console.log('dist/luckysheet.umd.js', fs.statSync('dist/luckysheet.umd.js').size, 'bytes', sha('dist/luckysheet.umd.js'));
+
 if (process.argv.includes('--hooks')) {
-  const inject = (buf) => {
-    let src = buf.toString('latin1');
-    const tail = 'return lv();';
-    const at = src.lastIndexOf(tail);
-    if (at < 0) throw new Error('bundle tail not found');
-    return Buffer.from(src.slice(0, at) +
-      'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me }, get ve() { return ve },' +
-      ' get ne() { return ne }, get we() { return we }, get dropCell() { return ll }, get selection() { return xt }, Ye: Ye };' +
-      ' return __ex;' + src.slice(at + tail.length), 'latin1');
-  };
-  fs.writeFileSync('dist/luckysheet.umd.hooks.js', inject(out));
-  fs.writeFileSync('dist/original.hooks.js', inject(fs.readFileSync(manifest.source)));
+  await build({ ...common, entryPoints: ['src/index.hooks.js'], outfile: 'dist/luckysheet.umd.hooks.js' });
+  // original bundle + the same internals, by patching its last statement
+  const origPath = 'js/luckysheet.umd.0.5.5.js';
+  let src = fs.readFileSync(origPath, 'latin1');
+  const tail = 'return lv();';
+  const at = src.lastIndexOf(tail);
+  if (at < 0) throw new Error('original bundle tail not found');
+  src = src.slice(0, at) +
+    'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me }, get ve() { return ve },' +
+    ' get ne() { return ne }, get we() { return we }, get dropCell() { return ll }, get selection() { return xt }, nr: nr, Ye: Ye, Ft: Ft, initFunctions: t1 };' +
+    ' return __ex;' + src.slice(at + tail.length);
+  fs.writeFileSync('dist/original.hooks.js', Buffer.from(src, 'latin1'));
   console.log('wrote dist/luckysheet.umd.hooks.js and dist/original.hooks.js');
 }

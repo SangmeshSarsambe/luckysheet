@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadEngine } from './harness.mjs';
 
-const eng = loadEngine('dist/luckysheet.umd.js');
+const eng = loadEngine('dist/luckysheet.umd.hooks.js');
 const { we } = eng.I;
 const $ = eng.window.$;
 

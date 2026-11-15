@@ -1,0 +1,46 @@
+import { Ie } from "./000-runtime-header.js";
+
+    var M1, me, Sl = Ie(() => {
+        M1 = {
+            autoFormatw: !1,
+            accuracy: void 0,
+            total: 0,
+            allowCopy: !0,
+            showtoolbar: !0,
+            showinfobar: !0,
+            showsheetbar: !0,
+            showstatisticBar: !0,
+            pointEdit: !1,
+            pointEditUpdate: null,
+            pointEditZoom: 1,
+            userInfo: !1,
+            userMenuItem: [],
+            myFolderUrl: null,
+            functionButton: null,
+            showConfigWindowResize: !0,
+            enableAddRow: !0,
+            addRowCount: 100,
+            enableAddBackTop: !0,
+            enablePage: !0,
+            pageInfo: null,
+            editMode: !1,
+            beforeCreateDom: null,
+            workbookCreateBefore: null,
+            workbookCreateAfter: null,
+            remoteFunction: null,
+            fireMousedown: null,
+            plugins: [],
+            forceCalculation: !1,
+            defaultColWidth: 73,
+            defaultRowHeight: 19,
+            defaultTextColor: "#000",
+            defaultCellColor: "#fff",
+            enableDependencyIndexOptimization: !0,
+            validateDependencyIndex: !1,
+            dependencyIndexMaxRefKeys: 5e6
+        },
+            me = M1
+    }
+    );
+
+export { Sl, me };

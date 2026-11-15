@@ -7,7 +7,7 @@ import { loadEngine } from './harness.mjs';
 import { runLookupScenario } from './scenarios.mjs';
 
 const original = loadEngine('js/luckysheet.umd.0.5.5.js');
-const current = loadEngine('dist/luckysheet.umd.js');
+const current = loadEngine('dist/luckysheet.umd.hooks.js');
 
 test('lookup-heavy workbook: full recalc + edits match original', () => {
   const a = runLookupScenario(original, 400, 60);

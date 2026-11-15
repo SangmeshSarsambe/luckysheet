@@ -43,3 +43,5 @@
             p._COMPILED_CACHE_MAX = 50000
             ;
     }
+
+export { lsInstallCalcChainIndex };

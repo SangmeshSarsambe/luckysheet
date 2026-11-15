@@ -4,9 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/build.mjs && node --test \"test/*.test.mjs\""
+    "test": "node tools/build.mjs --hooks && node --test \"test/*.test.mjs\""
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "eslint-scope": "^9.1.2",
+    "espree": "^11.2.0",
     "jquery": "^3.7.1",
     "jsdom": "^31.0.1",
     "puppeteer-core": "^25.17.0"

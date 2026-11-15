@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
-export function loadEngine(file = 'dist/luckysheet.umd.js') {
+export function loadEngine(file = 'dist/luckysheet.umd.hooks.js') {
   const dom = new JSDOM('<!doctype html><html><body><div id="luckysheet"></div></body></html>', {
     runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/'
   });
@@ -16,14 +16,18 @@ export function loadEngine(file = 'dist/luckysheet.umd.js') {
   window.localforage = { getItem: async () => null, setItem: async () => null };
   window.markConditionalFormatDirty = () => {};
   window.HTMLCanvasElement.prototype.getContext = () => null;
-  let src = fs.readFileSync(file, 'latin1');
-  const tail = 'return lv();';
-  const at = src.lastIndexOf(tail);
-  if (at < 0) throw new Error('bundle tail not found');
-  src = src.slice(0, at) +
-    'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me },' +
-    ' get ve() { return ve }, get ne() { return ne }, get we() { return we }, nr: nr, Ye: Ye, Ft: Ft, initFunctions: t1 };' +
-    ' return __ex;' + src.slice(at + tail.length);
+  let src = fs.readFileSync(file, 'utf8');
+  // The original bundle has no test hook: patch its last statement to expose the engine.
+  // Builds made from src/index.hooks.js already provide luckysheet.__internals.
+  if (src.lastIndexOf('return lv();') > -1 && src.indexOf('__internals') < 0) {
+    const tail = 'return lv();';
+    const at = src.lastIndexOf(tail);
+    if (at < 0) throw new Error('bundle tail not found');
+    src = src.slice(0, at) +
+      'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me },' +
+      ' get ve() { return ve }, get ne() { return ne }, get we() { return we }, nr: nr, Ye: Ye, Ft: Ft, initFunctions: t1 };' +
+      ' return __ex;' + src.slice(at + tail.length);
+  }
   window.eval(src + '\n;window.luckysheet = luckysheet;');
   window.luckysheet.__internals.initFunctions();
   return { window, luckysheet: window.luckysheet, ...window.luckysheet.__internals, I: window.luckysheet.__internals };

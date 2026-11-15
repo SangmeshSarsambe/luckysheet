@@ -1,3 +1,5 @@
+import { B, H } from "../modules/003-Mt.js";
+
     // Per-pass cache of range reads: shared ranges, range families, lookup hashes, running sums.
     // Custom engine code (not part of the original bundle). Installed onto the formula
     // engine object by src/parts/078-Ht.formula-engine.js. Shares the bundle's scope, so it
@@ -225,3 +227,5 @@
             }
             ;
     }
+
+export { lsInstallPassRangeCache };
