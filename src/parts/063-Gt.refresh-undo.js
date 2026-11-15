@@ -509,24 +509,37 @@
             window.luckysheet_calcADPMM = _t;
             window.luckysheet_getSpecialReference = Tc;
         }
-        if (a.length > 0)
-            for (let x = 0; x < a.length; x++) {
-                let C = a[x]
-                    , S = C.r
-                    , _ = C.c
-                    , T = C.index
-                    , A = zl(S, _, T, e);
-                // (custom fix) stale calcChain entries (no formula at that cell) used to
-                // crash undo here: execfunction(undefined)
-                if (typeof A != "string" || e[S] == null || e[S][_] == null)
-                    continue;
-                lsState.cellDataCache = null;
-                lsState.vlookupCache = {};
-                lsState.xlookupCache = {};
-                let R = p.execfunction(A, S, _, T, null, !0);
-                C.func = R,
-                    e[S][_].f == A && At(S, _, e, R[1])
+        if (a.length > 0) {
+            // (custom) same per-pass range cache as a normal recalculation: ranges are read
+            // once for the whole loop and kept in sync as each result is written to the grid.
+            p._passRangeCacheBegin();
+            try {
+                for (let x = 0; x < a.length; x++) {
+                    let C = a[x]
+                        , S = C.r
+                        , _ = C.c
+                        , T = C.index
+                        , A = zl(S, _, T, e);
+                    // (custom fix) stale calcChain entries (no formula at that cell) used to
+                    // crash undo here: execfunction(undefined)
+                    if (typeof A != "string" || e[S] == null || e[S][_] == null)
+                        continue;
+                    lsState.cellDataCache = null;
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
+                    let R = p.execfunction(A, S, _, T, null, !0);
+                    C.func = R;
+                    if (e[S][_].f == A) {
+                        let _ov = e[S][_].v;
+                        At(S, _, e, R[1]);
+                        let _nc = e[S][_];
+                        p._passRangeCachePatch(S, _, T, _nc, _nc == null || _nc.v !== _ov)
+                    }
+                }
+            } finally {
+                p._passRangeCacheEnd()
             }
+        }
         g.calcChain = a,
             ne.saveParam("all", h.currentSheetIndex, a, {
                 k: "calcChain"
@@ -675,8 +688,11 @@
                     , v = y.r
                     , k = y.c
                     , b = y.index
-                    , w = zl(v, k, b, e)
-                    , x = p.execfunction(w, v, k, b, null, !0);
+                    , w = zl(v, k, b, e);
+                // (custom fix) skip calcChain entries that have no formula behind them
+                if (typeof w != "string" || e[v] == null || e[v][k] == null)
+                    continue;
+                let x = p.execfunction(w, v, k, b, null, !0);
                 y.func = x,
                     e[v][k].f == w && At(v, k, e, x[1])
             }

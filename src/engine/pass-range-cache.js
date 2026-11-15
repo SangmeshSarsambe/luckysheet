@@ -184,18 +184,37 @@
                 }
                 return out;
             },
-            p._passRangeCachePatch = function (r, c, si, val) {
+            // `changed` (optional): whether the cell's value differs from before. When omitted
+            // it is worked out by comparing the cached cell with `val`; if they are the same
+            // object (cell updated in place) the value is assumed to have changed. Lookup
+            // hashes and running sums only depend on cell values, so they are kept when a
+            // formula is recomputed to the same value.
+            p._passRangeCachePatch = function (r, c, si, val, changed) {
                 const pc = this._passRangeCache;
                 if (!pc) return;
                 const list = pc.bySheet[si];
                 if (!list) return;
+                let anyChanged = changed === true, seen = false;
                 for (let i = 0; i < list.length; i++) {
                     const en = list[i];
                     if (r >= en.r0 && r <= en.r1 && c >= en.c0 && c <= en.c1) {
-                        en.data[r - en.r0][c - en.c0] = val;
-                        en.derived = null;
+                        const row = en.data[r - en.r0], old = row[c - en.c0];
+                        let ch = changed;
+                        if (ch === undefined) {
+                            if (old === val) ch = true;
+                            else {
+                                const ov = old !== null && typeof old === "object" ? old.v : old;
+                                const nv = val !== null && typeof val === "object" ? val.v : val;
+                                ch = ov !== nv || old == null || val == null;
+                            }
+                        }
+                        row[c - en.c0] = val;
+                        seen = true;
+                        if (ch) { en.derived = null; anyChanged = true; }
                     }
                 }
+                if (changed === undefined && !seen) anyChanged = true;
+                if (!anyChanged) return;
                 // a running sum that already included this cell is no longer valid
                 if (pc.sumPrefix.size > 0) {
                     const _si = String(si);
