@@ -624,6 +624,31 @@
    "initLine": 61567
   },
   {
+   "file": "../engine/calc-chain-index.js",
+   "id": null,
+   "name": "calc-chain-index"
+  },
+  {
+   "file": "../engine/compile-cache.js",
+   "id": null,
+   "name": "compile-cache"
+  },
+  {
+   "file": "../engine/pending-results.js",
+   "id": null,
+   "name": "pending-results"
+  },
+  {
+   "file": "../engine/pass-range-cache.js",
+   "id": null,
+   "name": "pass-range-cache"
+  },
+  {
+   "file": "../engine/dependency-index.js",
+   "id": null,
+   "name": "dependency-index"
+  },
+  {
    "file": "078-Ht.formula-engine.js",
    "id": "Ht",
    "name": "formula-engine",
