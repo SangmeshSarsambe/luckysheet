@@ -810,6 +810,17 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
                     b != null && (f[v - r0][k - c0] = b)
                 }
     }
+    // (custom) "B12" -> [row, column] for single-cell references, parsed once per address
+    var lsCellAddrCache = new Map();
+    function lsParseCellAddr(a) {
+        let hit = lsCellAddrCache.get(a);
+        if (hit === void 0) {
+            hit = [parseInt(a.replace(/[^0-9]/g, "")) - 1, columnLettersToIndex(a.replace(/[^A-Za-z]/g, ""))];
+            lsCellAddrCache.size > 500000 && lsCellAddrCache.clear();
+            lsCellAddrCache.set(a, hit)
+        }
+        return hit
+    }
     function getCellData(e) {
         if (lsState.cellDataCache == null && (lsState.cellDataCache = {}),
             e in lsState.cellDataCache)
@@ -819,7 +830,8 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
             , l = ""
             , a = ""
             , o = -1
-            , s = null;
+            , s = null
+            , _sf = null;
         if (t.length > 1) {
             l = t[0].replace(/''/g, "'"),
                 a = t[1],
@@ -827,7 +839,8 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
             for (let u in n)
                 if (l == n[u].name) {
                     o = n[u].index,
-                        s = n[u].data;
+                        s = n[u].data,
+                        _sf = n[u];
                     break
                 }
             o == -1 && (o = 0, s = null)
@@ -836,18 +849,28 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
             l = n[u].name,
                 o = n[u].index,
                 s = n[u].data,
+                _sf = n[u],
                 a = t[0]
         }
         if (a.indexOf(":") == -1) {
-            let u = parseInt(a.replace(/[^0-9]/g, "")) - 1
-                , d = columnLettersToIndex(a.replace(/[^A-Za-z]/g, ""));
+            let _ad = lsParseCellAddr(a)
+                , u = _ad[0]
+                , d = _ad[1];
             if (!isNaN(u) && !isNaN(d)) {
-                let f = getRangeData(s, {
-                    row: [u, u],
-                    column: [d, d]
-                }, s == null ? null : o)[0][0];
+                // (custom) plain cell on a sheet without spilled arrays: read it directly,
+                // and look up a pending result through the row index (no key strings)
+                let f;
+                if (s != null && s[u] != null && _sf !== null && !(_sf.dynamicArray && _sf.dynamicArray.length > 0))
+                    f = s[u][d];
+                else
+                    f = getRangeData(s, {
+                        row: [u, u],
+                        column: [d, d]
+                    }, s == null ? null : o)[0][0];
                 if (formula.execFunctionGlobalData != null) {
-                    let v = formula.execFunctionGlobalData[u + "_" + d + "_" + o];
+                    let _rows = formula._egdRowsFor(o)
+                        , _cols = _rows === void 0 ? void 0 : _rows.get(u)
+                        , v = _cols === void 0 ? void 0 : _cols.get(d);
                     v != null && (f = v)
                 }
                 let y = {
