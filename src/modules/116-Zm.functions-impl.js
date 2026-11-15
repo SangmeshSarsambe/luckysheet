@@ -6682,7 +6682,44 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                     }
 
                     // Read 1D vector values out of dyadic based on shape, also build used-range trim and cache key
+                    // (custom) on a pass-cached range the prepared vector is shared by every
+                    // XLOOKUP of the pass instead of being rebuilt per call (read-only)
                     function extractVector(arg, argNameForCache) {
+                        return formula._passDerived(arg, "xl_" + argNameForCache, function () {
+                            var info = extractVectorRaw(arg, argNameForCache);
+                            info.shared = !0;
+                            return info
+                        }) || extractVectorRaw(arg, argNameForCache)
+                    }
+                    // value -> first/last position for exact matches. Only built when every
+                    // value compares the simple way (plain numbers, plain ASCII text, no dates);
+                    // returns null otherwise and the normal scan is used.
+                    function exactHash(info) {
+                        if (info.hash !== void 0)
+                            return info.hash;
+                        var num = new Map(), str = new Map(), ok = !0;
+                        for (var i = 0; i < info.values.length && ok; i++) {
+                            var k = exactKey(info.values[i]);
+                            if (k === null) { ok = !1; break }
+                            var m = k.n ? num : str, e = m.get(k.k);
+                            e ? e[1] = i : m.set(k.k, [i, i])
+                        }
+                        return info.hash = ok ? { num: num, str: str } : null
+                    }
+                    function exactKey(v) {
+                        if (typeof v == "number") {
+                            if (v !== v || Pt(v)) return null;
+                            var nv = Ui.default(v).value();
+                            return typeof nv == "number" && nv === nv ? { n: !0, k: nv } : null
+                        }
+                        if (typeof v != "string" || !/^[\x00-\x7F]*$/.test(v) || Pt(v)) return null;
+                        if (isRealNumber(v)) {
+                            var sv = Ui.default(v).value();
+                            return typeof sv == "number" && sv === sv ? { n: !0, k: sv } : null
+                        }
+                        return { n: !1, k: v.toLowerCase() }
+                    }
+                    function extractVectorRaw(arg, argNameForCache) {
                         var dy = toDyadic(arg, "text");
                         if (!dy) return { error: formula.error.v };
 
@@ -6879,7 +6916,8 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                     if (lookupInfo.error) return lookupInfo.error;
 
                     // 2) return_array (vector or matrix). ✅ Only orientation must match; lengths can differ.
-                    var retDy = toDyadic(arguments[2], "text");
+                    var _retArg = arguments[2];
+                    var retDy = formula._passDerived(_retArg, "xl_ret", function () { return toDyadic(_retArg, "text") }) || toDyadic(_retArg, "text");
                     if (!retDy || !retDy.length) return formula.error.v;
                     var retShape = vectorShape(retDy);
 
@@ -6914,7 +6952,13 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
 
                     if (sm === 1 || sm === -1) {
                         var dir = (sm === 1 ? 1 : -1);
-                        idx = linearFind(vals, lookupValue, mm, dir);
+                        var _h = (mm === 0 && lookupInfo.shared) ? exactHash(lookupInfo) : null
+                            , _k = _h ? exactKey(lookupValue) : null;
+                        if (_k !== null) {
+                            var _e = (_k.n ? _h.num : _h.str).get(_k.k);
+                            idx = _e ? _e[dir === 1 ? 0 : 1] : null
+                        } else
+                            idx = linearFind(vals, lookupValue, mm, dir);
                     } else {
                         var asc = (sm === 2);
                         idx = binaryFind(vals, lookupValue, mm, asc);

@@ -185,3 +185,36 @@ export function runIfsScenario(eng, N = 200, F = 40) {
   fullRecalc(eng); steps.push(dump(eng));
   return steps;
 }
+
+// XLOOKUP: exact (forward/reverse), not-found value, numeric and mixed-case text keys,
+// duplicates, blanks, row vectors, matrix return, plus the modes that still scan.
+export function runXlookupScenario(eng, N = 300, F = 50) {
+  const data = {}, main = {};
+  for (let r = 1; r <= N; r++) {
+    data['A' + r] = r % 29 === 0 ? '' : (r % 3 === 0 ? r % 40 : (r % 2 ? 'Key' : 'KEY') + (r % 60));
+    data['B' + r] = r * 2;
+    data['C' + r] = 'v' + r;
+    data['D' + r] = r;              // sorted numbers
+  }
+  for (let c = 0; c < 12; c++) { const L = String.fromCharCode(65 + c); data[L + (N + 2)] = 'h' + (c % 5); data[L + (N + 3)] = c + 1000; }
+  for (let r = 1; r <= F; r++) {
+    main['A' + r] = r % 4 === 0 ? r % 40 : 'key' + (r % 70);
+    main['B' + r] = `=XLOOKUP(A${r},Data!A1:A${N},Data!B1:B${N},"none")`;
+    main['C' + r] = `=XLOOKUP(A${r},Data!A1:A${N},Data!B1:B${N},-1,0,-1)`;
+    main['D' + r] = `=IFERROR(XLOOKUP(A${r},Data!A:A,Data!C:C),"nf")`;
+    main['E' + r] = `=XLOOKUP(${r * 5}.5,Data!D1:D${N},Data!B1:B${N},0,-1)`;
+    main['F' + r] = `=XLOOKUP(${r * 5}.5,Data!D1:D${N},Data!B1:B${N},0,1,2)`;
+    main['G' + r] = `=XLOOKUP("h${r % 6}",Data!A${N + 2}:L${N + 2},Data!A${N + 3}:L${N + 3},"x")`;
+    main['H' + r] = `=XLOOKUP("key${r % 9}*",Data!A1:A${N},Data!B1:B${N},"w",2)`;
+    main['I' + r] = `=SUM(XLOOKUP(A${r},Data!A1:A${N},Data!B1:D${N},0))`;
+  }
+  setWorkbook(eng, [{ name: 'Main', rows: F + 5, cols: 12, cells: main }, { name: 'Data', rows: N + 8, cols: 14, cells: data }]);
+  const steps = [];
+  fullRecalc(eng); steps.push(dump(eng));
+  editValue(eng, 1, 6, 0, 'key5'); steps.push(dump(eng));       // Data!A7 lookup key
+  editValue(eng, 1, 10, 1, 9999); steps.push(dump(eng));        // Data!B11 return value
+  editValue(eng, 0, 4, 0, 'KEY11'); steps.push(dump(eng));      // Main!A5 lookup value
+  editValue(eng, 1, N + 1, 2, 'h5'); steps.push(dump(eng));     // header in the row vector
+  fullRecalc(eng); steps.push(dump(eng));
+  return steps;
+}

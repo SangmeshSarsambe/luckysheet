@@ -95,3 +95,12 @@ test('AVERAGEIFS / AVERAGEIF / MAXIFS / MINIFS / HLOOKUP match original', () => 
   const vals = Object.values(a[0]);
   assert.ok(vals.filter(v => typeof v === 'number').length > 150, 'scenario produces mostly numbers');
 });
+
+import { runXlookupScenario } from './scenarios.mjs';
+test('XLOOKUP (exact hash, reverse, not-found, row vectors, scanning modes) matches original', () => {
+  const a = runXlookupScenario(original), b = runXlookupScenario(current);
+  a.forEach((step, i) => assert.deepEqual(b[i], step, `step ${i} differs`));
+  const vals = Object.values(a[0]);
+  assert.ok(vals.filter(v => typeof v === 'number').length > 150, 'scenario finds values');
+  assert.ok(vals.includes('none') && vals.includes('nf'), 'scenario has misses');
+});
