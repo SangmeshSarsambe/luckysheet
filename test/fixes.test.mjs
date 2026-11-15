@@ -114,3 +114,51 @@ test('% and $ inside text are left alone', () => {
   assert.equal(v('B3'), 1.5);
   assert.equal(v('B4'), 'a$b10%');
 });
+
+// ---- dates and times ----
+test('date functions accept dates given as serial numbers (TODAY(), literals, General cells)', () => {
+  const S = 46341; // 2026-11-15, a Sunday
+  const v = calc({
+    A1: S, B1: S - 10,
+    C1: '=MONTH(A1)', C2: '=DAY(A1)', C3: '=YEAR(A1)', C4: '=MONTH(46341)&"/"&DAY(46341)', C5: '=EDATE(A1,1)',
+    C6: '=DATEDIF(B1,A1,"d")', C7: '=DAYS(A1,B1)', C8: '=NETWORKDAYS(B1,A1)', C9: '=DATE(2026,11,15)-B1',
+    C10: '=IF(DATE(2026,11,15)>B1,"later","earlier")', C11: '=WEEKDAY(A1)', C12: '=MONTH(TODAY())>0',
+  });
+  assert.equal(v('C1'), 11);
+  assert.equal(v('C2'), 15);
+  assert.equal(v('C3'), 2026);
+  assert.equal(v('C4'), '11/15');
+  assert.equal(v('C5'), S + 30);
+  assert.equal(v('C6'), 10);
+  assert.equal(v('C7'), 10);
+  assert.equal(v('C8'), 7);
+  assert.equal(v('C9'), 10);
+  assert.equal(v('C10'), 'later');
+  assert.equal(v('C11'), 1);
+});
+test('HOUR / MINUTE / SECOND / TIME work', () => {
+  const v = calc({
+    A1: 46341.75, C1: '=HOUR(A1)', C2: '=MINUTE(46341.76)', C3: '=SECOND(0.5)', C4: '=HOUR("13:45")', C5: '=HOUR(TIME(13,45,0))',
+    C6: '=MINUTE(TIME(13,45,0))', C7: '=HOUR(NOW())>=0',
+  });
+  assert.equal(v('C1'), 18);
+  assert.equal(v('C2'), 14);
+  assert.equal(v('C3'), 0);
+  assert.equal(v('C4'), 13);
+  assert.equal(v('C5'), 13);
+  assert.equal(v('C6'), 45);
+  assert.equal(v('C7'), true);
+});
+test('a formula reading a DATE()/NOW() cell in the same recalculation sees a number', () => {
+  const v = calc({ A1: '=DATE(2026,11,15)', A2: '=NOW()', B1: '=INT(A1)', B2: '=A1*2', B3: '=INT(A2)=INT(A1)+0*A2', B4: '=ROUND(A1,0)' });
+  assert.equal(v('B1'), 46341);
+  assert.equal(v('B2'), 92682);
+  assert.equal(v('B4'), 46341);
+});
+test('numbers typed with a thousands separator keep their decimals', () => {
+  const v = calc({ A1: '="1,234.50"', A2: '="1,234.5"', A3: '="1,234"', B1: '=A1+A2+A3' });
+  assert.equal(v('A1'), 1234.5);
+  assert.equal(v('A2'), 1234.5);
+  assert.equal(v('A3'), 1234);
+  assert.equal(v('B1'), 3703);
+});

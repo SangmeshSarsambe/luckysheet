@@ -4391,10 +4391,7 @@ parseDateToSerial: function (input) {
                     lsState.vlookupCache = {};
                     lsState.xlookupCache = {};
                     const Rres = s.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                    const _egd = s._egdSet(T.r, T.c, T.index, {
-                        v: Rres[1],
-                        f: Rres[2]
-                    });
+                    const _egd = s._egdSet(T.r, T.c, T.index, s._pendingResult(T.r, T.c, T.index, Rres[1], Rres[2]));
                     s._passRangeCachePatch(T.r, T.c, T.index, _egd);
                     s.groupValuesRefreshData.push({
                         r: T.r,

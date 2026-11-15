@@ -1206,7 +1206,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                         lsState.vlookupCache = {};
                         lsState.xlookupCache = {};
                         const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                        const _egd = this._egdSet(T.r, T.c, T.index, { v: Rres[1], f: Rres[2] });
+                        const _egd = this._egdSet(T.r, T.c, T.index, this._pendingResult(T.r, T.c, T.index, Rres[1], Rres[2]));
                         this._passRangeCachePatch(T.r, T.c, T.index, _egd);
                         this.groupValuesRefreshData.push({ r: T.r, c: T.c, v: Rres[1], f: Rres[2], spe: Rres[3], index: T.index });
                     }

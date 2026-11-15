@@ -27,6 +27,17 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
             return errorCodes.v;
         if (typeOf(a) == "array" && typeOf(a[0]) == "array" && !funcMethods.isDyadicArr(a))
             return errorCodes.v;
+        // (custom fix) DATE(), NOW() and friends hand back date text such as "2026-11-15".
+        // Arithmetic on it ("DATE(...) - A1") and comparisons against a number used to fail
+        // or compare text with a number. Treat such text as the date's serial number there.
+        if (typeof t == "string" || typeof a == "string") {
+            let _arith = e == "+" || e == "-" || e == "*" || e == "/"
+                , _cmp = e == "=" || e == "==" || e == "<>" || e == "!=" || e == ">" || e == "<" || e == ">=" || e == "<=";
+            if (_arith || _cmp) {
+                typeof t == "string" && (_arith || typeof a == "number") && (t = lsDateTextToSerial(t));
+                typeof a == "string" && (_arith || typeof t == "number") && (a = lsDateTextToSerial(a))
+            }
+        }
         if (e == "<>" && (e = "!="),
             e == "=" && (e = "=="),
             t == null && a == null)
@@ -746,6 +757,17 @@ import { typeOf, columnLettersToIndex, ht } from "./099-ht.js";
                 return isRealNumber(t) && isRealNumber(a) ? u = Math.pow(parseFloat(t), parseFloat(a)) : u = errorCodes.v,
                     u
             }
+    }
+    // (custom) "2026-11-15" or "2026-11-15 13:45[:10]" -> Excel serial number (wall-clock,
+    // no time-zone shift). Anything else is returned unchanged.
+    function lsDateTextToSerial(text) {
+        let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/.exec(text);
+        if (!m)
+            return text;
+        let mo = +m[2], d = +m[3], h = +(m[4] || 0), mi = +(m[5] || 0), s = +(m[6] || 0);
+        if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59)
+            return text;
+        return (Date.UTC(+m[1], mo - 1, d, h, mi, s) - Date.UTC(1899, 11, 30)) / 86400000
     }
     function getArrayData() {
         let e = arguments[0];

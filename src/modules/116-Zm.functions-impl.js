@@ -22,7 +22,40 @@ import { be, nl } from "./098-nl.menu-button.js";
 import { Il, typeOf, columnLettersToIndex, ht, columnIndexToLetters } from "./099-ht.js";
 import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
 
-    var j, Ui, Yy, Km, Zm = lazyInit(() => {
+// (custom fix) The date functions were written against a date library with a slightly
+    // different interface than the one bundled here (dayjs): they call .hours(), .minutes(),
+    // .seconds() and .set({ year, month, date }), none of which this library has, so HOUR,
+    // MINUTE, SECOND, TIME and the "days in month" steps of several financial date functions
+    // failed or silently did nothing. This adds those calls on top of the bundled library.
+    function lsDateLibCompat(dayjs) {
+        if (!dayjs || dayjs.__lsCompat || typeof dayjs.extend != "function")
+            return;
+        dayjs.__lsCompat = !0;
+        dayjs.extend(function (option, Dayjs) {
+            let proto = Dayjs.prototype
+                , alias = { years: "year", months: "month", dates: "date", hours: "hour", minutes: "minute", seconds: "second", milliseconds: "millisecond" };
+            Object.keys(alias).forEach(function (plural) {
+                typeof proto[plural] != "function" && (proto[plural] = function (v) {
+                    return v === void 0 ? this[alias[plural]]() : this[alias[plural]](v)
+                })
+            });
+            let oldSet = proto.set
+                , order = ["year", "month", "date", "hour", "minute", "second", "millisecond"];
+            proto.set = function (unit, value) {
+                if (unit !== null && typeof unit == "object" && !Array.isArray(unit)) {
+                    let d = this;
+                    for (let i = 0; i < order.length; i++) {
+                        let u = order[i]
+                            , v = unit[u] !== void 0 ? unit[u] : unit[u + "s"];
+                        v !== void 0 && (d = oldSet.call(d, u, v))
+                    }
+                    return d
+                }
+                return oldSet.call(this, unit, value)
+            }
+        })
+    }
+        var j, Ui, Yy, Km, Zm = lazyInit(() => {
         Sl();
         Li();
         bc();
@@ -41,6 +74,7 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
         ht();
         Ze();
         j = Ml(yn()),
+            lsDateLibCompat(j.default),
             Ui = Ml(na());
         Xm();
         fr();
@@ -7515,7 +7549,7 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
                     var a = (0,
                         j.default)(t).add(l, "months")
                         , o = generateCellValue((0,
-                            j.default)(a).format("YYYY-MM-DD h:mm:ss"))
+                            j.default)(a).format("YYYY-MM-DD HH:mm:ss"))
                         , s = o[2];
                     return s
                 } catch (d) {
@@ -7620,20 +7654,31 @@ import { Gm, Um, Xm, Ym, jm, nu } from "./115-Xm.js";
 
                     // If it is already a JS date number (Excel serial)
                     if (typeof v === "number") {
-                        return new Date((v - 25569) * 86400000); // Excel -> JS
+                        // Excel -> JS, as a local calendar day (no time-zone shift)
+                        const u = new Date(Math.round((v - 25569) * 86400000));
+                        return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
                     }
 
                     // If formatted string "YYYY-MM-DD"
                     if (typeof v === "string") {
+                        const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);
+                        if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
                         let d = new Date(v);
                         if (!isNaN(d)) return d;
                     }
                     return null;
                 }
 
-                let s = toDate(start.data.m || start.data.v);
-                let e = toDate(end.data.m || end.data.v);
-                if (!s || !e) return window.luckysheet_configsetting.error.v;
+                // (custom fix) take the cell's value first; the display text of a date held in a
+                // General-format cell is just its serial number as text. Plain numbers and
+                // nested functions (TODAY()) are accepted too.
+                const rawOf = (x) => (x !== null && typeof x === "object" && x.data !== undefined)
+                    ? (x.data == null ? null : (typeof x.data.v === "number" ? x.data.v : (x.data.m || x.data.v)))
+                    : x;
+                let s = toDate(rawOf(start));
+                let e = toDate(rawOf(end));
+                if (!s || !e) return formula.error.v;
+                if (Math.abs(e - s) > 3660 * 400 * 86400000) return formula.error.nm;
 
                 // Normalize order (Excel behavior)
                 if (s > e) {

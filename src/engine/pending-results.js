@@ -1,3 +1,6 @@
+import { getCellObject } from "../modules/030-Yt.js";
+import { setCellValue } from "../modules/039-fr.js";
+
     // Row-indexed mirror of execFunctionGlobalData (results not yet written to the grid).
     // Custom engine code (not part of the original bundle). Installed onto the formula
     // engine object by src/parts/078-Ht.formula-engine.js. Shares the bundle's scope, so it
@@ -28,6 +31,24 @@
                 return val;
             },
             // Rows with pending results for a sheet: Map(row -> Map(col -> value)) or undefined.
+            // The value other formulas should see for a result that is not written to the grid
+            // yet. (custom fix) Functions such as DATE(), NOW() and TIME() return text like
+            // "2026-11-15"; writing it to the cell turns it into a date number, but formulas
+            // evaluated in the same pass used to see the text (so INT(A1) or A1*2 failed during
+            // a full recalculation and worked afterwards). Text that the cell write would
+            // re-type is converted here the same way, using the cell's own format.
+            p._pendingResult = function (r, c, index, v, f) {
+                if (typeof v === "string" && v.length < 40 && /^[-+$(]?\d/.test(v)) {
+                    try {
+                        const cell = getCellObject(r, c, index);
+                        const tmp = [[cell !== null && typeof cell === "object" ? Object.assign({}, cell) : { v: null }]];
+                        setCellValue(0, 0, tmp, { v: v, f: f });
+                        const out = tmp[0][0];
+                        if (out !== null && typeof out === "object") return out;
+                    } catch (err) { }
+                }
+                return { v: v, f: f };
+            },
             p._egdRowsFor = function (index) {
                 const egd = this.execFunctionGlobalData;
                 if (egd == null) return;

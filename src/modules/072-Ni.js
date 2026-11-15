@@ -232,7 +232,28 @@ import { typeOf, ht } from "./099-ht.js";
                             e.data.ct != null && e.data.ct.t == "d" && (t = mt("YYYY-MM-DD h:mm:ss", t))
                     } else
                         t = e;
+                    // (custom fix) A date that arrives as a plain serial number (TODAY(), a literal,
+                    // a cell without a date format) used to be handed on as-is and then read as
+                    // milliseconds since 1970. Turn it into the same kind of date text a
+                    // date-formatted cell produces.
+                    typeof t == "number" && t === t && t > -657435 && t < 2958466 && (t = this.serialToDateText(t));
+                    if (typeof t == "string") {
+                        // time-only text ("13:45", "1:45:00 pm") has no date part for the date library
+                        let tm = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?\s*$/i.exec(t);
+                        if (tm) {
+                            let hh = +tm[1], ap = (tm[4] || "").toLowerCase();
+                            ap == "pm" && hh < 12 && (hh += 12);
+                            ap == "am" && hh == 12 && (hh = 0);
+                            hh < 24 && +tm[2] < 60 && (t = "1899-12-30 " + (hh < 10 ? "0" : "") + hh + ":" + tm[2] + ":" + (tm[3] || "00"))
+                        }
+                    }
                     return t
+                },
+                // Excel serial number -> "YYYY-MM-DD HH:mm:ss" (wall-clock, no time-zone shift)
+                serialToDateText: function (serial) {
+                    let d = new Date(Date.UTC(1899, 11, 30) + Math.round(serial * 86400000))
+                        , p2 = function (x) { return (x < 10 ? "0" : "") + x };
+                    return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate()) + " " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds())
                 },
                 getCellrangeDate: function (e) {
                     let n = this

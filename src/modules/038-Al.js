@@ -53,7 +53,9 @@ import { na } from "./037-na.js";
             return null;
         if (/^-?[0-9]{1,}[,][0-9]{3}(.[0-9]{1,2})?$/.test(e)) {
             t = e,
-                a = Number(e.split(".")[0].replace(",", ""));
+                a = Number(e.replace(",", ""));
+            // (custom fix) the decimals used to be dropped here: "1,234.50" was stored as 1234
+            isNaN(a) && (a = Number(e.split(".")[0].replace(",", "")));
             let x = "#,##0";
             if (e.split(".")[1]) {
                 x = "#,##0.";
