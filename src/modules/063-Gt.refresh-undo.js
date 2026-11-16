@@ -135,7 +135,10 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 data: undoRangeData,
                 curdata: redoRangeData,
                 ...(cfg ? {
-                    config: JSON.parse(JSON.stringify(store.config)),
+                    // (custom) the old config object is replaced below, never modified, so it is
+                    // kept as the "before" state without copying; a caller that changed the
+                    // live config in place and passes it back still gets a copy
+                    config: cfg === store.config ? JSON.parse(JSON.stringify(store.config)) : store.config,
                     curConfig: JSON.parse(JSON.stringify(cfg))
                 } : {}),
 

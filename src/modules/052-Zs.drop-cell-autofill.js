@@ -8,7 +8,7 @@ import { Qt, Rt, Xl } from "./032-Xl.js";
 import { yn } from "./035-yn.js";
 import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Ma, wl } from "./040-Ma.js";
-import { Ur, za } from "./051-za.js";
+import { Ks, Ur, za } from "./051-za.js";
 import { _l, gr } from "./055-_l.js";
 import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { $e, mr } from "./067-mr.condition-format.js";
@@ -492,7 +492,15 @@ import { typeOf, ht, xe } from "./099-ht.js";
                     const n = editor.deepCopyFlowData(store.flowdata);
                     const sheet = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
                     const cfg = lsDeepCopyObject(store.config);
-                    const borderCache = Ur();
+                    // (custom) the border map is only looked up for the copied and the filled
+                    // cells, so build it for that block (plus a one-cell margin, because a
+                    // border can also come from the neighbouring cell) instead of the whole sheet
+                    const _cr = e.copyRange, _ar = e.applyRange;
+                    const borderCache = Ks(
+                        Math.max(0, Math.min(_cr.row[0], _ar.row[0]) - 1),
+                        Math.min(store.flowdata.length, Math.max(_cr.row[1], _ar.row[1]) + 1),
+                        Math.max(0, Math.min(_cr.column[0], _ar.column[0]) - 1),
+                        Math.min(store.flowdata[0].length, Math.max(_cr.column[1], _ar.column[1]) + 1));
                     const dataVerification = lsDeepCopyObject(sheet.dataVerification || {});
                     cfg.borderInfo = Array.isArray(cfg.borderInfo) ? cfg.borderInfo : [];
 
