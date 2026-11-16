@@ -9,7 +9,7 @@ import { getDataBySelection, Nt_v1, Oe, Yt, il } from "./030-Yt.js";
 import { dr, yl } from "./033-dr.js";
 import { Al, generateCellValue, mt } from "./038-Al.js";
 import { Re, Vr } from "./045-Vr.image-ctrl.js";
-import { Ur, za } from "./051-za.js";
+import { Ur, za, lsBorderWindow } from "./051-za.js";
 import { _l, gr } from "./055-_l.js";
 import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { tooltip, el } from "./066-el.dialogs.js";
@@ -1224,7 +1224,8 @@ import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     N = il([].concat(N), P, z, !0);
                 }
 
-                let O = Ur(s),
+                // (custom) borders are only looked up for the copied and the pasted block
+                let O = e.copyRange.length === 1 ? lsBorderWindow(s, Math.min(u, x), Math.max(d, C), Math.min(f, S), Math.max(m, _)) : Ur(s),
                     V = lsDeepCopyObject(store.luckysheetfile[sheetPosition(s)].dataVerification),
                     q = null,
                     Y = 0,

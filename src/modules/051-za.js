@@ -811,6 +811,14 @@ import { typeOf, ht } from "./099-ht.js";
             }
         return o
     }
+    // (custom) Border map for one block of a sheet plus a one-cell margin (a border can
+    // come from the neighbouring cell). Same content as Ur() for every cell of the block.
+    function lsBorderWindow(sheetIndex, r0, r1, c0, c1) {
+        let data = sheetIndex == null ? store.flowdata : store.luckysheetfile[sheetPosition(sheetIndex)].data;
+        if (!data || !data[0])
+            return Ur(sheetIndex);
+        return Ks(Math.max(0, r0 - 1), Math.min(data.length, r1 + 1), Math.max(0, c0 - 1), Math.min(data[0].length, c1 + 1), sheetIndex)
+    }
     function Ur(e) {
         let n = {}, t, l;
         return e == null ? (t = store.config,
@@ -826,4 +834,4 @@ import { typeOf, ht } from "./099-ht.js";
     }
     );
 
-export { Ks, Ur, za };
+export { Ks, Ur, lsBorderWindow, za };
