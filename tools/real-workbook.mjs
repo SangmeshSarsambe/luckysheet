@@ -8,6 +8,7 @@ import { loadEngine } from '../test/harness.mjs';
 const [bundle = 'dist/luckysheet.umd.js', dumpFile = 'data/dump.json'] = process.argv.slice(2);
 const dir = 'data/sheets';
 const eng = loadEngine(bundle);
+if (process.env.LS_NO_PRUNE) eng.I.me.skipUnchangedDependents = false;
 const { p, h, ve, ne } = eng.I;
 const ms = t => (performance.now() - t).toFixed(0).padStart(8) + ' ms';
 const log = (label, t) => console.log(label.padEnd(46), ms(t));

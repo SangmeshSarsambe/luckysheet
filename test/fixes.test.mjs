@@ -206,3 +206,45 @@ test('concatenation results stay text; comparisons and arithmetic are typed as b
   assert.equal(v('B5'), 2468);
   assert.equal(v('B6'), '12-34');
 });
+
+// ---- early cut-off and same-pass consistency ----
+const lastPass = () => eng.window.__perfDiag.filter(d => d.fn === '_depTryExec' && d.phase === 'done').pop();
+test('formulas whose inputs did not change are skipped, and results stay right', () => {
+  setWorkbook(eng, [{ name: 'S', cells: { A1: 5, B1: '=IF(A1>0,1,0)', C1: '=B1*10', D1: '=C1+A1', E1: '=SUM(C1:D1)' } }]);
+  fullRecalc(eng);
+  eng.window.__perfDiag = [];
+  editValue(eng, 0, 0, 0, 6);                    // B1 is recomputed but stays 1
+  assert.equal(cellValue(eng, 0, 'C1'), 10);
+  assert.equal(cellValue(eng, 0, 'D1'), 16);     // reads A1 directly: recomputed
+  assert.equal(cellValue(eng, 0, 'E1'), 26);     // reads D1, which changed
+  let d = lastPass();
+  assert.equal(d.skipped, 1, 'C1 was skipped');
+  assert.equal(d.evaluated, 3);
+  editValue(eng, 0, 0, 0, -1);                   // now B1 changes, so everything follows
+  assert.equal(cellValue(eng, 0, 'C1'), 0);
+  assert.equal(cellValue(eng, 0, 'E1'), -1);
+  assert.equal(lastPass().skipped, 0);
+  eng.I.me.skipUnchangedDependents = false;      // switch
+  try {
+    editValue(eng, 0, 0, 0, -2);
+    assert.equal(lastPass().skipped, 0);
+    assert.equal(lastPass().evaluated, 4);
+  } finally { delete eng.I.me.skipUnchangedDependents; eng.window.__perfDiag = null; }
+});
+test('a cell showing an error is recalculated even if its inputs look unchanged', () => {
+  const files = setWorkbook(eng, [{ name: 'S', cells: { A1: 5, B1: '=IF(A1>0,1,0)', C1: '=B1*10' } }]);
+  fullRecalc(eng);
+  files[0].data[0][2].v = '#N/A';                // stale error left in the grid
+  editValue(eng, 0, 0, 0, 6);                    // B1 unchanged; C1 would be skipped
+  assert.equal(cellValue(eng, 0, 'C1'), 10);
+});
+test('a full recalculation sees the display text of formula cells (HLOOKUP on date headers)', () => {
+  const files = setWorkbook(eng, [{ name: 'S', rows: 10, cols: 8, cells: { A1: 46299, B1: '=A1+31', C1: '=B1+31', A2: 10, B2: 20, C2: 30, E1: 'Nov-26', F1: '=HLOOKUP(E1,A1:C2,2,0)', F2: '=F1*2' } }]);
+  const fmt = () => ({ fa: 'MMM-yy', t: 'd' });
+  files[0].data[0][0] = { v: 46299, m: 'Oct-26', ct: fmt() };
+  files[0].data[0][1].ct = fmt();
+  files[0].data[0][2].ct = fmt();
+  fullRecalc(eng);
+  assert.equal(cellValue(eng, 0, 'F1'), 20);
+  assert.equal(cellValue(eng, 0, 'F2'), 40);
+});

@@ -1,6 +1,7 @@
 import { lsState } from "./state.js";
 import { settings } from "../modules/001-Sl.config.js";
 import { store } from "../modules/002-Ze.store.js";
+import { isErrorValue } from "../modules/003-Mt.js";
 import { getAllSheets } from "../modules/013-Et.store-getters.js";
 import { getCellObject } from "../modules/030-Yt.js";
 import { sheetManage } from "../modules/077-gl.sheet-manage.js";
@@ -1073,6 +1074,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                             this._dependencyReconcileCell(meta.r, meta.c, meta.index);
                             meta = idx.dependencies[k];
                             if (!meta) continue;
+                            seeds.add(k);   // its formula changed: always evaluate
                         }
                         const replaced = this._replaceQuotedCellWithValue(R, meta.index);
                         const node = nodes[k] = {
@@ -1085,6 +1087,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                             children: {},
                             refRanges: meta.refRanges,
                             color: 'w',
+                            volatile: meta.volatile === true,
                             cellAddress: this.getExcelAddr(meta.r, meta.c)
                         };
                         if (meta.volatile) {
@@ -1170,7 +1173,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                             }
                         }
                     }
-                    return { nodes: nodes, refToChildren: refToChildren, volatileNodesBySheet: volatileNodesBySheet, impacted: impacted, parentKeysOf: opts.lean ? parentKeysOf : null };
+                    return { nodes: nodes, refToChildren: refToChildren, volatileNodesBySheet: volatileNodesBySheet, impacted: impacted, parentKeysOf: opts.lean ? parentKeysOf : null, seeds: opts.all ? null : seeds };
                 } catch (err) {
                     if (window.console && console.warn) console.warn('[DependencyIndex] graph build failed, falling back:', err);
                     return null;
@@ -1197,7 +1200,48 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     const impacted = graph.impacted;
                     if (impacted.size === 0) { if (!opts.recomputeAllOnEmpty) { this.execFunctionExist = null; if (this._formulaDependencyIndex) this._formulaDependencyIndex.stats.hits++; if (p._depEvalProfile && typeof performance !== 'undefined') p._depEvalProfile.ms += (performance.now() - _t0e); if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "graphBuild", ms: _graphMs, impacted: 0, result: "skip-empty" }); return true; } if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "graphBuild", ms: _graphMs, impacted: 0 }); return false; }
 
-                    const ordered = [];
+                    // (custom) Early cut-off. A formula is evaluated when it reads an edited cell
+                    // (a "seed"), when it is volatile, or when one of the formulas it reads got a
+                    // different value in this pass. If everything it reads came out unchanged, its
+                    // own value cannot change, so it and whatever only depends on it are skipped.
+                    // A forced recalculation evaluates everything; so does anything after a
+                    // circular reference is found. Switch off with
+                    //   luckysheet.config.skipUnchangedDependents = false
+                    const mustEval = graph.seeds || null;
+                    let prune = mustEval !== null && !(settings && settings.skipUnchangedDependents === false);
+                    const changed = new Set();
+                    let evaluated = 0, skipped = 0, _evalMs = 0;
+                    const evalNode = (k, parents) => {
+                        const T = nodes[k];
+                        if (prune && !T.volatile && !mustEval.has(k)) {
+                            let need = false;
+                            for (let i = 0; i < parents.length; i++) if (changed.has(parents[i])) { need = true; break; }
+                            if (!need) {
+                                // a cell that currently shows an error is always given another try
+                                const cur = getCellObject(T.r, T.c, T.index);
+                                need = cur !== null && typeof cur === "object" && isErrorValue(cur.v);
+                            }
+                            if (!need) { skipped++; return; }
+                        }
+                        const _t0 = performance.now();
+                        lsState.cellDataCache = null;
+                        lsState.vlookupCache = {};
+                        lsState.xlookupCache = {};
+                        const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
+                        const _egd = this._egdSet(T.r, T.c, T.index, this._pendingResult(T.r, T.c, T.index, Rres[1], Rres[2]));
+                        let isChanged = true;
+                        if (prune && Rres[3] == null) {
+                            const old = getCellObject(T.r, T.c, T.index);
+                            const ov = old !== null && typeof old === "object" ? old.v : old;
+                            const nv = _egd.v;
+                            isChanged = !(nv === ov) || (nv !== null && typeof nv === "object");
+                        }
+                        isChanged && changed.add(k);
+                        this._passRangeCachePatch(T.r, T.c, T.index, _egd, isChanged ? undefined : false);
+                        this.groupValuesRefreshData.push({ r: T.r, c: T.c, v: Rres[1], f: Rres[2], spe: Rres[3], index: T.index });
+                        evaluated++;
+                        _evalMs += performance.now() - _t0;
+                    };
                     const processed = {};
                     const color = {};
                     let cycleDetected = false;
@@ -1207,7 +1251,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     const dfsVisit = (root) => {
                         if (processed[root]) return;
                         const rootColor = color[root] || 'w';
-                        if (rootColor === 'g') { cycleDetected = true; return; }
+                        if (rootColor === 'g') { cycleDetected = true; prune = false; return; }
                         if (rootColor === 'b') return;
                         color[root] = 'g';
                         const frames = [{ k: root, parents: parentsOf(root), i: 0 }];
@@ -1217,49 +1261,37 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                                 const pk = fr.parents[fr.i++];
                                 if (processed[pk]) continue;
                                 const pc = color[pk] || 'w';
-                                if (pc === 'g') { cycleDetected = true; continue; }
+                                if (pc === 'g') { cycleDetected = true; prune = false; continue; }
                                 if (pc === 'b') continue;
                                 color[pk] = 'g';
                                 frames.push({ k: pk, parents: parentsOf(pk), i: 0 });
                             } else {
+                                // every formula this one reads has been dealt with: its turn
                                 color[fr.k] = 'b';
                                 processed[fr.k] = 1;
-                                ordered.push(nodes[fr.k]);
+                                evalNode(fr.k, fr.parents);
                                 frames.pop();
                             }
                         }
                     };
-                    for (const k of impacted) {
-                        if (nodes[k] && !processed[k]) dfsVisit(k, []);
-                    }
-                    var _dfsMs = performance.now() - _depT0 - _graphMs;
+                    lsState.vlookupCache = {};
+                    lsState.xlookupCache = {};
+                    this._passRangeCacheBegin();
+                    try {
+                        for (const k of impacted) {
+                            if (nodes[k] && !processed[k]) dfsVisit(k, []);
+                        }
+                    } finally { this._passRangeCacheEnd(); }
+                    var _dfsMs = performance.now() - _depT0 - _graphMs - _evalMs;
                     if (cycleDetected) {
                         console.warn("Calculation cycle detected (DFS).");
                         if (store.cycleErrorElement) $(`#${store.cycleErrorElement}`).css('display', 'block');
                     }
-
-                    lsState.vlookupCache = {};
-                    lsState.xlookupCache = {};
-                    var _evalT0 = performance.now();
-                    this._passRangeCacheBegin();
-                    try {
-                    for (let i = 0; i < ordered.length; i++) {
-                        const T = ordered[i];
-                        lsState.cellDataCache = null;
-                        lsState.vlookupCache = {};
-                        lsState.xlookupCache = {};
-                        const Rres = this.execfunction(T.calc_funcStr, T.r, T.c, T.index);
-                        const _egd = this._egdSet(T.r, T.c, T.index, this._pendingResult(T.r, T.c, T.index, Rres[1], Rres[2]));
-                        this._passRangeCachePatch(T.r, T.c, T.index, _egd);
-                        this.groupValuesRefreshData.push({ r: T.r, c: T.c, v: Rres[1], f: Rres[2], spe: Rres[3], index: T.index });
-                    }
-                    } finally { this._passRangeCacheEnd(); }
-                    var _evalMs = performance.now() - _evalT0;
                     lsState.vlookupCache = {};
                     lsState.xlookupCache = {};
                     this.execFunctionExist = null;
                     if (this._formulaDependencyIndex) this._formulaDependencyIndex.stats.hits++;
-                    if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "done", graphMs: _graphMs, dfsMs: _dfsMs, evalMs: _evalMs, totalMs: performance.now() - _depT0, impacted: impacted.size, ordered: ordered.length });
+                    if (window.__perfDiag) window.__perfDiag.push({ fn: "_depTryExec", phase: "done", graphMs: _graphMs, dfsMs: _dfsMs, evalMs: _evalMs, totalMs: performance.now() - _depT0, impacted: impacted.size, ordered: evaluated + skipped, evaluated: evaluated, skipped: skipped });
                     if (p._depEvalProfile && typeof performance !== 'undefined') p._depEvalProfile.ms += (performance.now() - _t0e);
                     return true;
                 } catch (err) {

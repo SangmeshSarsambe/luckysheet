@@ -37,17 +37,45 @@ import { setCellValue } from "../modules/039-fr.js";
             // evaluated in the same pass used to see the text (so INT(A1) or A1*2 failed during
             // a full recalculation and worked afterwards). Text that the cell write would
             // re-type is converted here the same way, using the cell's own format.
+            //
+            // A formatted cell also has display text (a date shown as "Oct-26") and a type.
+            // Some functions match on those (HLOOKUP compares display text), so a lookup into
+            // header cells that are formulas found nothing during a full recalculation and
+            // worked afterwards. The pending value therefore offers the same display text and
+            // type the cell will have once written; they are worked out only if something
+            // actually asks for them.
             p._pendingResult = function (r, c, index, v, f) {
+                const cell = getCellObject(r, c, index);
+                const hasCell = cell !== null && typeof cell === "object";
+                // what the cell will look like after the write (own copy; the format object
+                // is copied too because writing an error value changes it in place)
+                const written = function () {
+                    const copy = hasCell ? Object.assign({}, cell) : { v: null };
+                    if (copy.ct !== null && typeof copy.ct === "object") copy.ct = Object.assign({}, copy.ct);
+                    const tmp = [[copy]];
+                    setCellValue(0, 0, tmp, { v: v, f: f });
+                    return tmp[0][0];
+                };
                 if (typeof v === "string" && v.length < 40 && /^[-+$(]?\d/.test(v)) {
                     try {
-                        const cell = getCellObject(r, c, index);
-                        const tmp = [[cell !== null && typeof cell === "object" ? Object.assign({}, cell) : { v: null }]];
-                        setCellValue(0, 0, tmp, { v: v, f: f });
-                        const out = tmp[0][0];
+                        const out = written();
                         if (out !== null && typeof out === "object") return out;
                     } catch (err) { }
                 }
-                return { v: v, f: f };
+                const out = { v: v, f: f };
+                if (hasCell && cell.ct != null && (v === null || typeof v !== "object")) {
+                    let full, done = false;
+                    const get = function () {
+                        if (!done) {
+                            done = true;
+                            try { full = written(); } catch (err) { full = null; }
+                        }
+                        return full;
+                    };
+                    Object.defineProperty(out, "m", { enumerable: true, configurable: true, get: function () { const w = get(); return w !== null && typeof w === "object" ? w.m : undefined; } });
+                    Object.defineProperty(out, "ct", { enumerable: true, configurable: true, get: function () { const w = get(); return w !== null && typeof w === "object" ? w.ct : undefined; } });
+                }
+                return out;
             },
             p._egdRowsFor = function (index) {
                 const egd = this.execFunctionGlobalData;
