@@ -674,6 +674,22 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     const _bpGrid = _bpOn ? performance.now() : 0;
                     const caches = this._dependencyCaches();
                     const maxRefKeys = (settings && Number.isFinite(settings.dependencyIndexMaxRefKeys)) ? settings.dependencyIndexMaxRefKeys : 20000000;
+                    // (custom) Reuse of "formula text -> referenced ranges" between rebuilds. A
+                    // rebuild after a row/column change used to re-analyse every formula of the
+                    // workbook. The ranges of a formula only depend on its text, its own sheet,
+                    // and the size of the sheets it mentions, so entries whose sheets kept
+                    // their size are reused. Renaming, adding or removing a sheet drops all.
+                    const dims = {}, nameToIndex = new Map();
+                    let namesKey = '';
+                    for (let _si = 0; _si < sheets.length; _si++) {
+                        const _sh = sheets[_si];
+                        dims[String(_sh.index)] = (_sh.data ? _sh.data.length : 0) + 'x' + (_sh.data && _sh.data[0] ? _sh.data[0].length : 0);
+                        nameToIndex.set(_sh.name, String(_sh.index));
+                        namesKey += _sh.index + '\u0001' + _sh.name + '\u0002';
+                    }
+                    let rangeCache = this._refRangeCache;
+                    if (!rangeCache || rangeCache.namesKey !== namesKey || rangeCache.map.size > 400000) rangeCache = this._refRangeCache = { namesKey: namesKey, map: new Map() };
+                    const sheetRefRe = /(?:'((?:[^']|'')+)'|([A-Za-z0-9_.]+))!/g;
                     let count = 0;
                     let refKeyTotal = 0;
                     let _bpFormula = 0, _bpReplace = 0, _bpCollect = 0, _bpVolatile = 0, _bpNodes = 0;
@@ -699,11 +715,38 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                             const replaced = this._replaceQuotedCellWithValue(R, index);
                             _bpReplace += _bpOn ? (performance.now() - _t0r) : 0;
                             const _t0c = _bpOn ? performance.now() : 0;
-                            const refRanges = this._collectRefRangesForNode(replaced, { r: r, c: c, index: index }, caches.rgCached, caches.rangeForRect);
+                            let refRanges, volatile;
+                            const _ck = index + '\u0001' + replaced;
+                            const _hit = rangeCache.map.get(_ck);
+                            let _reuse = _hit !== undefined;
+                            if (_reuse) for (let _d = 0; _d < _hit.dims.length; _d++) if (dims[_hit.dims[_d][0]] !== _hit.dims[_d][1]) { _reuse = false; break; }
+                            if (_reuse) {
+                                refRanges = _hit.ranges;
+                                volatile = _hit.volatile;
+                            } else {
+                                refRanges = this._collectRefRangesForNode(replaced, { r: r, c: c, index: index }, caches.rgCached, caches.rangeForRect);
+                                volatile = this._isVolatileIndirect(replaced);
+                                // SUMIF/SUMIFS leave the formula's own cell out of the range, so
+                                // their result also depends on where the formula sits: not shared
+                                if (!/SUMIFS?\s*\(/i.test(replaced)) {
+                                    const _ds = new Map();
+                                    let _known = true;
+                                    _ds.set(String(index), dims[String(index)]);
+                                    if (replaced.indexOf('!') > -1) {
+                                        sheetRefRe.lastIndex = 0;
+                                        let _m;
+                                        while ((_m = sheetRefRe.exec(replaced)) !== null) {
+                                            const _nm = _m[1] !== undefined ? _m[1].replace(/''/g, "'") : _m[2];
+                                            const _ix = nameToIndex.get(_nm);
+                                            if (_ix === undefined) { _known = false; break; }
+                                            _ds.set(_ix, dims[_ix]);
+                                        }
+                                    }
+                                    for (const rg of refRanges) _ds.set(String(rg.si), dims[String(rg.si)]);
+                                    _known && rangeCache.map.set(_ck, { ranges: refRanges, volatile: volatile, dims: Array.from(_ds) });
+                                }
+                            }
                             _bpCollect += _bpOn ? (performance.now() - _t0c) : 0;
-                            const _t0v = _bpOn ? performance.now() : 0;
-                            const volatile = this._isVolatileIndirect(replaced);
-                            _bpVolatile += _bpOn ? (performance.now() - _t0v) : 0;
                             const _t0n = _bpOn ? performance.now() : 0;
                             deps[key] = { r: r, c: c, index: index, formula: R, refRanges: refRanges, volatile: volatile };
                             for (const rg of refRanges) {
