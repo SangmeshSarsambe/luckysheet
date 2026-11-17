@@ -8102,9 +8102,10 @@ DAY: function () {
                                     d = 1) : d = 30 : d = (0,
                                         j.default)(l).date()
                     }
-                    var g = 360 * (0,
-                        j.default)(l).diff((0,
-                            j.default)(t), "years") + 30 * (s - o) + (d - u);
+                    // (custom fix) 30/360 counts calendar-year difference, not complete years
+                    var g = 360 * ((0,
+                        j.default)(l).year() - (0,
+                            j.default)(t).year()) + 30 * (s - o) + (d - u);
                     return g
                 } catch (v) {
                     var y = v;

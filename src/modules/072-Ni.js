@@ -236,6 +236,9 @@ import { typeOf, ht } from "./099-ht.js";
                     // a cell without a date format) used to be handed on as-is and then read as
                     // milliseconds since 1970. Turn it into the same kind of date text a
                     // date-formatted cell produces.
+                    // numeric text ("4", "46341") is a serial number too; the date library would
+                    // otherwise read "4" as the year 4
+                    typeof t == "string" && /^\s*[+-]?(\d+\.?\d*|\.\d+)\s*$/.test(t) && (t = parseFloat(t));
                     typeof t == "number" && t === t && t > -657435 && t < 2958466 && (t = this.serialToDateText(t));
                     if (typeof t == "string") {
                         // time-only text ("13:45", "1:45:00 pm") has no date part for the date library

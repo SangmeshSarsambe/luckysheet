@@ -266,3 +266,11 @@ test('a formula on the sheet with id 0 is measured against its own sheet, not th
   assert.equal(files[0].data[1][11].v, 16);
   assert.equal(files[1].data[0][1].v, 12);
 });
+
+test('DAYS360 counts across a year boundary', () => {
+  const v = calc({ A1: '=DAYS360(46000,46341)', A2: '=DAYS360(DATE(2025,1,31),DATE(2025,3,31))', A3: '=DAYS360(DATE(2024,12,15),DATE(2025,1,15))', A4: '=DAYS360(DATE(2025,3,1),DATE(2025,1,1))' });
+  assert.equal(v('A1'), 336);
+  assert.equal(v('A2'), 60);
+  assert.equal(v('A3'), 30);
+  assert.equal(v('A4'), -60);
+});
