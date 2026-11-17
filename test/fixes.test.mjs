@@ -248,3 +248,21 @@ test('a full recalculation sees the display text of formula cells (HLOOKUP on da
   assert.equal(cellValue(eng, 0, 'F1'), 20);
   assert.equal(cellValue(eng, 0, 'F2'), 40);
 });
+
+test('a formula on the sheet with id 0 is measured against its own sheet, not the active one', () => {
+  const files = setWorkbook(eng, [
+    { name: 'Wide', rows: 10, cols: 14, cells: { K1: 1, K2: 2, K3: 3, L1: '=SUM(K1:K3)', L2: '=Narrow!A1+L1' } },
+    { name: 'Narrow', rows: 6, cols: 4, cells: { A1: 10, B1: '=Wide!L1*2' } },
+  ]);
+  // the first sheet of a real workbook has the NUMBER 0 as its id
+  files[0].index = 0;
+  files[0].calcChain.forEach(c => { c.index = 0; });
+  const { h, p } = eng.I;
+  h.currentSheetIndex = files[1].index;            // the narrow sheet is the one on screen
+  h.flowdata = files[1].data;
+  p.cellTextToIndexList = {};
+  fullRecalc(eng);
+  assert.equal(files[0].data[0][11].v, 6);
+  assert.equal(files[0].data[1][11].v, 16);
+  assert.equal(files[1].data[0][1].v, 12);
+});

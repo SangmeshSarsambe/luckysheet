@@ -173,7 +173,10 @@ import { publicApi } from "./122-d1.api-entry.js";
         fromColIndex = 0,
         toRowIndex = 0,
         toColIndex = 0,
-        partialPolicy = "keep" // "keep" | "ref"
+        partialPolicy = "keep", // "keep" | "ref"
+        // (custom) undo support for references destroyed by a delete:
+        historyEntry = null,     // undo/redo entry that should remember them (delete)
+        restoreFormulas = null   // formulas to put back (undo of that delete)
 
     }) {
         const allSheets = getAllSheets() || [];
@@ -183,6 +186,10 @@ import { publicApi } from "./122-d1.api-entry.js";
         // source values can change even when the reference text did not shift,
         // so they must be recalculated after the structural operation.
         const crossRefCells = new Set();
+        // (custom fix) Deleting rows/columns turns references to them into #REF! in formulas
+        // on OTHER sheets. That text cannot be shifted back, so undo used to leave #REF!
+        // behind. The original formulas are kept with the undo entry and restored on undo.
+        const lostFormulas = [];
 
         // Pre-build name→sheet map to avoid O(S) find() per formula cell
         const sheetNameMap = new Map();
@@ -292,6 +299,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                         return match;
                     });
                     if (modifiedFormula !== originalFormula) {
+                        if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
                         cell.f = modifiedFormula;
                         sheetChanged = true;
                         if (errorDetected) { cell.v = "#REF!"; cell.ct = { fa: "General", t: "e" }; }
@@ -635,6 +643,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                     });
 
                     if (modifiedFormula !== originalFormula) {
+                        if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
                         cell.f = modifiedFormula;
                         sheetChanged = true;
                         if (errorDetected) {
@@ -646,6 +655,33 @@ import { publicApi } from "./122-d1.api-entry.js";
             }
         }
 
+        if (lostFormulas.length > 0 && (type === "deleteRow" || type === "deleteCol")) {
+            // attach to the undo entry of this delete (the one just recorded, or the entry
+            // being redone / undone when called from undo-redo)
+            let entry = historyEntry;
+            if (!entry && store.clearjfundo && store.jfredo.length > 0) {
+                const last = store.jfredo[store.jfredo.length - 1];
+                last && last.type === "delRC" && (entry = last);
+            }
+            entry && typeof entry === "object" && (entry.crossRefBackup = lostFormulas);
+        }
+        if (Array.isArray(restoreFormulas)) {
+            for (let i = 0; i < restoreFormulas.length; i++) {
+                const item = restoreFormulas[i];
+                const sh = sheetIndexMap.get(String(item.sheetIndex));
+                if (!sh) continue;
+                let cell = null;
+                if (sh.data && sh.data[item.r]) cell = sh.data[item.r][item.c];
+                else if (Array.isArray(sh.celldata)) { const ce = sh.celldata.find(x => x && x.r === item.r && x.c === item.c); cell = ce ? ce.v : null; }
+                if (!cell || typeof cell !== "object") continue;
+                cell.f = item.f;
+                cell.v = item.v;
+                item.m !== undefined && (cell.m = item.m);
+                item.ct !== undefined && (cell.ct = item.ct);
+                crossRefCells.add(item.r + "_" + item.c + "_" + sh.index);
+                sheetChanged = true;
+            }
+        }
         //if (sheetChanged) {
         //    if (typeof jf !== "undefined" && jf.refresh) jf.refresh();
         //    else if (typeof luckysheetrefreshgrid === "function") luckysheetrefreshgrid();
@@ -797,6 +833,18 @@ import { publicApi } from "./122-d1.api-entry.js";
             }
         }
 
+        // (custom fix) sheets whose grid has not been built yet keep their formulas in celldata
+        for (let s = 0; s < allSheets.length; s++) {
+            const sheet = allSheets[s];
+            if ((sheet.data && sheet.data.length) || !Array.isArray(sheet.celldata)) continue;
+            for (let i = 0; i < sheet.celldata.length; i++) {
+                const cell = sheet.celldata[i] && sheet.celldata[i].v;
+                if (!cell || typeof cell.f !== "string") continue;
+                const modifiedFormula = renameInFormula(cell.f);
+                if (modifiedFormula !== cell.f) { cell.f = modifiedFormula; sheetChanged = true; }
+            }
+        }
+
         // --- 2️⃣ Update calcChain / m
         if (typeof Store !== "undefined" && Store.luckysheetfile) {
             for (let i = 0; i < Store.luckysheetfile.length; i++) {
@@ -827,6 +875,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                 luckysheetrefreshgrid();
             }
         }
+        formula && formula._rangeTextCacheClear && formula._rangeTextCacheClear();
         formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("sheet-rename");
         lsState.dependentSheets = null;
         lsState.sheetRefRegex && lsState.sheetRefRegex.clear && lsState.sheetRefRegex.clear();
@@ -875,6 +924,18 @@ import { publicApi } from "./122-d1.api-entry.js";
                         sheetChanged = true;
                     }
                 }
+            }
+        }
+
+        // (custom fix) sheets whose grid has not been built yet keep their formulas in celldata
+        for (let s = 0; s < allSheets.length; s++) {
+            const sheet = allSheets[s];
+            if ((sheet.data && sheet.data.length) || !Array.isArray(sheet.celldata)) continue;
+            for (let i = 0; i < sheet.celldata.length; i++) {
+                const cell = sheet.celldata[i] && sheet.celldata[i].v;
+                if (!cell || typeof cell.f !== "string") continue;
+                const modifiedFormula = renameInFormula(cell.f);
+                if (modifiedFormula !== cell.f) { cell.f = modifiedFormula; sheetChanged = true; }
             }
         }
 

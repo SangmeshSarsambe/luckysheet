@@ -44,7 +44,7 @@ import { Rl, ga } from "./089-ga.js";
 import { Ar, Vo } from "./091-Vo.search-replace.js";
 import { Xt, Yr, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { Dr, typeOf, _shiftCrossSheetReference, ht, columnIndexToLetters, xe } from "./099-ht.js";
+import { Dr, typeOf, _shiftCrossSheetReference, ht, columnIndexToLetters, xe, fixCrossSheetReferencesAfterRename } from "./099-ht.js";
 import { Ky, Zy } from "./121-c1.js";
 
     var Wc = {};
@@ -3366,6 +3366,9 @@ import { Ky, Zy } from "./121-c1.js";
         if (a == null)
             return tooltip.info("The order parameter is invalid.", "");
         let o = a.name;
+        // (custom fix) formulas that mention the sheet must follow the new name, as they do
+        // when the tab is renamed by hand
+        o !== e && fixCrossSheetReferencesAfterRename(o, e);
         if (a.name = e,
             $("#luckysheet-sheets-item" + a.index + " .luckysheet-sheets-item-name").text(e),
             server.saveParam("all", a.index, e, {

@@ -18,7 +18,7 @@ import { Wa, ar, zi } from "./076-zi.js";
 import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
-import { _shiftCrossSheetReference } from "./099-ht.js";
+import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from "./099-ht.js";
 
     function Mo(e, n = "redo") {
         if (e == null)
@@ -133,6 +133,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (l.rc == "r") {
                             _shiftCrossSheetReference({
+                                historyEntry: n,
                                 type: "deleteRow",
                                 sheetIndex: store.currentSheetIndex,
                                 rowIndex: l.index,
@@ -141,6 +142,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         }
                         if (l.rc == "c") {
                             _shiftCrossSheetReference({
+                                historyEntry: n,
                                 type: "deleteCol",
                                 sheetIndex: store.currentSheetIndex,
                                 colIndex: l.index,
@@ -157,6 +159,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (l.rc == "r") {
                             _shiftCrossSheetReference({
+                                restoreFormulas: n.crossRefBackup,
                                 type: "insertRow",
                                 sheetIndex: store.currentSheetIndex,
                                 rowIndex: l.index,
@@ -165,6 +168,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         }
                         if (l.rc == "c") {
                             _shiftCrossSheetReference({
+                                restoreFormulas: n.crossRefBackup,
                                 type: "insertCol",
                                 sheetIndex: store.currentSheetIndex,
                                 colIndex: l.index,
@@ -254,6 +258,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         $("#luckysheet-input-box").removeAttr("style"),
                         $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide())
                 } else if (n.type == "sheetName")
+                    fixCrossSheetReferencesAfterRename(n.txt, n.oldtxt),
                     store.luckysheetfile[sheetPosition(n.sheetIndex)].name = n.oldtxt,
                         $("#luckysheet-sheets-item" + n.sheetIndex).find(".luckysheet-sheets-item-name").html(n.oldtxt),
                         server.saveParam("all", n.sheetIndex, n.oldtxt, {
@@ -386,6 +391,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (e.ctrlValue.rc == "r") {
                             _shiftCrossSheetReference({
+                                restoreFormulas: e.crossRefBackup,
                                 type: "insertRow", // undo adding rows = delete
                                 sheetIndex: store.currentSheetIndex,
                                 rowIndex: e.ctrlValue.index,
@@ -394,6 +400,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         }
                         else if (e.ctrlValue.rc == "c") {
                             _shiftCrossSheetReference({
+                                restoreFormulas: e.crossRefBackup,
                                 type: "insertCol", // undo adding columns = delete
                                 sheetIndex: store.currentSheetIndex,
                                 colIndex: e.ctrlValue.index,
@@ -407,6 +414,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (e.ctrlValue.rc == "r") {
                             _shiftCrossSheetReference({
+                                historyEntry: e,
                                 type: "deleteRow",
                                 sheetIndex: store.currentSheetIndex,
                                 rowIndex: e.ctrlValue.index,
@@ -415,6 +423,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         }
                         else if (e.ctrlValue.rc == "c") {
                             _shiftCrossSheetReference({
+                                historyEntry: e,
                                 type: "deleteCol",
                                 sheetIndex: store.currentSheetIndex,
                                 colIndex: e.ctrlValue.index,
@@ -495,6 +504,7 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                         $("#luckysheet-input-box").removeAttr("style"),
                         $("#luckysheet-sheet-list, #luckysheet-rightclick-sheet-menu").hide();
                 else if (e.type == "sheetName")
+                    fixCrossSheetReferencesAfterRename(e.oldtxt, e.txt),
                     store.luckysheetfile[sheetPosition(e.sheetIndex)].name = e.txt,
                         $("#luckysheet-sheets-item" + e.sheetIndex).find(".luckysheet-sheets-item-name").html(e.txt),
                         server.saveParam("all", e.sheetIndex, e.txt, {

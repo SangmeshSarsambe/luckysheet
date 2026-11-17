@@ -553,7 +553,11 @@ parseDateToSerial: function (input) {
                     let d = sheetPosition(u);
                     t = s[d].name,
                         a = s[d].index,
-                        o = n && store.currentSheetIndex != n ? s[d].data : store.flowdata,
+                        // (custom fix) a sheet id of 0 is a valid id; the old test "n && ..." read it
+                        // as "no sheet given" and measured the range against the ACTIVE sheet, so
+                        // a formula on the first sheet could turn into #REF! when recalculated
+                        // while a narrower or shorter sheet was open
+                        o = n != null && store.currentSheetIndex != n ? s[d].data : store.flowdata,
                         l = e
                 }
                 if (l.indexOf(":") == -1) {

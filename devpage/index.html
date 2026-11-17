@@ -33,13 +33,18 @@
       s.src = src + '?t=' + Date.now();
       s.onload = async () => {
         const t0 = performance.now();
-        const summary = await (await fetch('../data/sheets/summary.json')).json();
-        const only = q.get('sheets') ? q.get('sheets').split(',').map(Number) : null;
         const sheets = [];
-        for (let i = 0; i < summary.length; i++) {
-          if (only && !only.includes(i)) continue;
-          bar.textContent = `[${engine}] fetching ${summary[i].name}…`;
-          sheets.push(await (await fetch('../data/sheets/' + summary[i].file)).json());
+        if (q.get('data')) {
+          // ?data=../test/fixtures/x.json : one JSON file holding an array of sheets
+          sheets.push(...await (await fetch(q.get('data'))).json());
+        } else {
+          const summary = await (await fetch('../data/sheets/summary.json')).json();
+          const only = q.get('sheets') ? q.get('sheets').split(',').map(Number) : null;
+          for (let i = 0; i < summary.length; i++) {
+            if (only && !only.includes(i)) continue;
+            bar.textContent = `[${engine}] fetching ${summary[i].name}…`;
+            sheets.push(await (await fetch('../data/sheets/' + summary[i].file)).json());
+          }
         }
         window.__t.fetchMs = Math.round(performance.now() - t0);
         const t1 = performance.now();
