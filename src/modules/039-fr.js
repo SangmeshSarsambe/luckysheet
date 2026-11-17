@@ -147,6 +147,10 @@ import { typeOf, ht } from "./099-ht.js";
                     a.v = o)
         } else if (isRealNumber(o) && !/^\d{6}(18|19|20)?\d{2}(0[1-9]|1[12])(0[1-9]|[12]\d|3[01])\d{3}(\d|X)$/i.test(o))
             if (typeof o == "string" && o.split("").every(d => d == "0" || d == ".") && (o = parseFloat(o)),
+                // (custom fix) a typed plain number ("100", "12.5", "-7") is stored as a number, so
+                // functions that compare by type (MATCH, exact lookups) find it. Text with
+                // leading zeros ("007") or more than 15 digits stays text, so codes are kept.
+                typeof o == "string" && /^\s*[+-]?(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)\s*$/.test(o) && o.replace(/[^0-9]/g, "").replace(/^0+/, "").length <= 15 && (o = parseFloat(o)),
                 a.v = o,
                 a.ct = {
                     fa: "General",

@@ -221,10 +221,17 @@ import { dl, fixCrossSheetReferencesAfterRename, ht, xe } from "./099-ht.js";
                 let m = f.keyCode
                     , g = $(this);
                 if (m == at.ENTER) {
-                    let y = sheetPosition(store.currentSheetIndex);
-                    Cm = store.luckysheetfile[y].name || Cm,
-                        store.luckysheetfile[y].name = g.text(),
-                        g.attr("contenteditable", "false")
+                    // (custom fix) Enter used to write the typed name straight into the sheet
+                    // before the checks ran, so an invalid or duplicate name was kept even though
+                    // the tab showed the old one again, and formulas were not updated. Enter now
+                    // just finishes editing; the focusout handler validates, renames, updates
+                    // formulas and records undo, exactly as when clicking away.
+                    f.preventDefault();
+                    // the Enter belongs to the tab: without this the grid's keyboard handler also
+                    // received it and opened the cell editor on this sheet, so the next value
+                    // typed anywhere was written into this sheet
+                    f.stopPropagation();
+                    g.trigger("blur")
                 }
             }),
             $("#luckysheetsheetconfigrename").click(function () {

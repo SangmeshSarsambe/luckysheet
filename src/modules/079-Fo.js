@@ -32,7 +32,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                 , u = e.range[l].column[1];
             for (let d = a; d < o + 1; d++)
                 for (let f = s; f < u + 1 && !(d > t.length - 1); f++)
-                    t[d][f] == null || t[d][f].f == null || t[d][f].f == "" ? formula.delFunctionGroup(d, f, e.sheetIndex) : t[d][f] != null && t[d][f].f != null && t[d][f].f.length > 0 && formula.insertUpdateFunctionGroup(d, f, e.sheetIndex)
+                    t[d] == null || t[d][f] == null || t[d][f].f == null || t[d][f].f == "" ? formula.delFunctionGroup(d, f, e.sheetIndex) : t[d][f] != null && t[d][f].f != null && t[d][f].f.length > 0 && formula.insertUpdateFunctionGroup(d, f, e.sheetIndex)
         }
     }
     var Fp, _n, Fo = lazyInit(() => {
@@ -330,7 +330,10 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                             ar(),
                             Wa());
                 tl(e),
-                    n.range && (store.luckysheet_select_save = n.range,
+                    // (custom fix) give the selection its own copy: sharing the history entry's
+                    // range object meant that clicking another cell rewrote the entry, and the
+                    // next undo/redo of that entry crashed
+                    n.range && (store.luckysheet_select_save = lsDeepCopyArray(n.range),
                         showSelectionHighlight()),
                     store.clearjfundo = !0;
                 let t = cu(je({}, n), {
@@ -573,7 +576,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                             }),
                             ar(),
                             Wa());
-                e.range && (store.luckysheet_select_save = e.range,
+                e.range && (store.luckysheet_select_save = lsDeepCopyArray(e.range),
                     showSelectionHighlight()),
                     store.clearjfundo = !0
             }
