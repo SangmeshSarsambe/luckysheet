@@ -756,7 +756,7 @@ import { Ky, Zy } from "./121-c1.js";
             a === l ? (refreshGrid(s, [{
                 row: [e, e],
                 column: [n, n]
-            }], void 0, !1), formula.execFunctionGroup(e, n, null, l)) : store.luckysheetfile[a].data = s,
+            }], void 0, !1), formula.execFunctionGroup(e, n, null, store.luckysheetfile[l].index)) : store.luckysheetfile[a].data = s,
             o && typeof o == "function" && o(u)
     }
     function qp(e, n, t, l = {}) {
@@ -853,9 +853,11 @@ import { Ky, Zy } from "./121-c1.js";
         }
         );
         let d = lsDeepCopyArray(s.data);
+        // (custom fix) undo is recorded for the replaced cells, not for the current selection
+        let _ranges = l.map(c => ({ row: [c.row, c.row], column: [c.column, c.column] }));
         return s.data.length = 0,
             s.data.push(...u),
-            s.index == store.currentSheetIndex && refreshGrid(d, void 0, void 0, !0, !1),
+            s.index == store.currentSheetIndex && _ranges.length > 0 && refreshGrid(d, _ranges, void 0, !0, !1),
             redrawGrid(),
             t.success && typeof t.success == "function" && t.success(l),
             l
@@ -1973,9 +1975,7 @@ import { Ky, Zy } from "./121-c1.js";
                 "error";
         for (let u = o.row[0]; u <= o.row[1]; u++)
             for (let d = o.column[0]; d <= o.column[1]; d++)
-                console.log("r", u),
-                    console.log("c", d),
-                    Ka(u, d, {
+                Ka(u, d, {
                         [e]: n
                     }, {
                         order: s,
@@ -2006,19 +2006,53 @@ import { Ky, Zy } from "./121-c1.js";
             return tooltip.info("The range parameter is invalid.", "");
         let d = store.luckysheetfile[s]
             , f = [];
+        // (custom fix) the cells are changed in place below, so take the "before" copy of
+        // the affected ranges first; undo used to find nothing to restore, and was recorded
+        // against the current selection instead of these ranges
+        let _before = {};
         for (let g = 0; g < o.length; g++)
-            f.push(nm(e, n, {
-                range: o[g],
-                order: s
-            }));
+            for (let r = o[g].row[0]; r <= o[g].row[1]; r++) {
+                let row = d.data && d.data[r];
+                _before[r] || (_before[r] = {});
+                for (let c = o[g].column[0]; c <= o[g].column[1]; c++)
+                    _before[r][c] = row && row[c] != null ? lsDeepCopyObject(row[c]) : null
+            }
+        let _cfgBefore = e == "bd" ? lsDeepCopyObject(d.config) : null;
+        if (e == "bd") {
+            // (custom fix) a border is not a cell property: it belongs in config.borderInfo,
+            // otherwise it is never drawn
+            if (n == null || typeof n != "object")
+                return tooltip.info("The border value must be an object such as { borderType, style, color }.", "");
+            d.config == null && (d.config = {});
+            Array.isArray(d.config.borderInfo) || (d.config.borderInfo = []);
+            for (let g = 0; g < o.length; g++) {
+                let _bi = je({
+                    rangeType: "range",
+                    borderType: "border-all",
+                    color: "#000",
+                    style: "1"
+                }, n);
+                _bi.range = [{ row: o[g].row.slice(), column: o[g].column.slice() }];
+                d.config.borderInfo.push(_bi)
+            }
+        } else
+            for (let g = 0; g < o.length; g++)
+                f.push(nm(e, n, {
+                    range: o[g],
+                    order: s
+                }));
         let m = lsDeepCopyArray(d.data);
         if (f.some(g => g === "error"))
             return d.data.length = 0,
                 d.data.push(...m),
                 !1;
+        // borders live in the sheet config: record them as a config change so undo restores them
+        let _cfgAfter = null;
+        _cfgBefore && (_cfgAfter = lsDeepCopyObject(d.config), d.config = _cfgBefore, d.index == store.currentSheetIndex && (store.config = _cfgBefore));
         d.data.length = 0,
             d.data.push(...m),
-            d.index == store.currentSheetIndex && refreshGrid(m, void 0, void 0, !0, !1),
+            d.index == store.currentSheetIndex && refreshGrid(m, o.map(g => ({ row: g.row, column: g.column })), _cfgAfter ? { cfg: _cfgAfter } : void 0, !0, !1, !1, void 0, _before),
+            d.index != store.currentSheetIndex && _cfgAfter && (d.config = _cfgAfter),
             redrawGrid(),
             u && typeof u == "function"
     }
