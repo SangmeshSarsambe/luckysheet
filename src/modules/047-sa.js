@@ -13,6 +13,8 @@ import { mr } from "./067-mr.condition-format.js";
 import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { _shiftCrossSheetReference } from "./099-ht.js";
+import { methods } from "./049-Pl.js";
+import { lsShiftRefsForDeletedCells } from "./099-ht.js";
 
     function Sr(e, n, t, l, a) {
         if (a = a != null ? a : store.currentSheetIndex,
@@ -943,7 +945,9 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
     }
     function oa(e, n, t, l, a, o) {
         if (o = o || store.currentSheetIndex,
-            !qr(o) || !method.createHookFunction("rangeDeleteBefore", r, c))
+            // (custom fix) was "method.createHookFunction(..., r, c)": an undefined name, so every
+            // delete-cells call (API and right-click "delete, shift up/left") failed
+            !qr(o) || !methods.createHookFunction("rangeDeleteBefore", { row: [n, t], column: [l, a] }, e))
             return;
         let s = sheetPosition(o)
             , u = store.luckysheetfile[s]
@@ -1000,7 +1004,23 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
         }
         g.merge = y;
         let v = u.calcChain
-            , k = [];
+            , k = []
+            , _lsChanged = []
+            , _lsCross = [];
+        // formulas on other sheets that point into the block
+        for (let _s = 0; _s < store.luckysheetfile.length; _s++) {
+            let _sh = store.luckysheetfile[_s];
+            if (_sh === u) continue;
+            let _visit = (cell, r, c) => {
+                if (!cell || typeof cell.f != "string" || cell.f.indexOf("!") < 0) return;
+                let _nf = lsShiftRefsForDeletedCells(cell.f, _sh.name, u.name, e, n, t, l, a);
+                _nf !== cell.f && (_lsCross.push({ sheetIndex: _sh.index, r: r, c: c, before: cell.f, after: _nf }), cell.f = _nf)
+            };
+            if (Array.isArray(_sh.data) && _sh.data.length)
+                _sh.data.forEach((row, r) => row && row.forEach((cell, c) => _visit(cell, r, c)));
+            else if (Array.isArray(_sh.celldata))
+                _sh.celldata.forEach(cd => cd && _visit(cd.v, cd.r, cd.c))
+        }
         if (v != null && v.length > 0)
             for (let F = 0; F < v.length; F++) {
                 let N = lsDeepCopyObject(v[F])
@@ -1009,11 +1029,12 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
                     , P = N.index
                     , z = getCellFormula(D, E, P);
                 if (!!z && (D < n || D > t || E < l || E > a)) {
-                    let O;
-                    e == "moveLeft" ? (O = "=" + formula.functionStrChange(z, "del", "col", null, l, m),
-                        E > a && D >= n && D <= t && (N.c = E - m)) : e == "moveUp" && (O = "=" + formula.functionStrChange(z, "del", "row", null, n, f),
-                            D > t && E >= l && E <= a && (N.r = D - f)),
+                    // (custom fix) only references into the shifted block move; the old code
+                    // treated the block as whole deleted rows/columns
+                    let O = lsShiftRefsForDeletedCells(z, u.name, u.name, e, n, t, l, a);
+                    e == "moveLeft" ? E > a && D >= n && D <= t && (N.c = E - m) : e == "moveUp" && D > t && E >= l && E <= a && (N.r = D - f),
                         d[D][E] && d[D][E].f == z && (d[D][E].f = O),
+                        O !== z && _lsChanged.push({ r: N.r, c: N.c, i: u.index }),
                         k.push(N)
                 }
             }
@@ -1238,13 +1259,17 @@ import { _shiftCrossSheetReference } from "./099-ht.js";
             for (let F = n; F <= t; F++)
                 d[F].splice(l, m),
                     d[F] = d[F].concat(I);
-        _dependencyInvalidate("move-delete-cells-in-range");
+        // (custom fix) was a bare _dependencyInvalidate(...) call: not defined here
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("move-delete-cells-in-range");
+        formula._rangeTextCacheClear && formula._rangeTextCacheClear();
         u.index == store.currentSheetIndex ? $i(d, g, {
             type: e,
             str: n,
             edr: t,
             stc: l,
-            edc: a
+            edc: a,
+            changed: _lsChanged,
+            cross: _lsCross
         }, k, x, S, T, R) : (u.data = d,
             u.config = g,
             u.calcChain = k,

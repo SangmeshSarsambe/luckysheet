@@ -17,7 +17,34 @@ import { $e, mr } from "./067-mr.condition-format.js";
 import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Lt, Xt, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
-import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
+import { typeOf, _shiftCrossSheetReference, ht, ra, xe, lsMoveRefs } from "./099-ht.js";
+
+
+    // (custom) apply a cut + paste: record undo for every changed range, remember formula
+    // text changed on other sheets (undo/redo put it back / re-apply it), and recalculate
+    // everything that read the moved cells
+    function lsFinishMove(N, ranges, se, cross, srcIndex, sameSheet, u, d, f, m, x, C, S, _) {
+        formula._rangeTextCacheClear && formula._rangeTextCacheClear();
+        formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("move-range");
+        let before = store.jfredo.length;
+        refreshGrid(N, ranges, se, !1, true, false, store.flowdata);
+        let entry = store.jfredo.length > before ? store.jfredo[store.jfredo.length - 1] : null;
+        entry && cross.length && (entry.cross = cross);
+        let seeds = [];
+        ranges.forEach(rg => { for (let r = rg.row[0]; r <= rg.row[1]; r++) for (let c = rg.column[0]; c <= rg.column[1]; c++) seeds.push({ r: r, c: c, i: store.currentSheetIndex }); });
+        if (!sameSheet) for (let r = u; r <= d; r++) for (let c = f; c <= m; c++) seeds.push({ r: r, c: c, i: srcIndex });
+        cross.forEach(p => seeds.push({ r: p.r, c: p.c, i: p.sheetIndex }));
+        lsState.noPrune++;
+        try {
+            formula.execFunctionExist = seeds;
+            formula.execFunctionGroup(null, null, null, null);
+        } finally {
+            lsState.noPrune--;
+            formula.execFunctionExist = null
+        }
+        formula.groupValuesRefresh();
+        formula.execFunctionGlobalData = null
+    }
 
     var wp, selection, qa = lazyInit(() => {
         Xt();
@@ -838,6 +865,8 @@ import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     }
                 }
 
+                const _srcName = store.luckysheetfile[sheetPosition(s)].name,
+                    _dstName = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].name;
                 // ---- Paste into target ----
                 let JMap = {};
                 let ue = x - u;   // row shift
@@ -896,14 +925,11 @@ import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                             oe = lsDeepCopyObject(v[rr][cc]);
                         }
 
-                        // Formula shifting for CUT (same as copy – move maintains relative references)
+                        // (custom fix) a moved formula keeps pointing at the same cells; only
+                        // references into the moved block itself follow it (it used to be
+                        // shifted like a copy, which changed what it computed)
                         if (oe != null && oe.f != null) {
-                            let Fe = oe.f;
-
-                            if (ue > 0) Fe = "=" + formula.functionCopy(Fe, "down", ue);
-                            if (ue < 0) Fe = "=" + formula.functionCopy(Fe, "up", Math.abs(ue));
-                            if (he > 0) Fe = "=" + formula.functionCopy(Fe, "right", he);
-                            if (he < 0) Fe = "=" + formula.functionCopy(Fe, "left", Math.abs(he));
+                            let Fe = lsMoveRefs(oe.f, _srcName, _dstName, _srcName, _dstName, u, d, f, m, ue, he);
 
                             lsState.cellDataCache = null;
                             let ae = formula.execfunction(Fe, G, pe, void 0);
@@ -1089,6 +1115,31 @@ import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                     q = srcDV;
                 }
 
+                // ---- (custom fix) formulas everywhere that point into the moved block follow it ----
+                let _changedHere = [], _cross = [];
+                for (let _si = 0; _si < store.luckysheetfile.length; _si++) {
+                    let _sh = store.luckysheetfile[_si];
+                    let _isDst = _sh.index == store.currentSheetIndex, _isSrc = _sh.index == s;
+                    let _grid = _isDst ? N : (_isSrc && !sameSheet ? srcFlow : _sh.data);
+                    let _visit = (cell, r, c) => {
+                        if (!cell || typeof cell.f != "string") return;
+                        if (_isDst && r >= x && r <= C && c >= S && c <= _) return; // just pasted
+                        let _nf = lsMoveRefs(cell.f, _sh.name, _sh.name, _srcName, _dstName, u, d, f, m, ue, he);
+                        if (_nf === cell.f) return;
+                        if (_isDst || (_isSrc && sameSheet)) cell.f = _nf, _changedHere.push({ r: r, c: c });
+                        else _cross.push({ sheetIndex: _sh.index, r: r, c: c, before: cell.f, after: _nf }), cell.f = _nf;
+                    };
+                    if (Array.isArray(_grid) && _grid.length)
+                        _grid.forEach((row, r) => row && row.forEach((cell, c) => _visit(cell, r, c)));
+                    else if (Array.isArray(_sh.celldata))
+                        _sh.celldata.forEach(cd => cd && _visit(cd.v, cd.r, cd.c));
+                }
+                // undo and recalculation cover the destination, the emptied source (same
+                // sheet) and every formula rewritten above
+                let _ranges = [{ row: [x, C], column: [S, _] }];
+                sameSheet && _ranges.push({ row: [u, d], column: [f, m] });
+                _changedHere.forEach(p => _ranges.push({ row: [p.r, p.r], column: [p.c, p.c] }));
+
                 // ---- Update selection bounds to pasted region ----
                 w.row = [x, C];
                 w.column = [S, _];
@@ -1097,40 +1148,10 @@ import { typeOf, _shiftCrossSheetReference, ht, ra, xe } from "./099-ht.js";
                 if (o || P > 0 || z > 0) {
                     l = yl(N, x, C, l);
                     const se = { cfg: l, RowlChange: !0, cdformat: ce, dataVerification: q };
-                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
-
-
-                    _shiftCrossSheetReference({
-                        type: "moveRange",
-                        fromSheetIndex: s,                 // source sheet index
-                        toSheetIndex: store.currentSheetIndex, // destination sheet index
-                        fromRowIndex: u,
-                        fromColIndex: f,
-                        rowCount: (d - u + 1),
-                        colCount: (m - f + 1),
-                        toRowIndex: x,
-                        toColIndex: S,
-                        partialPolicy: "keep"              // or "ref"
-                    });
-
+                    lsFinishMove(N, _ranges, se, _cross, s, sameSheet, u, d, f, m, x, C, S, _);
                 } else {
                     const se = { cfg: l, cdformat: ce, dataVerification: q };
-                    refreshGrid(N, store.luckysheet_select_save, se, true, true, false, store.flowdata);
-
-
-                    _shiftCrossSheetReference({
-                        type: "moveRange",
-                        fromSheetIndex: s,                 // source sheet index
-                        toSheetIndex: store.currentSheetIndex, // destination sheet index
-                        fromRowIndex: u,
-                        fromColIndex: f,
-                        rowCount: (d - u + 1),
-                        colCount: (m - f + 1),
-                        toRowIndex: x,
-                        toColIndex: S,
-                        partialPolicy: "keep"              // or "ref"
-                    });
-
+                    lsFinishMove(N, _ranges, se, _cross, s, sameSheet, u, d, f, m, x, C, S, _);
                     showSelectionHighlight();
                 }
             },

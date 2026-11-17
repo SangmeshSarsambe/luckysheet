@@ -655,7 +655,12 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
             p._dependencyFormulaFor = function (r, c, index) {
                 const liveCell = getCellObject(r, c, index);
                 if (liveCell != null) return liveCell.f || null;
-                return sheetManage.getSheetByIndex(index)?.celldata?.find(x => x?.r === r && x?.c === c)?.v?.f || null;
+                // (custom fix) celldata is the snapshot from load time: only use it for a sheet
+                // whose grid has not been built yet. Otherwise an emptied cell that had a formula
+                // when the file was loaded was treated as a formula again (and written back).
+                const sh = sheetManage.getSheetByIndex(index);
+                if (sh && Array.isArray(sh.data) && sh.data.length) return null;
+                return sh?.celldata?.find(x => x?.r === r && x?.c === c)?.v?.f || null;
             },
             p._dependencyBuild = function () {
                 try {
@@ -1208,7 +1213,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
                     // circular reference is found. Switch off with
                     //   luckysheet.config.skipUnchangedDependents = false
                     const mustEval = graph.seeds || null;
-                    let prune = mustEval !== null && !(settings && settings.skipUnchangedDependents === false);
+                    let prune = mustEval !== null && !(settings && settings.skipUnchangedDependents === false) && !(lsState.noPrune > 0);
                     const changed = new Set();
                     let evaluated = 0, skipped = 0, _evalMs = 0;
                     const evalNode = (k, parents) => {

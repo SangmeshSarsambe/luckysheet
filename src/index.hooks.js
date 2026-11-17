@@ -14,6 +14,7 @@ import { initFunctionList } from "./modules/119-l1.js";
 import { dropCell } from "./modules/052-Zs.drop-cell-autofill.js";
 import { selection } from "./modules/068-qa.selection-copy-paste.js";
 import { Ks, Ur } from "./modules/051-za.js";
+import { lsMoveRefs, lsShiftRefsForDeletedCells } from "./modules/099-ht.js";
 import { lsState } from "./engine/state.js";
 import { lsResetCaches } from "./engine/state.js";
 
@@ -21,6 +22,6 @@ const api = lv();
 api.__internals = {
   get p() { return formula; }, get h() { return store; }, get me() { return settings; }, get ve() { return sheetManage; },
   get ne() { return server; }, get we() { return editor; }, get dropCell() { return dropCell; }, get selection() { return selection; },
-  nr: getCellData, Ye: refreshGrid, Ft: getAllSheets, initFunctions: initFunctionList, lsState, lsResetCaches, borderMapWindow: Ks, borderMapAll: Ur,
+  nr: getCellData, Ye: refreshGrid, Ft: getAllSheets, initFunctions: initFunctionList, lsState, lsResetCaches, borderMapWindow: Ks, borderMapAll: Ur, moveRefs: lsMoveRefs, shiftRefsForDeletedCells: lsShiftRefsForDeletedCells,
 };
 export default api;

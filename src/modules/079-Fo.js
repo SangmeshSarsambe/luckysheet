@@ -1,3 +1,4 @@
+import { lsState } from "../engine/state.js";
 import { lazyInit, cu, je } from "./000-runtime-header.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
@@ -20,6 +21,29 @@ import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from "./099-ht.js";
 
+    // (custom) formula text on other sheets changed by "delete cells": put back (undo) or
+    // re-apply (redo)
+    function lsApplyCrossText(ctrl, which) {
+        if (!ctrl || !Array.isArray(ctrl.cross)) return;
+        for (const x of ctrl.cross) {
+            const sh = store.luckysheetfile[sheetPosition(x.sheetIndex)];
+            if (!sh) continue;
+            let cell = sh.data && sh.data[x.r] ? sh.data[x.r][x.c] : null;
+            if (!cell && Array.isArray(sh.celldata)) { const cd = sh.celldata.find(q => q && q.r === x.r && q.c === x.c); cell = cd ? cd.v : null; }
+            cell && typeof cell == "object" && (cell.f = x[which]);
+        }
+    }
+    // (custom) recalculate formulas on other sheets whose text was restored / re-applied
+    function lsRecalcCross(entry) {
+        formula.execFunctionExist = entry.cross.map(p => ({ r: p.r, c: p.c, i: p.sheetIndex }));
+        try {
+            formula.execFunctionGroup(null, null, null, null)
+        } finally {
+            formula.execFunctionExist = null
+        }
+        formula.groupValuesRefresh();
+        formula.execFunctionGlobalData = null
+    }
     function Mo(e, n = "redo") {
         if (e == null)
             return;
@@ -56,6 +80,14 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
         Pl();
         Fp = {
             redo: function (e) {
+                lsState.noPrune++;
+                try {
+                    return this._redoImpl(e)
+                } finally {
+                    lsState.noPrune--
+                }
+            },
+            _redoImpl: function (e) {
                 if (store.jfredo.length == 0)
                     return;
                 let n = store.jfredo.pop();
@@ -63,6 +95,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                     store.clearjfundo = !1,
                     sheetManage.hasSheet(n.sheetIndex) && store.currentSheetIndex != n.sheetIndex && sheetManage.changeSheetExec(n.sheetIndex),
                     n.type == "datachange") {
+                    n.cross && (lsApplyCrossText(n, "before"), formula._dependencyInvalidate && formula._dependencyInvalidate("undo-move"));
                     Mo(n);
                     let l = {
                         cfg: n.config,
@@ -72,7 +105,8 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         dynamicArray: n.dynamicArray,
                         hyperlink: n.hyperlink
                     };
-                    refreshGrid(n.data, n.dataRange, l)
+                    refreshGrid(n.data, n.dataRange, l),
+                        n.cross && lsRecalcCross(n)
                 } else if (n.type == "pasteCut") {
                     let l = {
                         sheetIndex: n.source.sheetIndex,
@@ -179,6 +213,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                     }
 
                 } else if (n.type == "deleteCell")
+                    lsApplyCrossText(n.ctrl, "before"),
                     $i(n.data, n.config, n.ctrl, n.calc, n.filterObj, n.cf, n.dataVerification, n.hyperlink);
                 else if (n.type == "showHidRows")
                     store.config = n.config,
@@ -343,6 +378,14 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                 methods.createHookFunction("updated", t)
             },
             undo: function () {
+                lsState.noPrune++;
+                try {
+                    return this._undoImpl()
+                } finally {
+                    lsState.noPrune--
+                }
+            },
+            _undoImpl: function () {
                 if (store.jfundo.length == 0)
                     return;
                 let e = store.jfundo.pop();
@@ -358,8 +401,10 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         dynamicArray: e.curDynamicArray,
                         hyperlink: e.curHyperlink
                     };
+                    e.cross && (lsApplyCrossText(e, "after"), formula._dependencyInvalidate && formula._dependencyInvalidate("redo-move")),
                     Mo(e, "undo"),
-                        refreshGrid(e.curdata, e.range, n)
+                        refreshGrid(e.curdata, e.range, n),
+                        e.cross && lsRecalcCross(e)
                 } else if (e.type == "pasteCut")
                     Va(e.source, e.target, e.RowlChange);
                 else if (e.type == "rangechange")
@@ -437,6 +482,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                     }
                 }
                 else if (e.type == "deleteCell")
+                    lsApplyCrossText(e.ctrl, "after"),
                     $i(e.curData, e.curConfig, e.ctrl, e.curCalc, e.curFilterObj, e.curCf, e.curDataVerification, e.curHyperlink);
                 else if (e.type == "showHidRows")
                     store.config = e.curconfig,

@@ -14,7 +14,11 @@
         xlookupCache: {},
         compiledFormulas: null,
         dependentSheets: null,
-        sheetRefRegex: null
+        sheetRefRegex: null,
+        // > 0 while a whole grid is being swapped in (undo/redo, full refreshes): the
+        // "skip formulas whose inputs did not change" shortcut is not safe then, because the
+        // swapped-in cells already hold their old values
+        noPrune: 0
     };
     // Drops every engine cache. Safe to call at any time between recalculations.
     function lsResetCaches() {

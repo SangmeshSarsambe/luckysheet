@@ -857,7 +857,7 @@ import { Ky, Zy } from "./121-c1.js";
         let _ranges = l.map(c => ({ row: [c.row, c.row], column: [c.column, c.column] }));
         return s.data.length = 0,
             s.data.push(...u),
-            s.index == store.currentSheetIndex && _ranges.length > 0 && refreshGrid(d, _ranges, void 0, !0, !1),
+            s.index == store.currentSheetIndex && _ranges.length > 0 && refreshGrid(d, _ranges, void 0, !0, !1, !1, void 0, u),
             redrawGrid(),
             t.success && typeof t.success == "function" && t.success(l),
             l
@@ -1773,7 +1773,9 @@ import { Ky, Zy } from "./121-c1.js";
             , a = JSON.parse(JSON.stringify(store.luckysheet_select_save))
             , { column: o = 1, range: s = a, order: u = l } = je({}, n)
             , f = store.luckysheetfile[u].config;
+        // (custom fix) a single range (object or "A1:B3") is accepted, not only a list
         if (s && typeof s == "string" && formula.iscelldata(s) && (s = formula.getcellrange(s)),
+            s && !Array.isArray(s) && typeof s == "object" && (s = [s]),
             !s || s.length > 1) {
             de() ? alert(getLocale().drag.noMulti) : tooltip.info(getLocale().drag.noMulti, "");
             return
@@ -1790,7 +1792,7 @@ import { Ky, Zy } from "./121-c1.js";
                 return
             }
         }
-        let m = getDataBySelection(s, u)
+        let m = getDataBySelection(s[0], store.luckysheetfile[u].index)
             , g = [];
         if (m.length === 0)
             return;
@@ -1817,14 +1819,18 @@ import { Ky, Zy } from "./121-c1.js";
                     g.push(m[v][v + o]);
                 break
         }
-        selection.copybyformat(new Event, JSON.stringify(g))
+        // copies the diagonal (as before) and also returns it
+        return selection.copybyformat(new Event("copy"), JSON.stringify(g)),
+            g
     }
     function kg(e = {}) {
         let n = sheetPosition(store.currentSheetIndex)
             , t = JSON.parse(JSON.stringify(store.luckysheet_select_save))
             , { range: l = t, order: a = n } = je({}, e)
             , s = store.luckysheetfile[a].config;
+        // (custom fix) a single range (object or "A1:B3") is accepted, not only a list
         if (l && typeof l == "string" && formula.iscelldata(l) && (l = formula.getcellrange(l)),
+            l && !Array.isArray(l) && typeof l == "object" && (l = [l]),
             !l || l.length > 1) {
             de() ? alert(getLocale().drag.noMulti) : tooltip.info(getLocale().drag.noMulti, "");
             return
@@ -1841,7 +1847,7 @@ import { Ky, Zy } from "./121-c1.js";
                 return
             }
         }
-        let u = getDataBySelection(l, a)
+        let u = getDataBySelection(l[0], store.luckysheetfile[a].index)
             , d = [];
         if (u.length !== 0) {
             for (let f = 0; f < u.length; f++) {
@@ -1855,8 +1861,9 @@ import { Ky, Zy } from "./121-c1.js";
                 }
                 d.push(m)
             }
-            selection.copybyformat(event, JSON.stringify(d))
+            selection.copybyformat(new Event("copy"), JSON.stringify(d))
         }
+        return d
     }
     function bg(e, n = {}) {
         if (typeOf(e) == "string") {
@@ -1947,10 +1954,12 @@ import { Ky, Zy } from "./121-c1.js";
         let y = lsDeepCopyArray(m.data);
         m.data.length = 0,
             m.data.push(...g),
+            // (custom fix) undo "before" comes from the copy taken before any cell was set:
+            // the per-cell writes above can leave the live grid half-updated
             m.index == store.currentSheetIndex && refreshGrid(y, [{
                 row: a.row,
                 column: a.column
-            }], void 0, !0, !1),
+            }], void 0, !0, !1, !1, void 0, g),
             o && redrawGrid(),
             u && typeof u == "function" && u()
     }
@@ -3199,7 +3208,7 @@ import { Ky, Zy } from "./121-c1.js";
             let m = [];
             for (let g = 0; g < u[0].length; g++) {
                 let y = "";
-                u[f] != null && u[f][g] != null && (y = u[f][g],
+                u[f] != null && u[f][g] != null && (y = lsDeepCopyObject(u[f][g]),
                     parseInt(y) != null && u[f][g].ct != null && u[f][g].ct.t == "n" && (e == "minus" ? y.v = y.v - n : e == "multiply" ? y.v = y.v * n : e == "divided" ? y.v = numFormat(y.v / n, 4) : e == "power" ? y.v = Math.pow(y.v, n) : e == "root" ? n == 2 ? y.v = numFormat(Math.sqrt(y.v), 4) : n == 3 && Math.cbrt ? y.v = numFormat(Math.cbrt(y.v), 4) : y.v = numFormat(jfnqrt(y.v, n), 4) : e == "log" ? y.v = numFormat(Math.log(y.v) * 1e4 / Math.log(Math.abs(n)), 4) : y.v = y.v + n,
                         y.v == null ? y.m = "" : y.m = y.v.toString())),
                     m.push(y)

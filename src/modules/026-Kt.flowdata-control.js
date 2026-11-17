@@ -131,12 +131,20 @@ import { Ht, formula } from "./078-Ht.formula-engine.js";
                     let y = [].concat(l[g + o]);
                     for (let v = 0; v < d; v++) {
                         let k = "";
-                        e[g] != null && e[g][v] != null && (k = e[g][v]),
+                        // (custom fix) write copies, so the cells the caller handed in (often the
+                        // live cells) are not shared between the old and the new grid
+                        e[g] != null && e[g][v] != null && (k = e[g][v] !== null && typeof e[g][v] == "object" ? lsCloneDeep(e[g][v]) : e[g][v]),
                             y[v + s] = k
                     }
                     l[g + o] = y
                 }
-                f > 0 || m > 0 ? refreshGridAll(l[0].length, l.length, l, null, store.luckysheet_select_save, "datachangeAll") : refreshRange(l, store.luckysheet_select_save)
+                // (custom fix) record undo for, and recalculate, the block that was written, not
+                // whatever happens to be selected
+                let _written = [{
+                    row: [o, o + u - 1],
+                    column: [s, s + d - 1]
+                }];
+                f > 0 || m > 0 ? refreshGridAll(l[0].length, l.length, l, null, _written, "datachangeAll") : refreshRange(l, _written)
             },
             clearRangeByindex: function (e, n, t, l, a) {
                 let o = sheetPosition(a)

@@ -333,9 +333,15 @@ import { typeOf, ht, xe } from "./099-ht.js";
                                     cell.m = cell.v.toExponential(Math.min(len, 5)).toString();
                                 } else {
                                     const rounded = Math.round(cell.v * 1e9) / 1e9;
+                                    // (custom fix) a cell with its own number/date format keeps it (date
+                                    // fills used to show the serial number)
+                                    if (cell.ct && cell.ct.fa && cell.ct.fa !== "General" && cell.ct.fa !== "@") {
+                                        cell.m = String(mt(cell.ct.fa, rounded));
+                                    } else {
                                     const [mOut, ctOut] = generateCellValue(rounded);
                                     cell.m = String(mOut);
                                     cell.ct = cell.ct || ctOut || { fa: "General", t: "n" };
+                                    }
                                 }
                             } else {
                                 const [mOut, ctOut] = generateCellValue(cell.v);
@@ -542,9 +548,15 @@ import { typeOf, ht, xe } from "./099-ht.js";
                                     cell.m = cell.v.toExponential(Math.min(len, 5)).toString();
                                 } else {
                                     const rounded = Math.round(cell.v * 1e9) / 1e9;
+                                    // (custom fix) a cell with its own number/date format keeps it (date
+                                    // fills used to show the serial number)
+                                    if (cell.ct && cell.ct.fa && cell.ct.fa !== "General" && cell.ct.fa !== "@") {
+                                        cell.m = String(mt(cell.ct.fa, rounded));
+                                    } else {
                                     const [mOut, ctOut] = generateCellValue(rounded);
                                     cell.m = String(mOut);
                                     cell.ct = cell.ct || ctOut || { fa: "General", t: "n" };
+                                    }
                                 }
                             } else {
                                 const [mOut, ctOut] = generateCellValue(cell.v);

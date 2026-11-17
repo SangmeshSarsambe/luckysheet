@@ -1316,4 +1316,120 @@ import { publicApi } from "./122-d1.api-entry.js";
     }
     );
 
-export { Ao, Do, Dr, En, Il, Jc, Ko, typeOf, Ro, Tn, We, Xo, Zc, _shiftCrossSheetReference, ca, cc, checkDeleteDependencies, columnLettersToIndex, df, dl, fa, fixCrossSheetReferencesAfterRename, ht, columnIndexToLetters, ra, rt, sn, xe };
+
+    // (custom) Reference adjustment for "delete cells, shift up/left".
+    // A block of cells (rows r0..r1, columns c0..c1, 0-based) is removed from sheet
+    // targetName; the cells below it (moveUp) or to its right (moveLeft) move into the gap.
+    //   - a reference to a deleted cell becomes #REF!
+    //   - a reference to a moved cell follows it
+    //   - a range is adjusted only when it lies entirely within the moved strip (same
+    //     columns for moveUp, same rows for moveLeft); otherwise it is left unchanged
+    //   - whole-column and whole-row references are left unchanged
+    // formulaSheetName: name of the sheet the formula is on (decides what an unqualified
+    // reference points to). Returns the new formula text (unchanged if nothing applied).
+    function lsShiftRefsForDeletedCells(text, formulaSheetName, targetName, kind, r0, r1, c0, c1) {
+        if (typeof text != "string" || text.charAt(0) != "=")
+            return text;
+        const k = kind == "moveUp" ? r1 - r0 + 1 : c1 - c0 + 1;
+        const colIdx = s => { let n = 0; for (let i = 0; i < s.length; i++) n = n * 26 + s.charCodeAt(i) - 64; return n - 1; };
+        const colTxt = n => { let s = ""; n++; while (n > 0) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+        const unq = s => s.charAt(0) == "'" ? s.slice(1, -1).replace(/''/g, "'") : s;
+        // shift one coordinate along the move axis; returns null when it was deleted
+        const move = v => v < (kind == "moveUp" ? r0 : c0) ? v : v <= (kind == "moveUp" ? r1 : c1) ? null : v - k;
+        const inStrip = (a, b) => kind == "moveUp" ? a >= c0 && b <= c1 : a >= r0 && b <= r1;
+        let out = "", changed = false, i = 0;
+        const re = /((?:'(?:[^']|'')+'|[A-Za-z0-9_.]+)!)?(\$?)([A-Z]{1,3})(\$?)(\d+)(?::(\$?)([A-Z]{1,3})(\$?)(\d+))?/y;
+        while (i < text.length) {
+            const ch = text.charAt(i);
+            if (ch == '"') {
+                let j = i + 1;
+                while (j < text.length) { if (text.charAt(j) == '"') { if (text.charAt(j + 1) == '"') { j += 2; continue; } break; } j++; }
+                out += text.slice(i, j + 1); i = j + 1; continue;
+            }
+            const prev = i > 0 ? text.charAt(i - 1) : "";
+            if (!/[A-Za-z0-9_.$']/.test(prev)) {
+                re.lastIndex = i;
+                const m = re.exec(text);
+                if (m && !/[A-Za-z0-9_(.!]/.test(text.charAt(re.lastIndex) || "")) {
+                    const sheet = m[1] ? unq(m[1].slice(0, -1)) : formulaSheetName;
+                    if (sheet === targetName) {
+                        let ra = +m[5] - 1, ca = colIdx(m[3]), rb = m[9] ? +m[9] - 1 : ra, cb = m[9] ? colIdx(m[7]) : ca;
+                        let rep = null;
+                        if (!m[9]) {
+                            const along = kind == "moveUp" ? ra : ca, across = kind == "moveUp" ? ca : ra;
+                            const lo = kind == "moveUp" ? c0 : r0, hi = kind == "moveUp" ? c1 : r1;
+                            if (across >= lo && across <= hi) {
+                                const nv = move(along);
+                                if (nv === null) rep = "#REF!";
+                                else if (nv !== along) rep = (m[1] || "") + m[2] + (kind == "moveUp" ? m[3] : colTxt(nv)) + m[4] + (kind == "moveUp" ? nv + 1 : m[5]);
+                            }
+                        } else if (inStrip(kind == "moveUp" ? Math.min(ca, cb) : Math.min(ra, rb), kind == "moveUp" ? Math.max(ca, cb) : Math.max(ra, rb))) {
+                            const a0 = kind == "moveUp" ? ra : ca, b0 = kind == "moveUp" ? rb : cb;
+                            const lo = kind == "moveUp" ? r0 : c0, hi = kind == "moveUp" ? r1 : c1;
+                            let na = a0 < lo ? a0 : a0 <= hi ? lo : a0 - k;
+                            let nb = b0 < lo ? b0 : b0 <= hi ? lo - 1 : b0 - k;
+                            if (nb < na) rep = "#REF!";
+                            else if (na !== a0 || nb !== b0) rep = kind == "moveUp"
+                                ? (m[1] || "") + m[2] + m[3] + m[4] + (na + 1) + ":" + m[6] + m[7] + m[8] + (nb + 1)
+                                : (m[1] || "") + m[2] + colTxt(na) + m[4] + m[5] + ":" + m[6] + colTxt(nb) + m[8] + m[9];
+                        }
+                        if (rep !== null) { out += rep; i = re.lastIndex; changed = true; continue; }
+                    }
+                    out += m[0]; i = re.lastIndex; continue;
+                }
+            }
+            out += ch; i++;
+        }
+        return changed ? out : text;
+    }
+
+
+    // (custom) Reference adjustment for moving a block of cells (cut + paste).
+    // The block rows r0..r1 / columns c0..c1 of sheet srcName moves by (dRow, dCol) to sheet
+    // dstName. A reference to a cell inside the block, or a range lying entirely inside it,
+    // follows the cells; everything else keeps pointing where it pointed.
+    //   homeBefore: sheet the formula was on (what an unqualified reference meant)
+    //   homeAfter:  sheet the formula is on now (differs only for the moved formulas when
+    //               the block moves to another sheet)
+    function lsMoveRefs(text, homeBefore, homeAfter, srcName, dstName, r0, r1, c0, c1, dRow, dCol) {
+        if (typeof text != "string" || text.charAt(0) != "=")
+            return text;
+        const colIdx = s => { let n = 0; for (let i = 0; i < s.length; i++) n = n * 26 + s.charCodeAt(i) - 64; return n - 1; };
+        const colTxt = n => { let s = ""; n++; while (n > 0) { s = String.fromCharCode(65 + (n - 1) % 26) + s; n = Math.floor((n - 1) / 26); } return s; };
+        const unq = s => s.charAt(0) == "'" ? s.slice(1, -1).replace(/''/g, "'") : s;
+        const qual = name => /^[A-Za-z_][A-Za-z0-9_.]*$/.test(name) && !/^[A-Za-z]{1,3}\d+$/.test(name) ? name + "!" : "'" + name.replace(/'/g, "''") + "'!";
+        const inside = (r, c) => r >= r0 && r <= r1 && c >= c0 && c <= c1;
+        let out = "", changed = false, i = 0;
+        const re = /((?:'(?:[^']|'')+'|[A-Za-z0-9_.]+)!)?(\$?)([A-Z]{1,3})(\$?)(\d+)(?::(\$?)([A-Z]{1,3})(\$?)(\d+))?/y;
+        while (i < text.length) {
+            const ch = text.charAt(i);
+            if (ch == '"') {
+                let j = i + 1;
+                while (j < text.length) { if (text.charAt(j) == '"') { if (text.charAt(j + 1) == '"') { j += 2; continue; } break; } j++; }
+                out += text.slice(i, j + 1); i = j + 1; continue;
+            }
+            const prev = i > 0 ? text.charAt(i - 1) : "";
+            if (!/[A-Za-z0-9_.$']/.test(prev)) {
+                re.lastIndex = i;
+                const m = re.exec(text);
+                if (m && !/[A-Za-z0-9_(.!]/.test(text.charAt(re.lastIndex) || "")) {
+                    const sheet = m[1] ? unq(m[1].slice(0, -1)) : homeBefore;
+                    let ra = +m[5] - 1, ca = colIdx(m[3]), rb = m[9] ? +m[9] - 1 : ra, cb = m[9] ? colIdx(m[7]) : ca;
+                    let moves = sheet === srcName && inside(Math.min(ra, rb), Math.min(ca, cb)) && inside(Math.max(ra, rb), Math.max(ca, cb));
+                    let newSheet = moves ? dstName : sheet;
+                    if (moves) { ra += dRow; rb += dRow; ca += dCol; cb += dCol; }
+                    // prefix: keep the original one unless the target sheet changed or the
+                    // formula itself moved to another sheet
+                    let prefix = m[1] || "";
+                    if (newSheet !== sheet || (!m[1] && newSheet !== homeAfter)) prefix = newSheet === homeAfter && !m[1] ? "" : qual(newSheet);
+                    const rep = prefix + m[2] + colTxt(ca) + m[4] + (ra + 1) + (m[9] ? ":" + m[6] + colTxt(cb) + m[8] + (rb + 1) : "");
+                    if (rep !== m[0]) changed = true;
+                    out += rep; i = re.lastIndex; continue;
+                }
+            }
+            out += ch; i++;
+        }
+        return changed ? out : text;
+    }
+
+export { lsMoveRefs, lsShiftRefsForDeletedCells, Ao, Do, Dr, En, Il, Jc, Ko, typeOf, Ro, Tn, We, Xo, Zc, _shiftCrossSheetReference, ca, cc, checkDeleteDependencies, columnLettersToIndex, df, dl, fa, fixCrossSheetReferencesAfterRename, ht, columnIndexToLetters, ra, rt, sn, xe };

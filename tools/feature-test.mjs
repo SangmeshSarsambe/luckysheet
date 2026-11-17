@@ -23,9 +23,9 @@ if (process.argv[2] === '--diff') {
     if (JSON.stringify(x.after) !== JSON.stringify(y.after)) {
       const keys = new Set([...Object.keys(x.after || {}), ...Object.keys(y.after || {})]);
       const d = [...keys].filter(k => JSON.stringify((x.after || {})[k]) !== JSON.stringify((y.after || {})[k]));
-      parts.push('state differs at ' + d.length + ': ' + d.slice(0, 6).map(k => `${k} ${JSON.stringify((x.after || {})[k])} | ${JSON.stringify((y.after || {})[k])}`).join('  ;  ').slice(0, 700));
+      parts.push('state differs at ' + d.length + ': ' + d.slice(0, 6).map(k => `${k} ${String(JSON.stringify((x.after || {})[k]))} | ${String(JSON.stringify((y.after || {})[k]))}`).join('  ;  ').slice(0, 700));
     }
-    if (JSON.stringify(x.result) !== JSON.stringify(y.result)) parts.push(`result ${JSON.stringify(x.result).slice(0, 150)} | ${JSON.stringify(y.result).slice(0, 150)}`);
+    if (JSON.stringify(x.result) !== JSON.stringify(y.result)) parts.push(`result ${String(JSON.stringify(x.result)).slice(0, 150)} | ${String(JSON.stringify(y.result)).slice(0, 150)}`);
     if (x.error !== y.error) parts.push(`error ${x.error} | ${y.error}`);
     if (x.undoOk !== y.undoOk) parts.push(`undo restores: ${x.undoOk} | ${y.undoOk}`);
     if (x.stale !== y.stale) parts.push(`stale formula values: ${x.stale} | ${y.stale}`);
@@ -100,7 +100,7 @@ const OPS = [
   ['data validation dropdown', `luckysheet.setDataVerification({ type: 'dropdown', value1: 'a,b,c' }, { range: ${R(0, 2, 6, 6)} })`],
   ['data validation number between', `luckysheet.setDataVerification({ type: 'number', type2: 'bw', value1: '1', value2: '10' }, { range: ${R(0, 4, 0, 0)} })`],
   ['data validation then delete', `luckysheet.setDataVerification({ type: 'dropdown', value1: 'a,b' }, { range: ${R(0, 2, 6, 6)} }); luckysheet.deleteDataVerification({ range: ${R(0, 2, 6, 6)} })`],
-  ['validate a value (getter)', `luckysheet.setDataVerification({ type: 'number', type2: 'bw', value1: '1', value2: '10' }, { range: ${R(0, 4, 0, 0)} }); return [luckysheet.validateCellValue ? luckysheet.validateCellValue(5, { r: 0, c: 0 }) : null, luckysheet.validateCellValue ? luckysheet.validateCellValue(50, { r: 0, c: 0 }) : null]`],
+  ['validateCellValue (evaluates a formula at a cell)', `return JSON.stringify(luckysheet.validateCellValue(luckysheet.__internals.h.luckysheetfile[window.__order('Main')], 20, 5, '=SUM(A1:A10)*2'))`],
   ['find "apple"', `return JSON.stringify(luckysheet.find('apple') || null)`],
   ['find a number', `return JSON.stringify((luckysheet.find('10') || []).map(c => [c.row, c.column]))`],
   ['replace in Data', `luckysheet.setSheetActive(window.__order('Data')); return JSON.stringify(luckysheet.replace('100', '150') || null)`],
@@ -112,8 +112,26 @@ const OPS = [
   ['insert image then delete', `luckysheet.insertImage('${IMG}', { rowIndex: 15, colIndex: 3 }); await new Promise(r => setTimeout(r, 600)); const ids = Object.keys(luckysheet.__internals.h.luckysheetfile[window.__order('Main')].images || {}); if (ids.length) luckysheet.deleteImage({ idList: ids }); return ids.length`],
   ['sheet colour', `luckysheet.setSheetColor('#ff0000', { order: window.__order('Data') })`],
   ['sheet zoom', `luckysheet.setSheetZoom(1.5)`],
-  ['sheet order', `luckysheet.setSheetOrder({ [luckysheet.__internals.h.luckysheetfile[window.__order('Extra')].index]: 0, [luckysheet.__internals.h.luckysheetfile[window.__order('Main')].index]: 1, [luckysheet.__internals.h.luckysheetfile[window.__order('Data')].index]: 2 })`],
+  ['sheet order', `const F = luckysheet.__internals.h.luckysheetfile; luckysheet.setSheetOrder([{ index: F[window.__order('Extra')].index, order: 0 }, { index: F[window.__order('Main')].index, order: 1 }, { index: F[window.__order('Data')].index, order: 2 }]); return luckysheet.__internals.h.luckysheetfile.map(s => s.name).join(',')`],
   ['workbook name', `luckysheet.setWorkbookName('Book X'); return luckysheet.getWorkbookName ? luckysheet.getWorkbookName() : null`],
+  // ---- autofill (drag-fill) through the same object the fill handle uses ----
+  ['autofill series down (1,2 -> 3..8)', `luckysheet.setCellValue(0, 6, 1); luckysheet.setCellValue(1, 6, 2); await window.__fill([0, 1, 6, 6], [2, 7, 6, 6], 'down', '1'); return luckysheet.flowdata().slice(0, 8).map(r => r[6] && r[6].v).join(',')`],
+  ['autofill copy down (1,2 -> 1,2,1,2..)', `luckysheet.setCellValue(0, 6, 1); luckysheet.setCellValue(1, 6, 2); await window.__fill([0, 1, 6, 6], [2, 7, 6, 6], 'down', '0'); return luckysheet.flowdata().slice(0, 8).map(r => r[6] && r[6].v).join(',')`],
+  ['autofill text with number (Item1 -> Item2..)', `luckysheet.setCellValue(0, 6, 'Item1'); await window.__fill([0, 0, 6, 6], [1, 4, 6, 6], 'down', '1'); return luckysheet.flowdata().slice(0, 5).map(r => r[6] && r[6].v).join(',')`],
+  ['autofill dates by day', `luckysheet.setCellValue(0, 6, '2026-01-30'); await window.__fill([0, 0, 6, 6], [1, 4, 6, 6], 'down', '4'); return luckysheet.flowdata().slice(0, 5).map(r => r[6] && r[6].m).join(',')`],
+  ['autofill dates by month', `luckysheet.setCellValue(0, 6, '2026-01-31'); await window.__fill([0, 0, 6, 6], [1, 4, 6, 6], 'down', '6'); return luckysheet.flowdata().slice(0, 5).map(r => r[6] && r[6].m).join(',')`],
+  ['autofill formula down', `luckysheet.setCellValue(0, 6, '=A1*2'); await window.__fill([0, 0, 6, 6], [1, 9, 6, 6], 'down', '1'); return luckysheet.flowdata().slice(0, 10).map(r => r[6] && (r[6].f + '=' + r[6].v)).join(' ')`],
+  ['autofill formula right', `luckysheet.setCellValue(11, 0, '=A1+B1'); await window.__fill([11, 11, 0, 0], [11, 11, 1, 4], 'right', '1'); return luckysheet.flowdata()[11].slice(0, 5).map(c => c && (c.f + '=' + c.v)).join(' ')`],
+  ['autofill formula up', `luckysheet.setCellValue(20, 6, '=A10+1'); await window.__fill([20, 20, 6, 6], [16, 19, 6, 6], 'up', '1'); return luckysheet.flowdata().slice(16, 21).map(r => r[6] && (r[6].f + '=' + r[6].v)).join(' ')`],
+  ['autofill formula left', `luckysheet.setCellValue(11, 9, '=E1+1'); await window.__fill([11, 11, 9, 9], [11, 11, 6, 8], 'left', '1'); return luckysheet.flowdata()[11].slice(6, 10).map(c => c && (c.f + '=' + c.v)).join(' ')`],
+  ['autofill formats only', `luckysheet.setRangeFormat('bg', '#00ff00', { range: ${R(0, 0, 0, 0)} }); await window.__fill([0, 0, 0, 0], [1, 3, 0, 0], 'down', '2'); return luckysheet.flowdata().slice(0, 4).map(r => r[0] && r[0].bg + ':' + r[0].v).join(',')`],
+  // ---- copy / paste / cut ----
+  ['copy formulas C1:C3 -> J5', `await window.__paste('copy', [0, 2, 2, 2], [4, 9]); return luckysheet.flowdata().slice(4, 7).map(r => r[9] && (r[9].f + '=' + r[9].v)).join(' ')`],
+  ['copy values+formats A1:B3 -> H1', `luckysheet.setRangeFormat('bl', 1, { range: ${R(0, 0, 0, 1)} }); await window.__paste('copy', [0, 2, 0, 1], [0, 7]); return luckysheet.flowdata().slice(0, 3).map(r => [r[7] && r[7].v, r[7] && r[7].bl].join('/')).join(',')`],
+  ['paste values only C1:C3 -> J5', `await window.__paste('values', [0, 2, 2, 2], [4, 9]); return luckysheet.flowdata().slice(4, 7).map(r => r[9] && (r[9].f + '=' + r[9].v)).join(' ')`],
+  ['cut A1:A3 -> H1 (references follow)', `await window.__paste('cut', [0, 2, 0, 0], [0, 7]); return [luckysheet.getCellValue(0, 2, { type: 'f' }), luckysheet.getCellValue(0, 2)].join(' = ')`],
+  ['cut a formula C2 -> J2', `await window.__paste('cut', [1, 1, 2, 2], [1, 9]); return [luckysheet.getCellValue(1, 9, { type: 'f' }), luckysheet.getCellValue(1, 9), luckysheet.getCellValue(7, 2)].join(' | ')`],
+  ['copy a block from Data into Main', `luckysheet.setSheetActive(window.__order('Data')); window.__copyFrom = luckysheet.__internals.h.currentSheetIndex; luckysheet.setSheetActive(window.__order('Main')); await window.__paste('copy', [0, 4, 0, 1], [20, 0], window.__copyFrom); return luckysheet.flowdata().slice(20, 25).map(r => r[1] && (r[1].f + '=' + r[1].v)).join(' ')`],
   ['refreshFormula (full recalculation)', `await new Promise(res => { let d = false; const f = () => { if (!d) { d = true; res(); } }; try { luckysheet.refreshFormula(f); } catch (e) { f(); } setTimeout(f, 1500); })`],
   // getters (read-only)
   ['getCellValue', `return [luckysheet.getCellValue(0, 2), luckysheet.getCellValue(0, 2, { type: 'f' }), luckysheet.getCellValue(0, 2, { type: 'm' }), luckysheet.getCellValue(3, 2)]`],
@@ -153,9 +171,10 @@ async function freshPage() {
         st[p + '#order'] = sh.order;
         st[p + '#cfg'] = pick(sh.config || {}, ['merge', 'rowlen', 'columnlen', 'rowhidden', 'colhidden', 'borderInfo', 'customHeight', 'customWidth']);
         st[p + '#frozen'] = sh.frozen || null;
-        st[p + '#filter'] = [sh.filter_select || null, sh.filter || null];
-        st[p + '#cf'] = sh.luckysheet_conditionformat_save || null;
-        st[p + '#dv'] = sh.dataVerification || null;
+        const _e = x => x == null || (typeof x === 'object' && Object.keys(x).length === 0) ? null : x;
+        st[p + '#filter'] = [_e(sh.filter_select), _e(sh.filter)];
+        st[p + '#cf'] = _e(sh.luckysheet_conditionformat_save);
+        st[p + '#dv'] = _e(sh.dataVerification);
         st[p + '#images'] = sh.images ? Object.keys(sh.images).length : 0;
         st[p + '#color'] = sh.color || null;
         st[p + '#zoom'] = sh.zoomRatio || null;
@@ -172,6 +191,26 @@ async function freshPage() {
         } }
       }
       return st;
+    };
+    // autofill: copy block [r0, r1, c0, c1] into apply block, in direction, with type
+    window.__fill = async (src, dst, dir, type) => {
+      const d = I.dropCell;
+      d.copyRange = { row: [src[0], src[1]], column: [src[2], src[3]] };
+      d.applyRange = { row: [dst[0], dst[1]], column: [dst[2], dst[3]] };
+      d.direction = dir; d.applyType = type;
+      I.h.luckysheet_select_save = [{ row: [Math.min(src[0], dst[0]), Math.max(src[1], dst[1])], column: [Math.min(src[2], dst[2]), Math.max(src[3], dst[3])], row_focus: src[0], column_focus: src[2] }];
+      await d.update();
+      await new Promise(r => setTimeout(r, 300));
+    };
+    // copy/cut/paste-values of block [r0, r1, c0, c1] to top-left [r, c] on the active sheet
+    window.__paste = async (mode, src, at, fromSheet) => {
+      const save = { dataSheetIndex: fromSheet || I.h.currentSheetIndex, copyRange: [{ row: [src[0], src[1]], column: [src[2], src[3]] }], RowlChange: false, HasMC: false };
+      I.h.luckysheet_copy_save = save;
+      I.h.luckysheet_select_save = [{ row: [at[0], at[0]], column: [at[1], at[1]], row_focus: at[0], column_focus: at[1] }];
+      if (mode === 'cut') { I.h.luckysheet_paste_iscut = true; await I.selection.pasteHandlerOfCutPaste(save); I.h.luckysheet_paste_iscut = false; }
+      else if (mode === 'values') await I.selection.pasteHandlerOfCopyPasteValues(save);
+      else await I.selection.pasteHandlerOfCopyPaste(save);
+      await new Promise(r => setTimeout(r, 300));
     };
     window.__stale = () => {
       const vals = () => { const o = {}; for (const sh of I.h.luckysheetfile) { if (!Array.isArray(sh.data)) continue; sh.data.forEach((row, r) => row && row.forEach((c, k) => { if (c && c.f != null) o[sh.name + r + '_' + k] = c.v; })); } return o; };

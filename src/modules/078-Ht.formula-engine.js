@@ -3433,6 +3433,7 @@ parseDateToSerial: function (input) {
                 const formulaAt = (r, c, index) => {
                     try { if (typeof getCellFormula === 'function') { const f = getCellFormula(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
                     const sh = sheetsInfo.find(x => String(x.index) === String(index));
+                    if (sh && Array.isArray(sh.data) && sh.data.length) return null; // live grid wins over the load-time list
                     const cd = (sh && Array.isArray(sh.celldata)) ? sh.celldata.find(x => x && x.r === r && x.c === c) : null;
                     return (cd && cd.v && cd.v.f) || null;
                 };
@@ -3579,6 +3580,7 @@ parseDateToSerial: function (input) {
                     const formulaAt = (r, c, index) => {
                         try { if (typeof getCellFormula === 'function') { const f = getCellFormula(r, c, index); if (f != null && f !== '') return f; } } catch (err) {}
                         const sh = sheetsInfo.find(x => String(x.index) === String(index));
+                        if (sh && Array.isArray(sh.data) && sh.data.length) return null; // live grid wins over the load-time list
                         const cd = (sh && Array.isArray(sh.celldata)) ? sh.celldata.find(x => x && x.r === r && x.c === c) : null;
                         return (cd && cd.v && cd.v.f) || null;
                     };
@@ -4208,9 +4210,12 @@ parseDateToSerial: function (input) {
                     const nodeKey = "r" + T.r + "c" + T.c + "i" + T.index;
 
                     // Prefer zl(...); fallback to ve.getSheetByIndex
-                    let R =
-                        getCellFormula(T.r, T.c, T.index) ||
-                        sheetManage.getSheetByIndex(T.index)?.celldata?.find(x => x?.r === T.r && x?.c === T.c)?.v?.f;
+                    let R = getCellFormula(T.r, T.c, T.index);
+                    if (!R) {
+                        // live grid wins over the load-time list
+                        const _sh = sheetManage.getSheetByIndex(T.index);
+                        if (!(_sh && Array.isArray(_sh.data) && _sh.data.length)) R = _sh?.celldata?.find(x => x?.r === T.r && x?.c === T.c)?.v?.f;
+                    }
 
                     if (!R) continue;
 

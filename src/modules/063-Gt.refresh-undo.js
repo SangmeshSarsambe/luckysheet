@@ -1,3 +1,4 @@
+import { settings } from "./001-Sl.config.js";
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
 import { Ze, store } from "./002-Ze.store.js";
@@ -273,7 +274,24 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
     }
 
 
-    function refreshGridAll(e, n, t, l, a, o, s, u, d = !0) {
+    // (custom) see lsState.noPrune
+    function refreshGridAll() {
+        lsState.noPrune++;
+        try {
+            return lsRefreshGridAllImpl.apply(this, arguments)
+        } finally {
+            lsState.noPrune--
+        }
+    }
+    function refreshRange() {
+        lsState.noPrune++;
+        try {
+            return lsRefreshRangeImpl.apply(this, arguments)
+        } finally {
+            lsState.noPrune--
+        }
+    }
+    function lsRefreshGridAllImpl(e, n, t, l, a, o, s, u, d = !0) {
         let f = {}
             , m = !1;
         formula._rangeTextCacheClear && formula._rangeTextCacheClear();
@@ -377,7 +395,7 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             sheetManage.storeSheetParamALL(),
             lsState.cellDataCache = null
     }
-    function refreshRange(e, n, t) {
+    function lsRefreshRangeImpl(e, n, t) {
         clearTimeout(Rr),
             store.clearjfundo && (store.jfundo.length = 0,
                 store.jfredo.push({
@@ -758,6 +776,32 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             }),
             Rr = setTimeout(function () {
                 redrawGrid()
+        // (custom fix) recalculate in dependency order everything the shift can affect: the
+        // moved strip, formulas whose text changed, and formulas on other sheets that point
+        // here (the loop above goes in calc-chain order and stops at this sheet)
+        try {
+            let _ctl = t || {}, _seeds = [], _rows = e.length, _cols = e[0] ? e[0].length : 0;
+            let _r0 = _ctl.str, _r1 = _ctl.type == "moveUp" ? _rows - 1 : _ctl.edr, _c0 = _ctl.stc, _c1 = _ctl.type == "moveUp" ? _ctl.edc : _cols - 1;
+            if (_r0 != null && _c0 != null && (_r1 - _r0 + 1) * (_c1 - _c0 + 1) <= 500000)
+                for (let _r = _r0; _r <= _r1; _r++)
+                    for (let _c = _c0; _c <= _c1; _c++)
+                        _seeds.push({ r: _r, c: _c, i: store.currentSheetIndex });
+            (_ctl.changed || []).forEach(x => _seeds.push(x));
+            (_ctl.cross || []).forEach(x => _seeds.push({ r: x.r, c: x.c, i: x.sheetIndex }));
+            if (_seeds.length) {
+                let _prev = settings.skipUnchangedDependents;
+                settings.skipUnchangedDependents = !1;
+                try {
+                    formula.execFunctionExist = _seeds;
+                    formula.execFunctionGroup(null, null, null, null);
+                } finally {
+                    settings.skipUnchangedDependents = _prev;
+                    formula.execFunctionExist = null
+                }
+                formula.groupValuesRefresh();
+                formula.execFunctionGlobalData = null
+            }
+        } catch (_err) { console.warn("[delete cells] recalculation failed", _err) }
             }, 1)
     }
     function Va(e, n, t) {

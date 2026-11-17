@@ -116,6 +116,12 @@ import { typeOf, ht } from "./099-ht.js";
                     fa: "General",
                     t: "n"
                 }),
+                // (custom fix) a formula that showed an error and now gives a number is a number
+                // again (the error type used to stay on the cell)
+                a.ct.t == "e" && (a.ct = {
+                    fa: a.ct.fa || "General",
+                    t: "n"
+                }),
                 (a.ct?.fa === '#' && Number.isFinite(a.v)) && a.v!=0 && (a.ct.fa = '0'),
                 a.v == Infinity || a.v == -Infinity)
                 a.m = a.v.toString();
