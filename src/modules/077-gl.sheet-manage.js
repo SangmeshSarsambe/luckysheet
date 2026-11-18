@@ -188,7 +188,9 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                 if (JSON.stringify(u) != "{}" && u != null && s != null ? (s = u,
                     s.index = a,
                     s.order = l,
-                    s.name = o) : s = {
+                    s.name = o,
+                    // (custom) a pivot sheet made from the custom sheet template is still a pivot sheet
+                    s.isPivotTable = !!n) : s = {
                         name: o,
                         color: "",
                         status: "0",
@@ -817,6 +819,7 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                 let a = this;
                 if (e == store.currentSheetIndex)
                     return;
+                let _prevSheet = store.currentSheetIndex;
                 server.allowUpdate && ($("#luckysheet-cell-main #luckysheet-multipleRange-show").empty(),
                     server.multipleIndex = 0);
                 let o = store.luckysheetfile[a.getSheetIndex(e)];
@@ -836,7 +839,7 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                         n || Be.changePivotTable(e)) : (store.luckysheetcurrentisPivotTable = !1,
                             $("#luckysheet-modal-dialog-slider-pivot").hide(),
                             $t(!1),
-                            this.refreshAllPivotTable(store.currentSheetIndex)),
+                            this.refreshAllPivotTable(_prevSheet)),
                     o.load != null) {
                     let u = a.buildGridData(o);
                     o.data = u,
@@ -908,50 +911,20 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                     a.restoreselect(),
                     rc(o)
             },
+            // (custom) after leaving sheet e, recomputes the pivot tables that read it (all when e is
+            // not given). It used to recompute every pivot on every switch, and crashed on a pivot
+            // with a filter (_this) or with no fields (v[0].length), which broke switching sheets.
             refreshAllPivotTable: function (e) {
                 store.luckysheetfile.forEach(n => {
-                    n.isPivotTable && this.refreshPivotTableByFile(n)
+                    if (!n.isPivotTable || n.index == store.currentSheetIndex)
+                        return;
+                    let pt = Be.parseConfig(n.pivotTable);
+                    (e == null || pt == null || pt.pivotDataSheetIndex == null || pt.pivotDataSheetIndex == e) && this.refreshPivotTableByFile(n)
                 }
                 )
             },
             refreshPivotTableByFile: function (e) {
-                let n = e.pivotTable
-                    , t = n.column
-                    , l = n.row
-                    , a = n.values
-                    , o = n.showType
-                    , s = n.filterparm
-                    , u = n.pivotDataSheetIndex
-                    , d = this.getSheetIndex(u)
-                    , f = store.luckysheetfile[d];
-                f.data == null && (f.data = this.buildGridData(f));
-                let m = getRangeData(f.data, n.pivot_select_save)
-                    , g = {};
-                if (s != null)
-                    for (let _ in s)
-                        for (let T in s[_])
-                            T === "rowhidden" && _this.filterparm[_][T] != null && (g = $.extend(!0, g, s[_][T]));
-                let y = [];
-                for (let _ = 0; _ < m.length; _++)
-                    g != null && g[_] != null || y.push([].concat(m[_]));
-                let v = Be.dataHandler(t, l, a, o, y);
-                n.pivotDatas = v;
-                let k = lsDeepCopyArray(this.nulldata)
-                    , b = k
-                    , w = 0
-                    , x = 0
-                    , C = v.length
-                    , S = v[0].length;
-                w = C - k.length,
-                    x = S - k[0].length,
-                    b = il(k, w + 20, x + 10, !0);
-                for (let _ = 0; _ < C; _++)
-                    for (let T = 0; T < S; T++) {
-                        let A = "";
-                        v[_] != null && v[_][T] != null && (A = Oe(_, T, v),
-                            setCellValue(_, T, b, A))
-                    }
-                e.data = b
+                Be.refreshFile(e)
             },
             checkLoadSheetIndexToDataIndex: {},
             checkLoadSheetIndex: function (e) {

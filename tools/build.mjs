@@ -36,7 +36,7 @@ if (process.argv.includes('--hooks')) {
   if (at < 0) throw new Error('original bundle tail not found');
   src = src.slice(0, at) +
     'var __ex = lv(); __ex.__internals = { get p() { return p }, get h() { return h }, get me() { return me }, get ve() { return ve },' +
-    ' get ne() { return ne }, get we() { return we }, get dropCell() { return ll }, get selection() { return xt }, nr: nr, Ye: Ye, Ft: Ft, initFunctions: t1 };' +
+    ' get ne() { return ne }, get we() { return we }, get dropCell() { return ll }, get selection() { return xt }, get pivot() { return Be }, nr: nr, Ye: Ye, Ft: Ft, initFunctions: t1 };' +
     ' return __ex;' + src.slice(at + tail.length);
   fs.writeFileSync('dist/original.hooks.js', Buffer.from(src, 'latin1'));
   console.log('wrote dist/luckysheet.umd.hooks.js and dist/original.hooks.js');

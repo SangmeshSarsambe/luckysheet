@@ -1131,4 +1131,4 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
     }
     );
 
-export { $i, refreshRange, refreshAfterRowColChange, Ct, Gt, redrawGrid, Va, refreshGrid, refreshGridAll };
+export { $i, refreshRange, refreshAfterRowColChange, Ct, Gt, redrawGrid, Va, refreshGrid, refreshGridAll, recalcChangedRanges };

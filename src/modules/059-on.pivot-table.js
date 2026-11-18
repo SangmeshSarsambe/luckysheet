@@ -15,7 +15,8 @@ import { It, _l } from "./055-_l.js";
 import { bo, ia } from "./056-ia.js";
 import { ff, mf } from "./057-mf.js";
 import { Ri, pf } from "./058-pf.js";
-import { Gt, refreshGrid, refreshGridAll } from "./063-Gt.refresh-undo.js";
+import { Gt, refreshGrid, refreshGridAll, recalcChangedRanges } from "./063-Gt.refresh-undo.js";
+import { pivotCompute, pivotColumnTypes, pivotCellText, pivotCellNumber } from "../engine/pivot-engine.js";
 import { Jt, server } from "./065-Jt.server-sync.js";
 import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr, tl } from "./069-Hr.js";
@@ -23,6 +24,9 @@ import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.js";
 
+    // (custom) names and item labels come from sheet data; escape them before building the panel's HTML
+    // (a quote in a header broke the panel, and markup in a header was injected into the page)
+    const lsPivotEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     var Ai, gf, Be, on = lazyInit(() => {
         Et();
         ht();
@@ -55,49 +59,92 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
             celldata: null,
             origindata: null,
             getCellData: function (e, n, t) {
+                // (custom) loads the pivot sheet's settings and its source records. Copes with
+                // settings that are missing or saved as text, a deleted source sheet and a
+                // source of a single row (the old code read row 1 and crashed).
                 let l = this, a;
                 e != null ? a = e : a = store.currentSheetIndex;
-                let o = sheetPosition(a);
-                typeOf(store.luckysheetfile[o].pivotTable) != "object" && (store.luckysheetfile[o].pivotTable = new Function("return " + store.luckysheetfile[o].pivotTable)()),
-                    store.luckysheetfile[o].pivotTable != null ? (l.column = store.luckysheetfile[o].pivotTable.column,
-                        l.row = store.luckysheetfile[o].pivotTable.row,
-                        l.values = store.luckysheetfile[o].pivotTable.values,
-                        l.filter = store.luckysheetfile[o].pivotTable.filter,
-                        l.showType = store.luckysheetfile[o].pivotTable.showType,
-                        l.filterparm = store.luckysheetfile[o].pivotTable.filterparm,
-                        store.luckysheetfile[o].pivotTable.drawPivotTable != null ? l.drawPivotTable = store.luckysheetfile[o].pivotTable.drawPivotTable : l.drawPivotTable = !0,
-                        store.luckysheetfile[o].pivotTable.pivotTableBoundary != null ? l.pivotTableBoundary = store.luckysheetfile[o].pivotTable.pivotTableBoundary : l.pivotTableBoundary = [12, 6],
-                        t != null ? l.pivot_select_save = t : l.pivot_select_save = store.luckysheetfile[o].pivotTable.pivot_select_save,
-                        n != null ? l.pivotDataSheetIndex = n : l.pivotDataSheetIndex = store.luckysheetfile[o].pivotTable.pivotDataSheetIndex) : (l.column = null,
-                            l.row = null,
-                            l.values = null,
-                            l.filter = null,
-                            l.showType = null,
-                            l.filterparm = null,
-                            l.drawPivotTable = !0,
-                            l.pivotTableBoundary = [12, 6],
-                            t != null ? l.pivot_select_save = t : l.pivot_select_save = store.luckysheet_select_save,
-                            n != null ? l.pivotDataSheetIndex = n : l.pivotDataSheetIndex = a);
-                let s = sheetPosition(l.pivotDataSheetIndex)
-                    , u = store.luckysheetfile[s];
-                u.data == null && (u.data = sheetManage.buildGridData(u)),
-                    l.origindata = getRangeData(u.data, l.pivot_select_save);
-                let d = {};
-                if (l.filterparm != null)
-                    for (let m in l.filterparm)
-                        for (let g in l.filterparm[m])
-                            g === "rowhidden" && l.filterparm[m][g] != null && (d = $.extend(!0, d, l.filterparm[m][g]));
-                l.rowhidden = d,
-                    l.pivotSheetIndex = a;
-                let f = [];
-                for (let m = 0; m < l.origindata.length; m++)
-                    l.rowhidden != null && l.rowhidden[m] != null || f.push([].concat(l.origindata[m]));
-                l.celldata = f,
-                    l.pivot_data_type = {};
-                for (let m = 0; m < l.celldata[1].length; m++) {
-                    let g = er(l.celldata[1][m]);
-                    l.pivot_data_type[m.toString()] = g
+                let o = sheetPosition(a), file = store.luckysheetfile[o], pt = l.parseConfig(file.pivotTable);
+                file.pivotTable = pt;
+                pt != null ? (l.column = pt.column,
+                    l.row = pt.row,
+                    l.values = pt.values,
+                    l.filter = pt.filter,
+                    l.showType = pt.showType,
+                    l.filterparm = pt.filterparm,
+                    pt.drawPivotTable != null ? l.drawPivotTable = pt.drawPivotTable : l.drawPivotTable = !0,
+                    pt.pivotTableBoundary != null ? l.pivotTableBoundary = pt.pivotTableBoundary : l.pivotTableBoundary = [12, 6],
+                    t != null ? l.pivot_select_save = t : l.pivot_select_save = pt.pivot_select_save,
+                    n != null ? l.pivotDataSheetIndex = n : l.pivotDataSheetIndex = pt.pivotDataSheetIndex,
+                    l.pivotDatas = pt.pivotDatas || null) : (l.column = null,
+                        l.row = null,
+                        l.values = null,
+                        l.filter = null,
+                        l.showType = null,
+                        l.filterparm = null,
+                        l.drawPivotTable = !0,
+                        l.pivotTableBoundary = [12, 6],
+                        t != null ? l.pivot_select_save = t : l.pivot_select_save = store.luckysheet_select_save,
+                        n != null ? l.pivotDataSheetIndex = n : l.pivotDataSheetIndex = a,
+                        l.pivotDatas = null);
+                l.pivotSheetIndex = a;
+                l._layout = null;
+                let s = l.pivotDataSheetIndex == null ? null : sheetPosition(l.pivotDataSheetIndex)
+                    , u = s == null ? null : store.luckysheetfile[s];
+                l.origindata = l.readSource(u, l.pivot_select_save, l.pivotDataSheetIndex);
+                l.applyFilters();
+                l.pivot_data_type = pivotColumnTypes(l.origindata)
+            },
+            // (custom) settings saved as text (older files) become an object; unreadable ones are dropped
+            parseConfig: function (pt) {
+                if (pt == null || typeOf(pt) == "object")
+                    return pt == null ? null : pt;
+                if (typeof pt != "string" || pt.trim() == "")
+                    return null;
+                try {
+                    return JSON.parse(pt)
+                } catch (err) {}
+                try {
+                    let r = new Function("return " + pt)();
+                    return typeOf(r) == "object" ? r : null
+                } catch (err) {
+                    return null
                 }
+            },
+            // (custom) the source range's cells (row 0 = header), or [[]] when there is no source
+            readSource: function (file, range, sheetIndex) {
+                if (file == null || range == null || range.row == null || range.column == null)
+                    return [[]];
+                file.data == null && (file.data = sheetManage.buildGridData(file));
+                let d = getRangeData(file.data, range, sheetIndex);
+                return d == null || d.length == 0 ? [[]] : d
+            },
+            // (custom) source rows hidden by any field's filter
+            hiddenRows: function (filterparm) {
+                let h = {};
+                if (filterparm != null)
+                    for (let m in filterparm) {
+                        let rh = filterparm[m] && filterparm[m].rowhidden;
+                        if (rh == null || rh === "")
+                            continue;
+                        if (typeof rh == "string")
+                            try {
+                                rh = JSON.parse(rh)
+                            } catch (err) {
+                                continue
+                            }
+                        for (let k in rh)
+                            h[k] = 0
+                    }
+                return h
+            },
+            // (custom) one place that turns the field filters into rowhidden + celldata (the visible rows)
+            applyFilters: function () {
+                let l = this, h = l.hiddenRows(l.filterparm), src = l.origindata || [[]], f = [];
+                l.rowhidden = h;
+                for (let m = 0; m < src.length; m++)
+                    (m == 0 || h[m] == null) && f.push(src[m]);
+                l.celldata = f
             },
             pivot_data_type: {},
             pivot_select_save: null,
@@ -134,20 +181,17 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                 })
             },
             luckysheetsliderlistclearfilter: function (e) {
+                // (custom) clears this field's filter only; the other fields' filters stay applied
+                // (the old code showed every source row again)
                 let n = this
                     , t = e.parent()
-                    , l = t.data("index")
-                    , a = {}
-                    , o = {}
-                    , s = n.origindata
-                    , u = {};
+                    , l = t.data("index");
                 t.data("rowhidden", "").find(".luckysheet-slider-list-item-filtered").hide(),
+                    t.removeData("byconditionvalue byconditiontype byconditiontext byconditionvalue1 byconditionvalue2").removeAttr("data-byconditionvalue data-byconditiontype data-byconditiontext data-byconditionvalue1 data-byconditionvalue2"),
                     n.setDatatojsfile("selected", {}, l),
-                    n.setDatatojsfile("rowhidden", null, l);
-                let d = [];
-                for (let f = 0; f < s.length; f++)
-                    a[f] == null && d.push([].concat(s[f]));
-                n.celldata = d,
+                    n.setDatatojsfile("rowhidden", null, l),
+                    n.setDatatojsfile("caljs", null, l),
+                    n.applyFilters(),
                     n.refreshPivotTable(),
                     $("#luckysheet-pivotTableFilter-menu, #luckysheet-pivotTableFilter-submenu").hide()
             },
@@ -218,7 +262,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                             let R, I;
                             A == null || isRealNull(A.v) ? (R = null,
                                 I = null) : (R = A.v,
-                                    I = A.m),
+                                    I = pivotCellText(A)),
                                 R in x || (x[R] = {}),
                                 I in x[R] || (x[R][I] = 0),
                                 x[R][I]++,
@@ -260,7 +304,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 let F;
                                 R + "#$$$#" + I == "null#$$$#null" ? F = l.valueBlank : F = I;
                                 let N;
-                                R + "#$$$#" + I in C ? N = '<div class="textBox luckysheet-mousedown-cancel cf" data-check="false" data-filter="' + (R + "#$$$#" + I) + '" title="' + I + '"><input class="luckysheet-mousedown-cancel" type="checkbox"/><label class="luckysheet-mousedown-cancel">' + F + '</label><span class="luckysheet-mousedown-cancel count">( ' + x[R][I] + " )</span></div>" : N = '<div class="textBox luckysheet-mousedown-cancel cf" data-check="true" data-filter="' + (R + "#$$$#" + I) + '" title="' + I + '"><input class="luckysheet-mousedown-cancel" type="checkbox" checked="checked"/><label class="luckysheet-mousedown-cancel">' + F + '</label><span class="luckysheet-mousedown-cancel count">( ' + x[R][I] + " )</span></div>",
+                                R + "#$$$#" + I in C ? N = '<div class="textBox luckysheet-mousedown-cancel cf" data-check="false" data-filter="' + lsPivotEsc(R + "#$$$#" + I) + '" title="' + lsPivotEsc(I) + '"><input class="luckysheet-mousedown-cancel" type="checkbox"/><label class="luckysheet-mousedown-cancel">' + lsPivotEsc(F) + '</label><span class="luckysheet-mousedown-cancel count">( ' + x[R][I] + " )</span></div>" : N = '<div class="textBox luckysheet-mousedown-cancel cf" data-check="true" data-filter="' + lsPivotEsc(R + "#$$$#" + I) + '" title="' + lsPivotEsc(I) + '"><input class="luckysheet-mousedown-cancel" type="checkbox" checked="checked"/><label class="luckysheet-mousedown-cancel">' + lsPivotEsc(F) + '</label><span class="luckysheet-mousedown-cancel count">( ' + x[R][I] + " )</span></div>",
                                     S.push(N)
                             }
                         }
@@ -275,7 +319,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
             getSumTypeName: function (e) {
                 let n = ""
                     , l = getLocale().pivotTable;
-                return e == "SUM" ? n = l.valueStatisticsSUM : e == "COUNT" ? n = l.valueStatisticsCOUNT : e == "COUNTA" ? n = l.valueStatisticsCOUNTA : e == "COUNTUNIQUE" ? n = l.valueStatisticsCOUNTUNIQUE : e == "AVERAGE" ? n = l.valueStatisticsAVERAGE : e == "MAX" ? n = l.valueStatisticsMAX : e == "MIN" ? n = l.valueStatisticsMIN : e == "MEDIAN" ? n = l.valueStatisticsMEDIAN : e == "PRODUCT" ? n = l.valueStatisticsPRODUCT : e == "STDEV" ? n = l.valueStatisticsSTDEV : e == "STDEVP" ? n = l.valueStatisticsSTDEVP : e == "let" ? n = l.valueStatisticslet : e == "VARP" && (n = l.valueStatisticsVARP),
+                return e == "SUM" ? n = l.valueStatisticsSUM : e == "COUNT" ? n = l.valueStatisticsCOUNT : e == "COUNTA" ? n = l.valueStatisticsCOUNTA : e == "COUNTUNIQUE" ? n = l.valueStatisticsCOUNTUNIQUE : e == "AVERAGE" ? n = l.valueStatisticsAVERAGE : e == "MAX" ? n = l.valueStatisticsMAX : e == "MIN" ? n = l.valueStatisticsMIN : e == "MEDIAN" ? n = l.valueStatisticsMEDIAN : e == "PRODUCT" ? n = l.valueStatisticsPRODUCT : e == "STDEV" ? n = l.valueStatisticsSTDEV : e == "STDEVP" ? n = l.valueStatisticsSTDEVP : e == "VAR" || e == "let" ? n = l.valueStatisticslet : e == "VARP" && (n = l.valueStatisticsVARP),
                     n
             },
             setDatatojsfile: function (e, n, t) {
@@ -318,8 +362,9 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
             changePivotTable: function (e) {
                 let n = this
                     , l = getLocale().pivotTable
-                    , a = store.luckysheetfile[sheetPosition(e)].pivotTable.pivotDataSheetIndex;
-                if (sheetPosition(a) == null) {
+                    , pt = n.parseConfig(store.luckysheetfile[sheetPosition(e)].pivotTable)
+                    , a = pt == null ? null : pt.pivotDataSheetIndex;
+                if (a == null || sheetPosition(a) == null) {
                     tooltip.info(l.errorIsDamage, "");
                     return
                 }
@@ -328,49 +373,238 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                     n.refreshPivotTable()
             },
             refreshPivotTable: function (e = !0) {
+                // (custom) rewritten: one-pass engine (src/engine/pivot-engine.js), typed and
+                // formatted result cells, an undo step only when the settings changed (it used to
+                // record one on every visit to the sheet, holding this live object instead of a
+                // copy of the old settings), no copy of the whole sheet, and it never writes into
+                // a sheet other than the pivot's own.
                 let n = this
-                    , t = {};
-                t.pivotTable = gf,
-                    t.data = editor.deepCopyFlowData(store.flowdata),
-                    n.storePivotTableParam();
-                let l = n.dataHandler(n.column, n.row, n.values, n.showType, n.celldata);
-                n.setDatatojsfile("pivotDatas", l);
-                let a = lsDeepCopyArray(sheetManage.nulldata)
-                    , o = a
-                    , s = 0
-                    , u = 0;
-                if (l.length == 0)
-                    n.setDatatojsfile("drawPivotTable", !0),
-                        n.setDatatojsfile("pivotTableBoundary", [12, 6]);
-                else {
-                    n.setDatatojsfile("drawPivotTable", !1),
-                        n.setDatatojsfile("pivotTableBoundary", [l.length, l[0].length]);
-                    let d = l.length
-                        , f = l[0].length;
-                    s = d - a.length,
-                        u = f - a[0].length,
-                        o = il(a, s + 20, u + 10, !0);
-                    for (let m = 0; m < d; m++) {
-                        let g = [].concat(o[m]);
-                        for (let y = 0; y < f; y++) {
-                            let v = "";
-                            l[m] != null && l[m][y] != null && (v = Oe(m, y, l)),
-                                g[y] = v
-                        }
-                        o[m] = g
+                    , sheet = n.pivotSheetIndex
+                    , pos = sheetPosition(sheet);
+                if (pos == null)
+                    return;
+                let before = n._snap != null && n._snap.sheet == sheet ? n._snap.json : n.configJson(sheet);
+                n.storePivotTableParam();
+                let after = n.configJson(sheet);
+                n._snap = {
+                    sheet: sheet,
+                    json: after
+                };
+                let o = n.buildPivotGrid();
+                store.clearjfundo && before !== after && (store.jfundo.length = 0,
+                    store.jfredo.push({
+                        type: "pivotTable_change",
+                        sheetIndex: sheet,
+                        pivotTable: JSON.parse(before),
+                        pivotTablecur: JSON.parse(after)
+                    }));
+                if (store.currentSheetIndex != sheet) {
+                    store.luckysheetfile[pos].data = o;
+                    return
+                }
+                tl();
+                let prev = store.clearjfundo;
+                store.clearjfundo = !1;
+                try {
+                    refreshGridAll(o[0].length, o.length, o, null, store.luckysheet_select_save, "datachangeAll", void 0, void 0, e),
+                        n.sheetIsReferenced(sheet) && recalcChangedRanges([{
+                            row: [0, o.length - 1],
+                            column: [0, o[0].length - 1]
+                        }], sheet, o)
+                } finally {
+                    store.clearjfundo = prev
+                }
+                showSelectionHighlight()
+            },
+            // (custom) the saved settings without the computed result, as text (undo and change detection)
+            configJson: function (sheet) {
+                let pos = sheetPosition(sheet), pt = pos == null ? null : this.parseConfig(store.luckysheetfile[pos].pivotTable);
+                if (pt == null)
+                    return "null";
+                let o = {};
+                for (let k in pt)
+                    k !== "pivotDatas" && k !== "drawPivotTable" && k !== "pivotTableBoundary" && (o[k] = pt[k]);
+                return JSON.stringify(o)
+            },
+            // (custom) whether a formula on another sheet names this sheet (its new values must recalculate them)
+            sheetIsReferenced: function (sheet) {
+                let pos = sheetPosition(sheet);
+                if (pos == null)
+                    return !1;
+                let name = String(store.luckysheetfile[pos].name);
+                for (let i = 0; i < store.luckysheetfile.length; i++) {
+                    let f = store.luckysheetfile[i];
+                    if (i == pos || !f.calcChain || !f.data)
+                        continue;
+                    for (let j = 0; j < f.calcChain.length; j++) {
+                        let c = f.calcChain[j], row = c && f.data[c.r], cell = row && row[c.c];
+                        if (cell && typeof cell.f == "string" && cell.f.indexOf(name) > -1)
+                            return !0
                     }
                 }
-                t.type = "pivotTable_change",
-                    t.curdata = lsDeepCopyArray(o),
-                    t.sheetIndex = store.currentSheetIndex,
-                    t.pivotTablecur = n.getPivotTableData(),
-                    store.clearjfundo && (store.jfundo.length = 0,
-                        store.jfredo.push(t)),
-                    tl(),
-                    store.clearjfundo = !1,
-                    s > 0 || u > 0 ? refreshGridAll(o[0].length, o.length, o, null, store.luckysheet_select_save, "datachangeAll", void 0, void 0, e) : (refreshGrid(o, store.luckysheet_select_save, {}, null, e),
-                        showSelectionHighlight()),
-                    store.clearjfundo = !0
+                return !1
+            },
+            // (custom) runs the engine for settings pt (row/column/values/showType)
+            compute: function (origin, pt, hidden) {
+                let loc = getLocale();
+                return pivotCompute(origin, {
+                    row: pt.row || [],
+                    column: pt.column || [],
+                    values: pt.values || [],
+                    showType: pt.showType,
+                    hidden: hidden
+                }, {
+                    sum: loc.pivotTable.valueSum,
+                    blank: loc.filter.valueBlank
+                })
+            },
+            // (custom) the pivot sheet's new grid for the current settings; keeps the layout for drill-down
+            buildPivotGrid: function () {
+                let n = this, layout;
+                try {
+                    layout = n.compute(n.origindata, n, n.rowhidden)
+                } catch (err) {
+                    console.error("pivot table: calculation failed", err),
+                        layout = n.compute([[]], {}, null)
+                }
+                n._layout = layout;
+                let g = n.layoutToGrid(layout, n.origindata, n.values || []);
+                return n.pivotDatas = g.datas,
+                    n.setDatatojsfile("pivotDatas", g.datas),
+                    layout.rows == 0 ? (n.setDatatojsfile("drawPivotTable", !0),
+                        n.setDatatojsfile("pivotTableBoundary", [12, 6])) : (n.setDatatojsfile("drawPivotTable", !1),
+                            n.setDatatojsfile("pivotTableBoundary", [layout.rows, layout.cols])),
+                    g.grid
+            },
+            // (custom) engine layout -> sheet grid of cell objects (+ the plain values, pivotDatas)
+            layoutToGrid: function (layout, origin, values) {
+                let rows = layout.rows, cols = layout.cols
+                    , gr = Math.max(store.defaultrowNum || 84, rows + 20)
+                    , gc = Math.max(store.defaultcolumnNum || 60, cols + 10)
+                    , grid = new Array(gr)
+                    , datas = new Array(rows)
+                    , fmt = this.valueFormats(origin, values);
+                for (let r = 0; r < gr; r++)
+                    grid[r] = new Array(gc).fill(null);
+                for (let r = 0; r < rows; r++) {
+                    let src = layout.cells[r], d = new Array(cols);
+                    for (let c = 0; c < cols; c++) {
+                        let x = src[c];
+                        grid[r][c] = this.toCell(x, fmt),
+                            d[c] = x == null ? "" : x.raw != null ? x.raw : x.v
+                    }
+                    datas[r] = d
+                }
+                return {
+                    grid: grid,
+                    datas: datas
+                }
+            },
+            toCell: function (x, fmt) {
+                if (x == null)
+                    return null;
+                let c;
+                if (x.value != null)
+                    if (typeof x.v == "number") {
+                        let fa = fmt[x.value] || "General";
+                        c = {
+                            v: x.v,
+                            m: this.formatNumber(x.v, fa),
+                            ct: {
+                                fa: fa,
+                                t: "n"
+                            }
+                        }
+                    } else
+                        c = {
+                            v: x.v,
+                            m: String(x.v),
+                            ct: {
+                                fa: "General",
+                                t: "e"
+                            }
+                        };
+                else
+                    x.raw != null ? c = {
+                        v: x.raw,
+                        m: String(x.v),
+                        ct: x.ct && x.ct.fa ? {
+                            fa: x.ct.fa,
+                            t: x.ct.t || "n"
+                        } : {
+                            fa: "General",
+                            t: "n"
+                        }
+                    } : c = {
+                        v: String(x.v),
+                        m: String(x.v),
+                        ct: {
+                            fa: "General",
+                            t: "g"
+                        }
+                    };
+                return x.bold && (c.bl = 1),
+                    c
+            },
+            formatNumber: function (v, fa) {
+                try {
+                    if (fa != null && fa != "General")
+                        return String(mt(fa, v));
+                    let g = generateCellValue(v);
+                    return g && g[0] != null ? g[0].toString() : String(v)
+                } catch (err) {
+                    return String(v)
+                }
+            },
+            // (custom) number format of each value field: the source column's, for summaries in the same unit
+            valueFormats: function (origin, values) {
+                let out = [], same = {
+                    SUM: 1,
+                    AVERAGE: 1,
+                    MIN: 1,
+                    MAX: 1,
+                    MEDIAN: 1,
+                    STDEV: 1,
+                    STDEVP: 1
+                };
+                for (let k = 0; k < values.length; k++) {
+                    let fa = "General", st = values[k].sumtype || "SUM", ci = +values[k].index;
+                    if (same[st] && origin)
+                        for (let r = 1, seen = 0; r < origin.length && seen < 200; r++) {
+                            let cell = origin[r] && origin[r][ci];
+                            if (cell == null || typeof cell != "object" || pivotCellNumber(cell) == null)
+                                continue;
+                            if (seen++,
+                                cell.ct && cell.ct.t == "n" && cell.ct.fa && cell.ct.fa != "General") {
+                                fa = cell.ct.fa;
+                                break
+                            }
+                        }
+                    out.push(fa)
+                }
+                return out
+            },
+            // (custom) recomputes a pivot sheet that is not on screen; never throws (a broken
+            // pivot used to break every switch to another sheet)
+            refreshFile: function (file) {
+                try {
+                    let pt = this.parseConfig(file.pivotTable);
+                    if (pt == null || pt.pivotDataSheetIndex == null)
+                        return;
+                    file.pivotTable = pt;
+                    let s = sheetPosition(pt.pivotDataSheetIndex);
+                    if (s == null)
+                        return;
+                    let origin = this.readSource(store.luckysheetfile[s], pt.pivot_select_save, pt.pivotDataSheetIndex)
+                        , layout = this.compute(origin, pt, this.hiddenRows(pt.filterparm))
+                        , g = this.layoutToGrid(layout, origin, pt.values || []);
+                    pt.pivotDatas = g.datas,
+                        pt.drawPivotTable = layout.rows == 0,
+                        pt.pivotTableBoundary = layout.rows == 0 ? [12, 6] : [layout.rows, layout.cols],
+                        file.data = g.grid
+                } catch (err) {
+                    console.error("pivot table: refresh of sheet " + file.name + " failed", err)
+                }
             },
             drawPivotTable: !0,
             pivotTableBoundary: [12, 6],
@@ -396,9 +630,8 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                         $("#luckysheet-sta-content").css("padding-right", 10))
             },
             isPivotRange: function (e, n) {
-                let t = this;
-                if (store.luckysheetcurrentisPivotTable)
-                    return e < t.pivotTableBoundary[0] && n < t.pivotTableBoundary[1]
+                let t = this, b = t.pivotTableBoundary;
+                return !!store.luckysheetcurrentisPivotTable && t.pivotSheetIndex == store.currentSheetIndex && b != null && e < b[0] && n < b[1]
             },
             storePivotTableParam: function () {
                 let e = this
@@ -706,7 +939,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 $("#luckysheet-pivotTableFilter-menu .luckysheet-pivotTableFilter-selected-input").hide().find("input").val(),
                                 $("#luckysheet-pivotTableFilter-selected span").data("type", "0").data("type", null).text(o.filiterInputNone),
                                 n.setDatatojsfile("filterparm", null),
-                                n.celldata = n.origindata,
+                                n.applyFilters(),
                                 n.refreshPivotTable()
                         }),
                         $("#luckysheet-modal-dialog-config-row, #luckysheet-modal-dialog-config-column").on("click", ".luckysheet-modal-dialog-slider-config-item-icon", function (g) {
@@ -809,28 +1042,28 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 for (let R = 1; R < k.length; R++) {
                                     if (R in v || k[R] == null)
                                         continue;
-                                    let I = k[R][y];
+                                    let I = k[R][y], txt_ = pivotCellText(I), num_ = pivotCellNumber(I);
                                     if (A == "cellnull")
                                         I != null && !isRealNull(I.v) && (w[R] = 0);
                                     else if (A == "cellnonull")
                                         (I == null || isRealNull(I.v)) && (w[R] = 0);
                                     else if (A == "textinclude") {
                                         let F = x.value1;
-                                        (I == null || isRealNull(I.v) || I.m.indexOf(F) == -1) && (w[R] = 0)
+                                        (I == null || isRealNull(I.v) || txt_.indexOf(F) == -1) && (w[R] = 0)
                                     } else if (A == "textnotinclude") {
                                         let F = x.value1;
-                                        I == null || isRealNull(I.v) || I.m.indexOf(F) > -1 && (w[R] = 0)
+                                        I == null || isRealNull(I.v) || txt_.indexOf(F) > -1 && (w[R] = 0)
                                     } else if (A == "textstart") {
                                         let F = x.value1
                                             , N = F.length;
-                                        (I == null || isRealNull(I.v) || I.m.substr(0, N) != F) && (w[R] = 0)
+                                        (I == null || isRealNull(I.v) || txt_.substr(0, N) != F) && (w[R] = 0)
                                     } else if (A == "textend") {
                                         let F = x.value1
                                             , N = F.length;
-                                        (I == null || isRealNull(I.v) || N > I.m.length || I.m.substr(I.m.length - N, N) != F) && (w[R] = 0)
+                                        (I == null || isRealNull(I.v) || N > txt_.length || txt_.substr(txt_.length - N, N) != F) && (w[R] = 0)
                                     } else if (A == "textequal") {
                                         let F = x.value1;
-                                        (I == null || isRealNull(I.v) || I.m != F) && (w[R] = 0)
+                                        (I == null || isRealNull(I.v) || txt_ != F) && (w[R] = 0)
                                     } else if (A == "dateequal") {
                                         let F = generateCellValue(x.value1)[2];
                                         I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "d" ? parseInt(I.v) != F && (w[R] = 0) : w[R] = 0
@@ -842,34 +1075,34 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                         I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "d" ? parseInt(I.v) <= F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "morethan") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v <= F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ <= F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "moreequalthan") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v < F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ < F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "lessthan") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v >= F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ >= F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "lessequalthan") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v > F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ > F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "equal") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v != F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ != F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "noequal") {
                                         let F = parseFloat(x.value1);
-                                        I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v == F && (w[R] = 0) : w[R] = 0
+                                        I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ == F && (w[R] = 0) : w[R] = 0
                                     } else if (A == "include") {
                                         let F = parseFloat(x.value1), N = parseFloat(x.value2), D, E;
                                         F < N ? (D = F,
                                             E = N) : (E = F,
                                                 D = N),
-                                            I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? (I.v < D || I.v > E) && (w[R] = 0) : w[R] = 0
+                                            I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? (num_ < D || num_ > E) && (w[R] = 0) : w[R] = 0
                                     } else if (A == "noinclude") {
                                         let F = parseFloat(x.value1), N = parseFloat(x.value2), D, E;
                                         F < N ? (D = F,
                                             E = N) : (E = F,
                                                 D = N),
-                                            I == null || isRealNull(I.v) ? w[R] = 0 : I.ct != null && I.ct.t == "n" ? I.v >= D && I.v <= E && (w[R] = 0) : w[R] = 0
+                                            I == null || isRealNull(I.v) ? w[R] = 0 : num_ != null ? num_ >= D && num_ <= E && (w[R] = 0) : w[R] = 0
                                     }
                                 }
                             } else {
@@ -900,7 +1133,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                         let R = mt("YYYY-MM-DD", T.v);
                                         A = o.filterDateFormatTip + "#$$$#" + R
                                     } else
-                                        A = T.v + "#$$$#" + T.m;
+                                        A = T.v + "#$$$#" + pivotCellText(T);
                                     A in b && (w[_] = 0)
                                 }
                             }
@@ -912,10 +1145,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                     x.value2 != null && C.data("byconditionvalue2", x.value2),
                                     n.setDatatojsfile("caljs", x, y))) : (C.data("rowhidden", "").find(".luckysheet-slider-list-item-filtered").hide(),
                                         n.setDatatojsfile("rowhidden", null, y));
-                            let S = [];
-                            for (let _ = 0; _ < k.length; _++)
-                                _ in w || _ in v || S.push([].concat(k[_]));
-                            n.celldata = S,
+                            n.applyFilters(),
                                 n.refreshPivotTable(),
                                 $("#luckysheet-pivotTableFilter-menu, #luckysheet-pivotTableFilter-submenu").hide(),
                                 tl()
@@ -1073,7 +1303,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                                     !1
                                             }
                                         })),
-                                        v = '<div title="' + _ + '" class="luckysheet-modal-dialog-slider-config-item" ' + A + " " + T + ' data-index="' + n.movesave.index + '" data-name="' + n.movesave.name + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + A + " " + T + ' data-index="' + n.movesave.index + '" data-name="' + n.movesave.name + '">' + _ + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>'
+                                        v = '<div title="' + lsPivotEsc(_) + '" class="luckysheet-modal-dialog-slider-config-item" ' + A + " " + T + ' data-index="' + n.movesave.index + '" data-name="' + lsPivotEsc(n.movesave.name) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + A + " " + T + ' data-index="' + n.movesave.index + '" data-name="' + lsPivotEsc(n.movesave.name) + '">' + lsPivotEsc(_) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>'
                                 }
                                 let k = event.pageX
                                     , b = event.pageY
@@ -1109,15 +1339,15 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 g.append('<i class="fa fa-check luckysheet-mousedown-cancel"></i>');
                                 let b = n.pivot_data_type[v.toString()], w;
                                 if (b == "num")
-                                    w = '<div title="' + k + '" class="luckysheet-modal-dialog-slider-config-item" data-nameindex="0" data-sumtype="SUM" data-index="' + v + '" data-name="' + k + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-nameindex="0" data-sumtype="SUM" data-index="' + v + '" data-name="' + k + '">\u6C42\u548C:' + k + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>',
+                                    w = '<div title="' + lsPivotEsc(k) + '" class="luckysheet-modal-dialog-slider-config-item" data-nameindex="0" data-sumtype="SUM" data-index="' + v + '" data-name="' + lsPivotEsc(k) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-nameindex="0" data-sumtype="SUM" data-index="' + v + '" data-name="' + lsPivotEsc(k) + '">' + lsPivotEsc(l.valueStatisticsSUM + ":" + k) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>',
                                         $("#luckysheet-modal-dialog-config-value").append(w);
                                 else {
-                                    w = '<div title="' + k + '" class="luckysheet-modal-dialog-slider-config-item" data-index="' + v + '" data-name="' + k + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-index="' + v + '" data-name="' + k + '">' + k + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
+                                    w = '<div title="' + lsPivotEsc(k) + '" class="luckysheet-modal-dialog-slider-config-item" data-index="' + v + '" data-name="' + lsPivotEsc(k) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-index="' + v + '" data-name="' + lsPivotEsc(k) + '">' + lsPivotEsc(k) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
                                     let x = $("#luckysheet-modal-dialog-config-column")
                                         , C = $("#luckysheet-modal-dialog-config-row")
                                         , S = x.find(".luckysheet-modal-dialog-slider-config-item")
                                         , _ = C.find(".luckysheet-modal-dialog-slider-config-item");
-                                    S.length < 2 ? x.append(w) : _.length < 2 ? C.append(w) : x.append(w)
+                                    _.length < 2 ? C.append(w) : S.length < 2 ? x.append(w) : C.append(w)
                                 }
                             } else
                                 g.find("i").remove(),
@@ -1163,15 +1393,15 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                             k.selected != null && (y += "data-selected='" + JSON.stringify(k.selected) + "'"),
                             k.caljs != null) {
                             let b = k.caljs;
-                            b.value != null && (y += "data-byconditionvalue='" + b.value + "'"),
-                                b.type != null && (y += "data-byconditiontype='" + b.type + "'"),
-                                b.text != null && (y += "data-byconditiontext='" + b.text + "'"),
-                                b.value1 != null && (y += "data-byconditionvalue1='" + b.value1 + "'"),
-                                b.value2 != null && (y += "data-byconditionvalue2='" + b.value2 + "'")
+                            b.value != null && (y += "data-byconditionvalue='" + lsPivotEsc(b.value) + "'"),
+                                b.type != null && (y += "data-byconditiontype='" + lsPivotEsc(b.type) + "'"),
+                                b.text != null && (y += "data-byconditiontext='" + lsPivotEsc(b.text) + "'"),
+                                b.value1 != null && (y += "data-byconditionvalue1='" + lsPivotEsc(b.value1) + "'"),
+                                b.value2 != null && (y += "data-byconditionvalue2='" + lsPivotEsc(b.value2) + "'")
                         }
                     }
                     y.length > 0 && (v = "display:block;"),
-                        s += '<div class="luckysheet-modal-dialog-slider-list-item" ' + y + ' data-index="' + m + '" data-name="' + g + '"><div title="' + l.titleAddColumn + '" class="luckysheet-slider-list-item-selected"><div></div></div><div title="' + l.titleMoveColumn + '" class="luckysheet-slider-list-item-name" ' + y + ' data-index="' + m + '" data-name="' + g + '">' + g + '</div><div title="' + l.titleClearColumnFilter + '" class="luckysheet-slider-list-item-filtered" style="' + v + '"><i class="fa fa-filter luckysheet-mousedown-cancel" aria-hidden="true"></i><i class="fa fa-times" aria-hidden="true"></i></div><div title="' + l.titleFilterColumn + '" class="luckysheet-slider-list-item-filter"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>'
+                        s += '<div class="luckysheet-modal-dialog-slider-list-item" ' + y + ' data-index="' + m + '" data-name="' + lsPivotEsc(g) + '"><div title="' + l.titleAddColumn + '" class="luckysheet-slider-list-item-selected"><div></div></div><div title="' + l.titleMoveColumn + '" class="luckysheet-slider-list-item-name" ' + y + ' data-index="' + m + '" data-name="' + lsPivotEsc(g) + '">' + lsPivotEsc(g) + '</div><div title="' + l.titleClearColumnFilter + '" class="luckysheet-slider-list-item-filtered" style="' + v + '"><i class="fa fa-filter luckysheet-mousedown-cancel" aria-hidden="true"></i><i class="fa fa-times" aria-hidden="true"></i></div><div title="' + l.titleFilterColumn + '" class="luckysheet-slider-list-item-filter"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>'
                 }
                 if ($("#luckysheet-modal-dialog-pivotTable-list").html(s),
                     $("#luckysheetpivottablevaluecolrowshow").hide(),
@@ -1182,7 +1412,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                     if (n.filter != null && n.filter.length > 0)
                         for (let m = 0; m < n.filter.length; m++) {
                             let g = n.filter[m]
-                                , y = '<div title="' + name + '" class="luckysheet-modal-dialog-slider-config-item" data-index="' + g.index + '" data-name="' + g.name + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-index="' + g.index + '" data-name="' + g.name + '">' + g.name + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
+                                , y = '<div title="' + lsPivotEsc(g.name) + '" class="luckysheet-modal-dialog-slider-config-item" data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '">' + lsPivotEsc(g.name) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
                             $("#luckysheet-modal-dialog-config-filter").append(y);
                             let v = $("#luckysheet-modal-dialog-pivotTable-list .luckysheet-modal-dialog-slider-list-item").eq(g.index).find(".luckysheet-slider-list-item-selected");
                             v.find("i").length == 0 && v.append('<i class="fa fa-check luckysheet-mousedown-cancel"></i>')
@@ -1193,8 +1423,8 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 , y = "";
                             g.order != null && (y += "data-order = '" + g.order + "'"),
                                 g.orderby != null && (y += "data-orderby = '" + g.orderby + "'"),
-                                g.order != null && (y += "data-stastic = '" + g.stastic + "'");
-                            let v = '<div title="' + name + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '">' + g.name + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
+                                g.stastic != null && (y += "data-stastic = '" + g.stastic + "'");
+                            let v = '<div title="' + lsPivotEsc(g.name) + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '">' + lsPivotEsc(g.name) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
                             $("#luckysheet-modal-dialog-config-row").append(v);
                             let k = $("#luckysheet-modal-dialog-pivotTable-list .luckysheet-modal-dialog-slider-list-item").eq(g.index).find(".luckysheet-slider-list-item-selected");
                             k.find("i").length == 0 && k.append('<i class="fa fa-check luckysheet-mousedown-cancel"></i>')
@@ -1205,8 +1435,8 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 , y = "";
                             g.order != null && (y += "data-order = '" + g.order + "'"),
                                 g.orderby != null && (y += "data-orderby = '" + g.orderby + "'"),
-                                g.order != null && (y += "data-stastic = '" + g.stastic + "'");
-                            let v = '<div title="' + name + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '">' + g.name + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
+                                g.stastic != null && (y += "data-stastic = '" + g.stastic + "'");
+                            let v = '<div title="' + lsPivotEsc(g.name) + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '">' + lsPivotEsc(g.name) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
                             $("#luckysheet-modal-dialog-config-column").append(v);
                             let k = $("#luckysheet-modal-dialog-pivotTable-list .luckysheet-modal-dialog-slider-list-item").eq(g.index).find(".luckysheet-slider-list-item-selected");
                             k.find("i").length == 0 && k.append('<i class="fa fa-check luckysheet-mousedown-cancel"></i>')
@@ -1217,7 +1447,7 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                                 , y = "";
                             g.sumtype != null && (y += "data-sumtype = '" + g.sumtype + "'"),
                                 g.nameindex != null && (y += "data-nameindex = '" + g.nameindex + "'");
-                            let v = '<div title="' + name + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + g.name + '">' + n.getSumTypeName(g.sumtype) + ":" + g.name + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
+                            let v = '<div title="' + lsPivotEsc(g.name) + '" class="luckysheet-modal-dialog-slider-config-item" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '"><div class="luckysheet-modal-dialog-slider-config-item-txt" ' + y + ' data-index="' + g.index + '" data-name="' + lsPivotEsc(g.name) + '">' + n.getSumTypeName(g.sumtype) + ":" + lsPivotEsc(g.name) + '</div><div class="luckysheet-modal-dialog-slider-config-item-icon"><i class="fa fa-sort-desc" aria-hidden="true"></i></div></div>';
                             $("#luckysheet-modal-dialog-config-value").append(v);
                             let k = $("#luckysheet-modal-dialog-pivotTable-list .luckysheet-modal-dialog-slider-list-item").eq(g.index).find(".luckysheet-slider-list-item-selected");
                             k.find("i").length == 0 && k.append('<i class="fa fa-check luckysheet-mousedown-cancel"></i>')
@@ -1236,442 +1466,75 @@ import { Il, typeOf, cc, columnLettersToIndex, dl, ht, sn, xe } from "./099-ht.j
                     $("#luckysheet-modal-dialog-slider-pivot").show(),
                     $t(!1)
             },
-            getComposeArray: function (e) {
-                if (e.length == 0)
-                    return [];
-                let n = [];
-                for (let t = 0; t < e.length; t++) {
-                    let l = "";
-                    for (let a = 0; a <= t; a++)
-                        !!e[a] && !!e[a].m ? l += e[a].m : l += Oe(a, null, e);
-                    n.push(l)
-                }
-                return n
-            },
-            getnameArray: function (e, n) {
-                if (e.length == 0)
-                    return [];
-                if (n.length == 0)
-                    return [];
-                let t = [];
-                for (let l = 0; l < n.length; l++) {
-                    let a;
-                    !!e[n[l].index] && !!e[n[l].index].m ? a = e[n[l].index].m : a = Oe(n[l].index, null, e),
-                        t.push(a)
-                }
-                return t
-            },
-            getTitleFromGroup: function (e, n, t) {
-                let l = this
-                    , a = l.orderbygroup(e, n, t);
-                return l.generategrouparraymain(a, n)
-            },
-            orderbygroup: function (e, n, t) {
-                let l = this
-                    , a = [];
-                if (e.length == 0)
-                    return [];
-                a = e;
-                let o = null
-                    , s = a.length
-                    , u = a.length
-                    , d = 0;
-                for (; s != 0;)
-                    if (o = a[d++],
-                        s--,
-                        o.children != null && o.children.length > 0) {
-                        o.children = l.orderbygroupchildren(o.children, n[o.index].orderby, n[o.index].order, t);
-                        for (let f = 0; f < o.children.length; f++)
-                            a.push(o.children[f]),
-                                s++
-                    }
-                return e.splice(0, u)
-            },
-            orderbygroupchildren: function (e, n, t, l) {
-                if (e.length == 0)
-                    return [];
-                let a = !1;
-                (t == null || t == "asc") && (a = !0);
-                let s = getLocale().filter
-                    , u = function (f, m) {
-                        let g = null
-                            , y = null;
-                        if (n == "self" || n == null) {
-                            if (f.name == null ? g = s.valueBlank : g = f.name.toString(),
-                                m.name == null ? y = s.valueBlank : y = m.name.toString(),
-                                Pt(g) && Pt(y))
-                                return sl(g, y)
-                        } else
-                            g = parseFloat(l[f.orderby].result),
-                                y = parseFloat(l[m.orderby].result);
-                        if (!isNaN(g) && !isNaN(y))
-                            return (0,
-                                Ai.default)(g).value() - (0,
-                                    Ai.default)(y).value();
-                        if (isNaN(g) && isNaN(y))
-                            return g.localeCompare(y);
-                        if (isNaN(g))
-                            return 1;
-                        if (isNaN(y))
-                            return -1
-                    }
-                    , d = function (f, m) {
-                        let g = null
-                            , y = null;
-                        if (n == "self" || n == null) {
-                            if (f.name == null ? g = s.valueBlank : g = f.name.toString(),
-                                m.name == null ? y = s.valueBlank : y = m.name.toString(),
-                                Pt(g) && Pt(y))
-                                return sl(g, y)
-                        } else
-                            g = parseFloat(l[f.orderby].result),
-                                y = parseFloat(l[m.orderby].result);
-                        if (!isNaN(g) && !isNaN(y))
-                            return (0,
-                                Ai.default)(y).value() - (0,
-                                    Ai.default)(g).value();
-                        if (isNaN(g) && isNaN(y))
-                            return y.localeCompare(g);
-                        if (isNaN(g))
-                            return -1;
-                        if (isNaN(y))
-                            return 1
-                    };
-                return a ? e.sort(u) : e.sort(d)
-            },
-            generategroupaddstatic: function (e, n) {
-                let t = []
-                    , a = getLocale().pivotTable;
-                for (let o = 0; o < e[0].length; o++)
-                    o == 0 ? n == a.valueSum ? t.push(n) : t.push({
-                        name: n,
-                        issum: !0
-                    }) : t.push("");
-                return t
-            },
-            generategrouparraymain: function (e, n) {
-                let t = this
-                    , l = [];
-                for (let a = 0; a < e.length; a++) {
-                    let o = e[a].name
-                        , s = t.generategrouparray(e[a].children, n, 1);
-                    (n[0].stastic == "1" || n[0].stastic == null) && s.push(t.generategroupaddstatic(s, o)),
-                        l = l.concat(s)
-                }
-                return l
-            },
-            generategrouparray: function (e, n, t) {
-                let l = this
-                    , a = [];
-                for (let o = 0; o < e.length; o++) {
-                    let s = e[o].name, u;
-                    if (e[o].children == 0 || e[o].children.length == 0)
-                        u = [s],
-                            a.push(u);
-                    else {
-                        u = l.generategrouparray(e[o].children, n, t + 1);
-                        for (let d = 0; d < u.length; d++)
-                            u[d].unshift(s);
-                        (n[t].stastic == "1" || n[t].stastic == null) && u.push(l.generategroupaddstatic(u, s)),
-                            a = a.concat(u)
-                    }
-                }
-                return a
-            },
-            addStatisticsData: function (e, n, t, l) {
-                if (e[t] == null && (e[t] = {
-                    data: [],
-                    count: 0,
-                    max: -Infinity,
-                    min: Infinity,
-                    counta: 0,
-                    countunique: 0,
-                    countuniquedata: {},
-                    sum: 0,
-                    digitaldata: [],
-                    sumtype: n.sumtype,
-                    index: n.index,
-                    name: n.fullname,
-                    acc: 0
-                }),
-                    Nn(l).num === !0) {
-                    let a = Il(l, 6);
-                    e[t].digitaldata.push(a),
-                        e[t].count += 1,
-                        e[t].sum += a,
-                        a > e[t].max && (e[t].max = a),
-                        a < e[t].min && (e[t].min = a);
-                    let o = cc(a);
-                    o > e[t].acc && (e[t].acc = o)
-                }
-                l != "" && (e[t].data.push(l),
-                    e[t].counta += 1,
-                    l in e[t].countuniquedata || (e[t].countuniquedata[l] = 1,
-                        e[t].countunique += 1))
-            },
+            // (custom) kept for callers of the old API: the plain values of the pivot for these settings
             dataHandler: function (e, n, t, l, a) {
-                let o = this
-                    , s = getLocale()
-                    , u = s.filter
-                    , d = s.pivotTable;
-                if (l == null && (l = "column"),
-                    e.length == 0 && n.length == 0 && t.length == 0 || a.length == 0)
-                    return o.pivotDatas = [],
-                        [];
-                let f = {}
-                    , m = a
-                    , g = []
-                    , y = []
-                    , v = {}
-                    , k = 0
-                    , b = []
-                    , w = []
-                    , x = {}
-                    , C = 0;
-                for (let N = 1; N < m.length; N++) {
-                    let D = m[N]
-                        , E = ""
-                        , P = ""
-                        , z = ""
-                        , O = []
-                        , V = []
-                        , q = ""
-                        , Y = []
-                        , X = [];
-                    V = o.getnameArray(D, n),
-                        X = o.getnameArray(D, e),
-                        O = o.getComposeArray(V),
-                        Y = o.getComposeArray(X),
-                        O.length > 0 && O.unshift(d.valueSum),
-                        Y.length > 0 && Y.unshift(d.valueSum);
-                    let ee = v
-                        , te = y;
-                    for (let ue = 0; ue < O.length; ue++) {
-                        let he = O[ue]
-                            , J = ue == 0 ? d.valueSum : V[ue - 1];
-                        if (ee[ue.toString()] != null && ee[ue.toString()][he] != null)
-                            te = te[ee[ue.toString()][he]].children;
-                        else {
-                            let G = ue == 0 ? "self" : n[ue - 1].orderby == "self" || n[ue - 1].orderby == null ? he : l == "column" ? he + t[parseInt(n[ue - 1].orderby)].fullname : he + d.valueSum;
-                            J == null && (J = u.valueBlank),
-                                te.push({
-                                    name: J,
-                                    fullname: he,
-                                    index: ue,
-                                    orderby: G,
-                                    children: []
-                                }),
-                                ee[ue.toString()] == null && (ee[ue.toString()] = {}),
-                                ee[ue.toString()][he] == null && (ee[ue.toString()][he] = te.length - 1),
-                                te = te[te.length - 1].children
-                        }
-                    }
-                    let ce = x
-                        , se = w;
-                    for (let ue = 0; ue < Y.length; ue++) {
-                        let he = Y[ue]
-                            , J = ue == 0 ? d.valueSum : X[ue - 1];
-                        if (ce[ue.toString()] != null && ce[ue.toString()][he] != null)
-                            se = se[ce[ue.toString()][he]].children;
-                        else {
-                            let G = ue == 0 ? "self" : e[ue - 1].orderby == "self" || e[ue - 1].orderby == null ? he : l == "column" ? d.valueSum + he : t[parseInt(e[ue - 1].orderby)].fullname + he;
-                            J == null && (J = u.valueBlank),
-                                se.push({
-                                    name: J,
-                                    fullname: he,
-                                    index: ue,
-                                    orderby: G,
-                                    children: []
-                                }),
-                                ce[ue.toString()] == null && (ce[ue.toString()] = {}),
-                                ce[ue.toString()][he] == null && (ce[ue.toString()][he] = se.length - 1),
-                                se = se[se.length - 1].children
-                        }
-                    }
-                    let ie = "";
-                    for (let ue = 0; ue < t.length; ue++) {
-                        let he = Oe(t[ue].index, null, D)
-                            , J = [].concat(Y)
-                            , G = [].concat(O);
-                        l == "column" ? J.length > 0 ? (J.push(""),
-                            J = J.join(t[ue].fullname + "|||").split("|||").slice(0, J.length - 1)) : J.push(t[ue].fullname) : G.length > 0 ? (G.push(""),
-                                G = G.join(t[ue].fullname + "|||").split("|||").slice(0, G.length - 1)) : G.push(t[ue].fullname),
-                            J.length == 0 && J.push(""),
-                            G.length == 0 && G.push("");
-                        for (let le = 0; le < G.length; le++)
-                            for (let pe = 0; pe < J.length; pe++) {
-                                let oe = G[le] + J[pe];
-                                o.addStatisticsData(f, t[ue], oe, he)
-                            }
-                    }
-                }
-                for (let N in f) {
-                    let D = f[N];
-                    if (D.sumtype == "SUM")
-                        D.result = D.sum;
-                    else if (D.sumtype == "COUNT")
-                        D.result = D.count;
-                    else if (D.sumtype == "COUNTA")
-                        D.result = D.counta;
-                    else if (D.sumtype == "COUNTUNIQUE")
-                        D.result = D.countunique;
-                    else if (D.sumtype == "AVERAGE")
-                        D.result = Il(D.sum / D.count);
-                    else if (D.sumtype == "MAX")
-                        D.result = D.max;
-                    else if (D.sumtype == "MIN")
-                        D.result = D.min;
-                    else if (D.sumtype == "MEDIAN") {
-                        let P = D.digitaldata.sort(function (V, q) {
-                            return V - q
-                        })
-                            , z = P.length
-                            , O = parseInt(z / 2);
-                        z % 2 == 0 ? D.result = (P[O - 1] + P[O]) / 2 : D.result = P[O]
-                    } else if (D.sumtype == "PRODUCT")
-                        D.result = new Function("return " + D.digitaldata.join("*"))();
-                    else if (D.sumtype == "STDEV") {
-                        let P = D.sum / D.count;
-                        D.result = Ri.STDEV(P, D.digitaldata)
-                    } else if (D.sumtype == "STDEVP") {
-                        let P = D.sum / D.count;
-                        D.result = Ri.STDEVP(P, D.digitaldata)
-                    } else if (D.sumtype == "let") {
-                        let P = D.sum / D.count;
-                        D.result = Ri.let(P, D.digitaldata)
-                    } else if (D.sumtype == "VARP") {
-                        let P = D.sum / D.count;
-                        D.result = Ri.VARP(P, D.digitaldata)
-                    }
-                    let E = cc(D.result);
-                    E > D.acc && (D.acc = E),
-                        D.result = Il(D.result, D.acc)
-                }
-                if (g = o.getTitleFromGroup(y, n, f),
-                    b = o.getTitleFromGroup(w, e, f),
-                    l == "column")
-                    if (b.length > 0 && b[0].length > 0)
-                        b = o.addValuesToTitle(b, t);
-                    else
-                        for (let N = 0; N < t.length; N++)
-                            b.push([t[N].fullname]);
-                else if (g.length > 0 && g[0].length > 0)
-                    g = o.addValuesToTitle(g, t);
-                else
-                    for (let N = 0; N < t.length; N++)
-                        g.push([t[N].fullname]);
-                let S = b;
-                b = ff.transpose(b, !1);
-                let _ = t.length == 0 ? 0 : 1
-                    , T = (b.length == 0 ? _ : b.length) + (g.length == 0 ? _ : g.length)
-                    , A = (b.length == 0 ? _ : b[0].length) + (g.length == 0 ? _ : g[0].length)
-                    , R = b.length
-                    , I = g.length == 0 ? 0 : g[0].length
-                    , F = [];
-                for (let N = 0; N < T; N++) {
-                    F[N] = new Array(A);
-                    for (let D = 0; D < A; D++) {
-                        let E = g[N - R];
-                        if (N < R && D < I)
-                            F[N][D] = "";
-                        else if (N < R && D >= I)
-                            b[N] != null ? typeOf(b[N][D - I]) == "object" ? F[N][D] = b[N][D - I].name + d.valueSum : F[N][D] = b[N][D - I] : F[N][D] = "";
-                        else if (N >= R && D < I)
-                            E != null ? typeOf(E[D]) == "object" ? F[N][D] = E[D].name + d.valueSum : F[N][D] = E[D] : F[N][D] = "";
-                        else {
-                            let P = "";
-                            if (E != null)
-                                if (!(E instanceof Array) || E.length == 1)
-                                    E instanceof Array ? P = E[0] : P = E;
-                                else
-                                    for (let q = 0; q < E.length; q++)
-                                        typeOf(E[q]) == "object" ? P += E[q].name : P += E[q];
-                            let z = ""
-                                , O = S[D - I];
-                            if (O != null)
-                                if (!(O instanceof Array) || O.length == 1)
-                                    O instanceof Array ? z = O[0] : z = O;
-                                else
-                                    for (let q = 0; q < O.length; q++)
-                                        typeOf(O[q]) == "object" ? z += O[q].name : z += O[q];
-                            let V = P;
-                            P != "" && z != "" ? V = P + z : P == "" && (V = z),
-                                f[V] == null ? F[N][D] = "" : F[N][D] = f[V].result
-                        }
-                    }
-                }
-                if (t.length == 1 && e.length > 0 && n.length > 0)
-                    F[0][0] = t[0].fullname,
-                        F.splice(e.length, 1);
-                else if (t.length == 1 && e.length > 0) {
-                    let N = F.splice(e.length, 1)
-                        , D = [];
-                    for (let E = 0; E < F.length; E++) {
-                        let P = [];
-                        E == F.length - 1 ? P.push(N[0][0]) : P.push("");
-                        for (let z = 0; z < F[E].length - 1; z++)
-                            P.push(F[E][z]);
-                        D.push(P)
-                    }
-                    F = D
-                }
-                return o.pivotDatas = F,
-                    F
+                let o = this, layout = o.compute(a || [[]], {
+                    row: n || [],
+                    column: e || [],
+                    values: t || [],
+                    showType: l
+                }, null), d = [];
+                for (let r = 0; r < layout.rows; r++)
+                    d.push(layout.cells[r].map(x => x == null ? "" : x.raw != null ? x.raw : x.v));
+                return o.pivotDatas = d,
+                    d
             },
-            drillDown: function (e, n) {
-                if (!It(store.currentSheetIndex, "usePivotTablereports"))
+            // (custom) whether (r, c) is a value cell of the pivot on screen (double-click lists its records)
+            canDrillDown: function (r, c) {
+                let L = this._layout;
+                if (!L || !L.rows || this.pivotSheetIndex != store.currentSheetIndex || r >= L.rows || c >= L.cols)
+                    return !1;
+                let x = L.cells[r] && L.cells[r][c];
+                return x != null && x.value != null
+            },
+            // (custom) rewritten: writes the source records behind pivot cell (r, c) onto the current
+            // (new) sheet, keeping their values and formats. The old version wrote display text only,
+            // matched records by label text and crashed past the default sheet size.
+            drillDown: function (r, c) {
+                let t = this, L = t._layout, match = L && L.matches(r, c);
+                if (!match)
                     return;
-                let t = this
-                    , l = t.pivotDatas[e][n]
-                    , a = lsDeepCopyArray(sheetManage.nulldata)
-                    , o = getLocale()
-                    , s = o.filter
-                    , u = o.pivotTable
-                    , d = 1;
-                for (let g = 0; g < t.celldata[0].length; g++) {
-                    let y;
-                    !!t.celldata[0][g] && !!t.celldata[0][g].m ? y = t.celldata[0][g].m : y = Oe(0, g, t.celldata),
-                        y != null && (y = y.toString()),
-                        (y == null || $.trim(y.toString()).length == 0) && (y = u.titleColumn + " " + d),
-                        d++,
-                        a[0][g] = y
+                let src = t.origindata || [[]], hidden = t.rowhidden || {}, width = src[0] ? src[0].length : 0, out = [];
+                const copy = cell => {
+                    if (cell == null || typeof cell != "object")
+                        return cell == null ? null : cell;
+                    let o = Object.assign({}, cell);
+                    return delete o.f,
+                        delete o.spl,
+                        delete o.mc,
+                        o.ct && (o.ct = Object.assign({}, o.ct)),
+                        o
+                };
+                out.push((src[0] || []).map(copy));
+                for (let i = 1; i < src.length; i++) {
+                    let row = src[i];
+                    if (row == null || hidden[i] != null || !match(row))
+                        continue;
+                    let empty = !0;
+                    for (let k = 0; k < row.length && empty; k++)
+                        pivotCellText(row[k]) !== "" && (empty = !1);
+                    empty || out.push(row.map(copy))
                 }
-                let f = {};
-                if (t.row != null && t.row.length > 0)
-                    for (let g = 0; g < t.row.length; g++)
-                        f[t.row[g].index] = t.pivotDatas[e][g];
-                if (t.column != null && t.column.length > 0)
-                    for (let g = 0; g < t.column.length; g++)
-                        f[t.column[g].index] = t.pivotDatas[g][n];
-                let m = [];
-                for (let g = 1; g < t.celldata.length; g++) {
-                    let y = !0;
-                    for (let v in f) {
-                        let k;
-                        if (!!t.celldata[g][v] && !!t.celldata[g][v].m ? k = t.celldata[g][v].m : k = Oe(g, v, t.celldata),
-                            k != null ? k = k.toString() : k = s.valueBlank,
-                            k != f[v]) {
-                            y = !1;
-                            break
-                        }
-                    }
-                    y && m.push(g)
+                let gr = Math.max(store.defaultrowNum || 84, out.length + 20)
+                    , gc = Math.max(store.defaultcolumnNum || 60, width + 10)
+                    , grid = new Array(gr);
+                for (let i = 0; i < gr; i++) {
+                    grid[i] = new Array(gc).fill(null);
+                    if (i < out.length)
+                        for (let k = 0; k < width; k++)
+                            grid[i][k] = out[i][k] === undefined ? null : out[i][k]
                 }
-                for (let g = 0; g < m.length; g++)
-                    for (let y = 0; y < t.celldata[0].length; y++) {
-                        let v;
-                        !!t.celldata[m[g]][y] && !!t.celldata[m[g]][y].m ? v = t.celldata[m[g]][y].m : v = Oe(m[g], y, t.celldata),
-                            v != null ? v = v.toString() : v = "",
-                            a[g + 1][y] = v
-                    }
-                store.luckysheet_select_save = [{
-                    row: [0, m.length],
-                    column: [0, t.celldata[0].length - 1]
-                }],
-                    store.clearjfundo = !1,
-                    refreshGrid(a, store.luckysheet_select_save),
-                    showSelectionHighlight(),
-                    store.clearjfundo = !0
+                let range = [{
+                    row: [0, Math.max(0, out.length - 1)],
+                    column: [0, Math.max(0, width - 1)]
+                }], prev = store.clearjfundo;
+                store.clearjfundo = !1;
+                try {
+                    refreshGridAll(gc, gr, grid, null, range, "datachangeAll")
+                } finally {
+                    store.clearjfundo = prev
+                }
+                showSelectionHighlight()
             }
         },
             Be = gf

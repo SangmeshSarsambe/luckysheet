@@ -780,24 +780,11 @@ import { km, tu } from "./104-tu.js";
                 if (T && (C = T.row[2],
                     _ = T.column[2]),
                     Be.isPivotRange(C, _)) {
-                    if ((Be.filter == null || Be.filter.length == 0) && (Be.row == null || Be.row.length == 0) && (Be.column == null || Be.column.length == 0) && (Be.values == null || Be.values.length == 0) || Be.values == null || Be.values.length == 0 || C == 0 || _ == 0)
-                        return;
-                    if (Be.column != null && Be.column.length > 0) {
-                        if (Be.values.length >= 2 && Be.showType == "column") {
-                            if (C <= Be.column.length || _ >= Be.pivotDatas[0].length - Be.values.length)
-                                return
-                        } else if (C <= Be.column.length - 1 || _ >= Be.pivotDatas[0].length - 1)
-                            return
-                    }
-                    if (Be.row != null && Be.row.length > 0) {
-                        if (Be.values.length >= 2 && Be.showType == "row") {
-                            if (_ <= Be.row.length || C >= Be.pivotDatas.length - Be.values.length)
-                                return
-                        } else if (_ <= Be.row.length - 1 || C >= Be.pivotDatas.length - 1)
-                            return
-                    }
-                    sheetManage.addNewSheet(g),
-                        Be.drillDown(C, _);
+                    // (custom) double-click on a value cell lists its source records on a new sheet;
+                    // the old bounds checks read pivotDatas[0] (crash when not computed) and created
+                    // the sheet before checking anything
+                    Be.canDrillDown(C, _) && It(store.currentSheetIndex, "usePivotTablereports") && (sheetManage.addNewSheet(g),
+                        Be.drillDown(C, _));
                     return
                 }
                 if ($("#luckysheet-search-formula-parm").is(":visible") || $("#luckysheet-search-formula-parm-select").is(":visible"))

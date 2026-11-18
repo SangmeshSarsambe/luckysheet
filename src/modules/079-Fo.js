@@ -273,7 +273,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                             k: "filter_select"
                         });
                 else if (n.type == "pivotTable_change")
-                    store.luckysheetfile[sheetPosition(n.sheetIndex)].pivotTable = n.pivotTable,
+                    store.luckysheetfile[sheetPosition(n.sheetIndex)].pivotTable = lsDeepCopyObject(n.pivotTable),
                         Be.getCellData(n.sheetIndex),
                         Be.initialPivotManage(!0),
                         Be.refreshPivotTable();
@@ -537,7 +537,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                             k: "filter_select"
                         });
                 else if (e.type == "pivotTable_change")
-                    store.luckysheetfile[sheetPosition(e.sheetIndex)].pivotTable = e.pivotTablecur,
+                    store.luckysheetfile[sheetPosition(e.sheetIndex)].pivotTable = lsDeepCopyObject(e.pivotTablecur),
                         Be.getCellData(e.sheetIndex),
                         Be.initialPivotManage(!0),
                         Be.refreshPivotTable();
