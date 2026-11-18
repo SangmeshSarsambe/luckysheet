@@ -190,6 +190,8 @@ import { publicApi } from "./122-d1.api-entry.js";
         // on OTHER sheets. That text cannot be shifted back, so undo used to leave #REF!
         // behind. The original formulas are kept with the undo entry and restored on undo.
         const lostFormulas = [];
+        // cells whose formula text this call rewrites (to update the dependency index in place)
+        const textChanged = [];
 
         // Pre-build name→sheet map to avoid O(S) find() per formula cell
         const sheetNameMap = new Map();
@@ -300,6 +302,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                     });
                     if (modifiedFormula !== originalFormula) {
                         if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
+                        textChanged.push([r, c, sheet.index]);
                         cell.f = modifiedFormula;
                         sheetChanged = true;
                         if (errorDetected) { cell.v = "#REF!"; cell.ct = { fa: "General", t: "e" }; }
@@ -644,6 +647,7 @@ import { publicApi } from "./122-d1.api-entry.js";
 
                     if (modifiedFormula !== originalFormula) {
                         if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
+                        textChanged.push([r, c, sheet.index]);
                         cell.f = modifiedFormula;
                         sheetChanged = true;
                         if (errorDetected) {
@@ -675,6 +679,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                 else if (Array.isArray(sh.celldata)) { const ce = sh.celldata.find(x => x && x.r === item.r && x.c === item.c); cell = ce ? ce.v : null; }
                 if (!cell || typeof cell !== "object") continue;
                 cell.f = item.f;
+                textChanged.push([item.r, item.c, sh.index]);
                 cell.v = item.v;
                 item.m !== undefined && (cell.m = item.m);
                 item.ct !== undefined && (cell.ct = item.ct);
@@ -698,7 +703,16 @@ import { publicApi } from "./122-d1.api-entry.js";
 
 
         if (formula) formula.execFunctionExist = null;
-        formula && formula._dependencyInvalidate && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyInvalidate("cross-sheet-reference-shift");
+        // (custom) when the index is current (it is rebuilt right after the row/column change
+        // to order the recalculation), only the cells rewritten here need updating; a full
+        // rebuild here cost as much again as that first one. Otherwise discard it as before.
+        if (formula && formula._dependencyIndexEnabled && formula._dependencyIndexEnabled()) {
+            const _idx = formula._formulaDependencyIndex;
+            if (_idx && _idx.valid && !_idx.disabled && formula._dependencyMarkDirty) {
+                for (const t of textChanged) formula._dependencyMarkDirty(t[0], t[1], t[2]);
+                try { _idx.signature = formula._dependencyCalcSignature(); } catch (e) { formula._dependencyInvalidate("cross-sheet-reference-shift"); }
+            } else formula._dependencyInvalidate && formula._dependencyInvalidate("cross-sheet-reference-shift");
+        }
         lsState.dependentSheets = null;
 
         // Recalculate cross-sheet dependents of the changed sheet. Structural

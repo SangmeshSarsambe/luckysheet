@@ -418,6 +418,55 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
         for (let l = 0; l < n.length; l++)
             server.historyParam(store.flowdata, store.currentSheetIndex, n[l])
     }
+    // Returns the calcChain entries of `chain` in an order where every formula comes after
+    // the formulas it reads (per the dependency index). Falls back to `chain` unchanged
+    // when the index is off or cannot be built. Cycles are broken, never looped on.
+    function orderCalcChainByDependencies(chain, data) {
+        try {
+            if (!(formula._dependencyIndexEnabled && formula._dependencyIndexEnabled() && formula._dependencyTryBuildGraph))
+                return chain;
+            const keyOf = C => "r" + C.r + "c" + C.c + "i" + C.index;
+            const execSet = {}, keyToCell = {};
+            for (const C of chain) {
+                if (C == null || data[C.r] == null || data[C.r][C.c] == null) continue;
+                if (typeof getCellFormula(C.r, C.c, C.index, data) != "string") continue;
+                const k = keyOf(C);
+                execSet[k] = 1;
+                keyToCell[k] || (keyToCell[k] = C);
+            }
+            if (Object.keys(execSet).length < 2) return chain;
+            const graph = formula._dependencyTryBuildGraph(execSet, { recomputeAllOnEmpty: false, lean: true });
+            if (!graph || !graph.nodes || !graph.impacted || !graph.parentKeysOf || graph.impacted.size === 0)
+                return chain;
+            const ordered = [], done = {}, onStack = {};
+            const visit = root => {
+                if (done[root] || onStack[root] || !graph.nodes[root]) return;
+                onStack[root] = 1;
+                const stack = [{ k: root, parents: graph.parentKeysOf(root), i: 0 }];
+                while (stack.length > 0) {
+                    const fr = stack[stack.length - 1];
+                    if (fr.i < fr.parents.length) {
+                        const pk = fr.parents[fr.i++];
+                        if (done[pk] || onStack[pk] || !graph.nodes[pk]) continue;
+                        onStack[pk] = 1;
+                        stack.push({ k: pk, parents: graph.parentKeysOf(pk), i: 0 });
+                    } else {
+                        done[fr.k] = 1;
+                        delete onStack[fr.k];
+                        keyToCell[fr.k] && ordered.push(keyToCell[fr.k]);
+                        stack.pop();
+                    }
+                }
+            };
+            // visit in chain order so independent formulas keep their saved order
+            for (const C of chain) C != null && visit(keyOf(C));
+            for (const C of chain)
+                if (C != null && !done[keyOf(C)]) ordered.push(C);
+            return ordered;
+        } catch (err) {
+            return chain;
+        }
+    }
     function refreshAfterRowColChange(e, n, t, l, a, o, s, u, d, f, m) {
         formula._rangeTextCacheClear && formula._rangeTextCacheClear();
         let g = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
@@ -554,10 +603,15 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
         if (a.length > 0) {
             // (custom) same per-pass range cache as a normal recalculation: ranges are read
             // once for the whole loop and kept in sync as each result is written to the grid.
+            // (custom fix) a single pass in saved calcChain order can evaluate a formula
+            // before a formula it reads (whose value the insert/delete just changed, e.g.
+            // ROWS/COUNTBLANK over a range that grew), leaving it stale until the next edit.
+            // Evaluate precedents first; cells the graph does not cover keep chain order.
+            const evalList = orderCalcChainByDependencies(a, e);
             formula._passRangeCacheBegin();
             try {
-                for (let x = 0; x < a.length; x++) {
-                    let C = a[x]
+                for (let x = 0; x < evalList.length; x++) {
+                    let C = evalList[x]
                         , S = C.r
                         , _ = C.c
                         , T = C.index
