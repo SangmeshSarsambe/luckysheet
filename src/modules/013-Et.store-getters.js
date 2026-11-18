@@ -22,16 +22,9 @@ import { ht, columnIndexToLetters } from "./099-ht.js";
     function Bu() {
         return store.luckysheet_select_save
     }
+    // (custom) charts are plain data in sheet.chart; there is nothing to collect from the old plugin
     function getAllSheets(e) {
-        return e && store.luckysheetfile.forEach(n => {
-            n.chart && n.chart.forEach(t => {
-                let l = store.getChartJson(t.chart_id);
-                t.chartOptions = l
-            }
-            )
-        }
-        ),
-            store.luckysheetfile
+        return store.luckysheetfile
     }
     function Hu() {
         return store.config

@@ -1,5 +1,6 @@
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
@@ -481,6 +482,13 @@ import { lsShiftRefsForDeletedCells } from "./099-ht.js";
                 rowCount: e == "row" ? t : undefined,
                 colCount: e == "column" ? t : undefined
             }));
+        // (custom) chart data ranges on this sheet move with the rows/columns
+        chartHooks.rowCol({
+            type: e == "row" ? "insertRow" : "insertCol",
+            sheetIndex: s.index,
+            index: l == "lefttop" ? n : n + 1,
+            count: t
+        });
         window.markConditionalFormatDirty(s.index);
         let D = null;
         if (e == "row" ? l == "lefttop" ? D = [{
@@ -941,6 +949,12 @@ import { lsShiftRefsForDeletedCells } from "./099-ht.js";
                 rowCount: e == "row" ? t - n + 1 : undefined,
                 colCount: e == "column" ? t - n + 1 : undefined
             }));
+        chartHooks.rowCol({
+            type: e == "row" ? "deleteRow" : "deleteCol",
+            sheetIndex: o.index,
+            index: n,
+            count: t - n + 1
+        });
         window.markConditionalFormatDirty(o.index);
     }
     function oa(e, n, t, l, a, o) {

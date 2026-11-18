@@ -26,6 +26,7 @@ import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr, tl } from "./069-Hr.js";
 import { Sf, vc } from "./070-Sf.js";
 import { Ic, Io } from "./075-Io.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { ar, zi } from "./076-zi.js";
 import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Lt, Xt, showSelectionHighlight } from "./093-Xt.js";
@@ -381,13 +382,17 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                 s.name = t.generateCopySheetName(store.luckysheetfile, s.name);
 
                 // 🔹 Inline recursive index replacement
+                // (custom fix) only fields that hold a sheet index are replaced; matching any value
+                // turned every 0 in the copy (cell values, row/column numbers of selections, merges,
+                // chart ranges) into the new sheet id when the copied sheet's index was 0
+                const sheetIndexKeys = { index: 1, sheetIndex: 1, dataSheetIndex: 1, pivotDataSheetIndex: 1, i: 1 };
                 (function replaceIndex(obj) {
                     if (obj == null) return;
                     if (typeof obj === "object") {
                         for (let key in obj) {
                             if (!obj.hasOwnProperty(key)) continue;
                             let val = obj[key];
-                            if (val === oldIndex) {
+                            if (val === oldIndex && sheetIndexKeys[key]) {
                                 obj[key] = a; // Replace old with new
                             } else if (typeof val === "object") {
                                 replaceIndex(val); // Recurse
@@ -395,6 +400,10 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                         }
                     }
                 })(s);
+                // (custom) charts: rebuilt from the original (the replacement above also hits any
+                // number equal to the old index, e.g. row 0 of a chart range when the index is 0),
+                // with new ids; ranges on the copied sheet point at the copy
+                s.chart = chartHooks.copyCharts(store.luckysheetfile[o], a);
 
                 // Hook before copying
                 if (!methods.createHookFunction("sheetCopyBefore", {
@@ -753,6 +762,7 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                     Re.images = t.images,
                     Re.allImagesShow(),
                     Re.init(),
+                    chartHooks.showSheet(store.currentSheetIndex),
                     dataVerificationCtrl.dataVerification = t.dataVerification,
                     dataVerificationCtrl.init(),
                     Cl.hyperlink = t.hyperlink,

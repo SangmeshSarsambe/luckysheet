@@ -19,11 +19,12 @@ import { lsState } from "./engine/state.js";
 import { lsResetCaches } from "./engine/state.js";
 import { on as pivotInit } from "./modules/059-on.pivot-table.js";
 import * as pivotModule from "./modules/059-on.pivot-table.js";
+import { Io as chartInit, chartApi } from "./modules/075-Io.js";
 
 const api = lv();
 api.__internals = {
   get p() { return formula; }, get h() { return store; }, get me() { return settings; }, get ve() { return sheetManage; },
-  get ne() { return server; }, get we() { return editor; }, get dropCell() { return dropCell; }, get selection() { return selection; }, get pivot() { pivotInit(); return pivotModule.Be; },
+  get ne() { return server; }, get we() { return editor; }, get dropCell() { return dropCell; }, get selection() { return selection; }, get pivot() { pivotInit(); return pivotModule.Be; }, get chart() { chartInit(); return chartApi; },
   nr: getCellData, Ye: refreshGrid, Ft: getAllSheets, initFunctions: initFunctionList, lsState, lsResetCaches, borderMapWindow: Ks, borderMapAll: Ur, moveRefs: lsMoveRefs, shiftRefsForDeletedCells: lsShiftRefsForDeletedCells,
 };
 export default api;

@@ -1,4 +1,5 @@
 import { lazyInit } from "./000-runtime-header.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Dt, Mt, de } from "./003-Mt.js";
@@ -471,7 +472,7 @@ import { Dr, Xo, fa, ht } from "./099-ht.js";
                     t.preventDefault()),
                     showSelectionHighlight();
             else if (s == at.DELETE || s == at.BACKSPACE)
-                Re.currentImgId != null ? Re.removeImgItem() : $("#luckysheet-delete-text").click(),
+                chartHooks.hasSelection() ? chartHooks.deleteSelected() : Re.currentImgId != null ? Re.removeImgItem() : $("#luckysheet-delete-text").click(),
                     t.preventDefault();
             else if (s == 8 && Re.currentImgId != null)
                 Re.removeImgItem(),

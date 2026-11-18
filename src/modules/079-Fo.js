@@ -1,4 +1,5 @@
 import { lsState } from "../engine/state.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { lazyInit, cu, je } from "./000-runtime-header.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
@@ -164,6 +165,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                     let l = lsDeepCopyObject(n.ctrlValue);
                     l.direction == "rightbottom" && (l.index = l.index + 1),
                         refreshAfterRowColChange(n.data, n.config, "delRC", l, n.calc, n.filterObj, n.cf, n.af, n.freezen, n.dataVerification, n.hyperlink)
+                    n.chartRanges && chartHooks.restoreRanges(n.chartRanges.before);
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (l.rc == "r") {
                             _shiftCrossSheetReference({
@@ -190,6 +192,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                     l.restore = !0,
                         l.direction = "lefttop",
                         refreshAfterRowColChange(n.data, n.config, "addRC", l, n.calc, n.filterObj, n.cf, n.af, n.freezen, n.dataVerification, n.hyperlink)
+                    n.chartRanges && chartHooks.restoreRanges(n.chartRanges.before);
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (l.rc == "r") {
                             _shiftCrossSheetReference({
@@ -272,6 +275,8 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         server.allowUpdate && server.saveParam("all", n.sheetIndex, null, {
                             k: "filter_select"
                         });
+                else if (n.type == "chartChange")
+                    chartHooks.applyHistory(n, "undo");
                 else if (n.type == "pivotTable_change")
                     store.luckysheetfile[sheetPosition(n.sheetIndex)].pivotTable = lsDeepCopyObject(n.pivotTable),
                         Be.getCellData(n.sheetIndex),
@@ -436,6 +441,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         refreshGridAll(e.curdata[0].length, e.curdata.length, e.curdata, e.curconfig, e.currange, e.ctrlType, e.ctrlValue)
                 } else if (e.type == "addRC") {
                     refreshAfterRowColChange(e.curData, e.curConfig, "addRC", e.ctrlValue, e.curCalc, e.curFilterObj, e.curCf, e.curAf, e.curFreezen, e.curDataVerification, e.curHyperlink);
+                    e.chartRanges && chartHooks.restoreRanges(e.chartRanges.after);
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (e.ctrlValue.rc == "r") {
                             _shiftCrossSheetReference({
@@ -459,6 +465,7 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                 }
                 else if (e.type == "delRC") {
                     refreshAfterRowColChange(e.curData, e.curConfig, "delRC", e.ctrlValue, e.curCalc, e.curFilterObj, e.curCf, e.curAf, e.curFreezen, e.curDataVerification, e.curHyperlink);
+                    e.chartRanges && chartHooks.restoreRanges(e.chartRanges.after);
                     if (typeof _shiftCrossSheetReference === "function") {
                         if (e.ctrlValue.rc == "r") {
                             _shiftCrossSheetReference({
@@ -536,6 +543,8 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         server.saveParam("all", e.sheetIndex, e.filter_save, {
                             k: "filter_select"
                         });
+                else if (e.type == "chartChange")
+                    chartHooks.applyHistory(e, "redo");
                 else if (e.type == "pivotTable_change")
                     store.luckysheetfile[sheetPosition(e.sheetIndex)].pivotTable = lsDeepCopyObject(e.pivotTablecur),
                         Be.getCellData(e.sheetIndex),

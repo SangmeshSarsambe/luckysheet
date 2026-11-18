@@ -166,7 +166,9 @@ import { c1, s1 } from "./121-c1.js";
                 settings.initShowsheetbarConfig = !1,
                 settings.imageUpdateMethodConfig = n.imageUpdateMethodConfig,
                 store.lang === "zh" && Bo.localize(u1.default.zh),
-                store.asyncLoad.push(...settings.plugins),
+                // (custom) plugins are no longer waited for: none of them loads anything before the
+                // workbook is usable (charts load ECharts on first use), and the entries were never
+                // removed, so naming any plugin stopped workbookCreateAfter from firing
                 Vm(n.plugins, n),
                 store.plugins = n.plugins,
                 initFunctionList(n.customFunctions);

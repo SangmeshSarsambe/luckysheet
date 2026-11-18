@@ -1,5 +1,6 @@
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Fr, Ul, jt } from "./012-jt.js";
@@ -418,17 +419,13 @@ import { Ht, formula } from "./078-Ht.formula-engine.js";
                     window.__cfComputeCache = {};
                     window.__cfComputeDirty = {};
 		    window._cfReinitCacheVars && window._cfReinitCacheVars();
+                    chartHooks.destroy();
                     store.asyncLoad = ["core"]
                 },
+                // (custom) the old chart plugin's edit-mode entry; charts are now made with
+                // luckysheet.insertChart(...) and edited in their settings panel
                 editorChart: function (e) {
-                    let n = Ul[0]
-                        , t = "luckysheetEditMode-datav-chart"
-                        , l = t + "_selection";
-                    e.chart_id = t;
-                    let a = e.chartTheme;
-                    a = a == null ? "default0000" : a,
-                        luckysheet.insertChartTosheet(e.sheetIndex, e.dataSheetIndex, e.option, e.chartType, e.selfOption, e.defaultOption, e.row, e.column, n, t, l, e.chartStyle, e.rangeConfigCheck, e.rangeRowCheck, e.rangeColCheck, e.chartMarkConfig, e.chartTitleConfig, e.winWidth, e.winHeight, e.scrollLeft, e.scrollTop, a, e.myWidth, e.myHeight, e.myLeft != null ? parseFloat(e.myLeft) : null, e.myTop != null ? parseFloat(e.myTop) : null, e.myindexrank, !0),
-                        $("#" + t).find(".luckysheet-modal-controll-update").click()
+                    console.warn("editorChart is no longer supported; use luckysheet.insertChart / updateChart")
                 },
                 // (custom) true when the host registered this hook; lets callers skip
                 // preparing expensive hook arguments nobody will receive

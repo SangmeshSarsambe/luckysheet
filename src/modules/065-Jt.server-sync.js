@@ -1,4 +1,5 @@
 import { lazyInit, Ml } from "./000-runtime-header.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { getLocale, vt } from "./010-vt.locale-index.js";
@@ -334,7 +335,9 @@ import { typeOf, fa, ht, xe } from "./099-ht.js";
                             let s = $("#luckysheet-sheet-container-c #luckysheet-sheets-item" + t);
                             s.find(".luckysheet-sheets-item-color").remove(),
                                 (l != null || l != "") && s.append('<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + l + ';"></div>')
-                        } else if (o != "pivotTable")
+                        } else if (o == "chart")
+                            t == store.currentSheetIndex && chartHooks.showSheet(t, !0);
+                        else if (o != "pivotTable")
                             if (o == "frozen") {
                                 if (freeze.frozenTofreezen(),
                                     t == store.currentSheetIndex) {
@@ -557,31 +560,13 @@ import { typeOf, fa, ht, xe } from "./099-ht.js";
                                     $("#luckysheet-sheets-item" + t).show()),
                             sheetManage.locationSheet()
                     } else if (n == "c") {
-                        let o = e.op
-                            , s = e.cid;
-                        if (o == "add")
-                            a.chart.push(l),
-                                luckysheet.insertChartTosheet(l.sheetIndex, l.dataSheetIndex, l.option, l.chartType, l.selfOption, l.defaultOption, l.row, l.column, l.chart_selection_color, l.chart_id, l.chart_selection_id, l.chartStyle, l.rangeConfigCheck, l.rangeRowCheck, l.rangeColCheck, l.chartMarkConfig, l.chartTitleConfig, l.winWidth, l.winHeight, l.scrollLeft1, l.scrollTop1, l.chartTheme, l.myWidth, l.myHeight, l.myLeft, l.myTop, l.myindexrank1, !0);
-                        else if (o == "xy" || o == "wh" || o == "update")
-                            for (let u = 0; u < a.chart.length; u++) {
-                                let d = a.chart[u];
-                                if (d.chart_id == s) {
-                                    for (let f in d)
-                                        for (let m in l)
-                                            f == m && (d[f] = l[m]);
-                                    sheetManage.saveChart(d);
-                                    return
-                                }
-                            }
-                        else if (o == "del") {
-                            for (let u = 0; u < a.chart.length; u++)
-                                if (a.chart[u].chart_id == s) {
-                                    a.chart.splice(u, 1),
-                                        $("#" + s).remove(),
-                                        sheetManage.delChart($("#" + s).attr("chart_id"), $("#" + s).attr("sheetIndex"));
-                                    return
-                                }
-                        }
+                        // (custom) chart messages from clients using the old protocol: add, move
+                        // or resize ("xy", "wh", "update"), delete; the chart list is then redrawn
+                        let o = e.op, s = e.cid;
+                        Array.isArray(a.chart) || (a.chart = []);
+                        let u = a.chart.findIndex(d => d && d.chart_id == s);
+                        o == "add" ? u < 0 && l && a.chart.push(l) : o == "del" ? u >= 0 && a.chart.splice(u, 1) : u >= 0 && l && typeof l == "object" && Object.assign(a.chart[u], l);
+                        t == store.currentSheetIndex && chartHooks.showSheet(t, !0)
                     } else
                         n == "na" && $("#luckysheet_info_detail_input").val(l).css("width", fa(l) * 10)
             },

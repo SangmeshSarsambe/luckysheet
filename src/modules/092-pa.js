@@ -46,7 +46,15 @@ import { Xt, Yr, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { Dr, typeOf, _shiftCrossSheetReference, ht, columnIndexToLetters, xe, fixCrossSheetReferencesAfterRename } from "./099-ht.js";
 import { Ky, Zy } from "./121-c1.js";
+import { Io, chartApi } from "./075-Io.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 
+    // (custom) charts: see modules/075-Io.js
+    function lsInsertChart(options) { Io(); return chartApi.insertChart(options) }
+    function lsUpdateChart(chartId, patch) { Io(); return chartApi.updateChart(chartId, patch) }
+    function lsDeleteChart(chartId) { Io(); return chartApi.deleteChart(chartId) }
+    function lsGetCharts(order) { Io(); return chartApi.getCharts(order) }
+    function lsGetChartImage(chartId) { Io(); return chartApi.getChartImage(chartId) }
     var Wc = {};
     A1(Wc, {
         cancelFrozen: () => Uo,
@@ -103,6 +111,11 @@ import { Ky, Zy } from "./121-c1.js";
         insertColumn: () => Jp,
         insertColumnRight: () => Qp,
         insertImage: () => sy,
+        insertChart: () => lsInsertChart,
+        updateChart: () => lsUpdateChart,
+        deleteChart: () => lsDeleteChart,
+        getCharts: () => lsGetCharts,
+        getChartImage: () => lsGetChartImage,
         insertRow: () => Kp,
         insertRowBottom: () => Zp,
         insertRowBottomOrColumnRight: () => Bc,
@@ -3323,7 +3336,8 @@ import { Ky, Zy } from "./121-c1.js";
             , u = lsDeepCopyObject(a);
         u.order = store.luckysheetfile.length,
             u.index = s,
-            u.name = sheetManage.generateCopySheetName(store.luckysheetfile, u.name);
+            u.name = sheetManage.generateCopySheetName(store.luckysheetfile, u.name),
+            u.chart = chartHooks.copyCharts(a, s);
         let d = "";
         u.color != null && (d = '<div class="luckysheet-sheets-item-color" style=" position: absolute; width: 100%; height: 3px; bottom: 0px; left: 0px; background-color: ' + u.color + ';"></div>');
         let f = $("#luckysheet-sheets-item" + o);

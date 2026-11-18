@@ -1,4 +1,5 @@
 import { lazyInit } from "./000-runtime-header.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { getLocale, vt } from "./010-vt.locale-index.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
@@ -367,10 +368,8 @@ import { be, nl } from "./098-nl.menu-button.js";
                 let e = this;
                 if (store.luckysheet_select_save != null && store.luckysheet_select_save.length > 0 && e.scrollAdaptOfselect(),
                     $(".luckysheet-modal-dialog-image").length > 0 && typeof imageCtrl !== 'undefined' && imageCtrl && imageCtrl.images != null && e.scrollAdaptOfImage(),
-                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").length > 0) {
-                    let n = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].chart;
-                    n != null && n.length > 0 && e.scrollAdaptOfchart()
-                }
+                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").length > 0)
+                    e.scrollAdaptOfchart();
                 $("#luckysheet-postil-showBoxs .luckysheet-postil-show").length > 0 && e.scrollAdaptOfpostil(),
                     $("#luckysheet-dropCell-icon").length > 0 && e.scrollAdaptOfdpicon(),
                     $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").length > 0 && e.scrollAdaptOffilteroptions()
@@ -615,119 +614,10 @@ import { be, nl } from "./098-nl.menu-button.js";
                         }))
                 })
             },
+            // (custom) charts sit in the scrolled grid; only the part under frozen rows/columns
+            // has to be cut off (done by the chart module)
             scrollAdaptOfchart: function () {
-                let e = this
-                    , n = $("#luckysheet-cell-main").scrollTop()
-                    , t = $("#luckysheet-cell-main").scrollLeft();
-                if (e.freezenhorizontaldata != null && e.freezenverticaldata != null) {
-                    let l = e.freezenhorizontaldata[0] - e.freezenhorizontaldata[2]
-                        , a = e.freezenverticaldata[0] - e.freezenverticaldata[2];
-                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").each(function (o, s) {
-                        let u = $(s).position()
-                            , d = $(s).width()
-                            , f = $(s).height()
-                            , m = $(s).find("canvas").width()
-                            , g = $(s).find("canvas").height()
-                            , y = g - f
-                            , v = m - d;
-                        if (u.top - y < l) {
-                            let k = l - (u.top - y);
-                            k > g + 40 + 2 ? $(s).css("visibility", "hidden") : ($(s).css({
-                                top: l + n,
-                                height: g - k,
-                                visibility: "visible"
-                            }),
-                                $(s).find("canvas").css("top", -k))
-                        } else
-                            $(s).css({
-                                top: u.top - y + n,
-                                height: g,
-                                visibility: "visible"
-                            }),
-                                $(s).find("canvas").css("top", 0);
-                        if (u.left - v < a) {
-                            let k = a - (u.left - v);
-                            k > m + 20 + 2 ? $(s).css("visibility", "hidden") : ($(s).css({
-                                left: a + t,
-                                width: m - k,
-                                visibility: "visible"
-                            }),
-                                $(s).find("canvas").css("left", -k))
-                        } else
-                            $(s).css({
-                                left: u.left - v + t,
-                                width: m,
-                                visibility: "visible"
-                            }),
-                                $(s).find("canvas").css("left", 0)
-                    })
-                } else if (e.freezenhorizontaldata != null) {
-                    let l = e.freezenhorizontaldata[0] - e.freezenhorizontaldata[2];
-                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").each(function (a, o) {
-                        let s = $(o).position()
-                            , u = $(o).height()
-                            , d = $(o).find("canvas").height()
-                            , f = d - u;
-                        if (s.top - f < l) {
-                            let m = l - (s.top - f);
-                            m > d + 40 + 2 ? $(o).css("visibility", "hidden") : ($(o).css({
-                                top: l + n,
-                                height: d - m,
-                                visibility: "visible"
-                            }),
-                                $(o).find("canvas").css("top", -m))
-                        } else
-                            $(o).css({
-                                top: s.top - f + n,
-                                height: d,
-                                visibility: "visible"
-                            }),
-                                $(o).find("canvas").css("top", 0)
-                    })
-                } else if (e.freezenverticaldata != null) {
-                    let l = e.freezenverticaldata[0] - e.freezenverticaldata[2];
-                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").each(function (a, o) {
-                        let s = $(o).position()
-                            , u = $(o).width()
-                            , d = $(o).find("canvas").width()
-                            , f = d - u;
-                        if (s.left - f < l) {
-                            let m = l - (s.left - f);
-                            m > d + 20 + 2 ? $(o).css("visibility", "hidden") : ($(o).css({
-                                left: l + t,
-                                width: d - m,
-                                visibility: "visible"
-                            }),
-                                $(o).find("canvas").css("left", -m))
-                        } else
-                            $(o).css({
-                                left: s.left - f + t,
-                                width: d,
-                                visibility: "visible"
-                            }),
-                                $(o).find("canvas").css("left", 0)
-                    })
-                } else
-                    $("#luckysheet-cell-main .luckysheet-data-visualization-chart").each(function (l, a) {
-                        let o = $(a).position()
-                            , s = $(a).width()
-                            , u = $(a).height()
-                            , d = $(a).find("canvas").width()
-                            , f = $(a).find("canvas").height()
-                            , m = f - u
-                            , g = d - s;
-                        $(a).css({
-                            top: o.top - m + n,
-                            height: f,
-                            left: o.left - g + t,
-                            width: d,
-                            visibility: "visible"
-                        }),
-                            $(a).find("canvas").css({
-                                top: 0,
-                                left: 0
-                            })
-                    })
+                chartHooks.scroll()
             },
             scrollAdaptOfpostil: function () {
                 let e = this

@@ -1,6 +1,7 @@
 import { settings } from "./001-Sl.config.js";
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
+import { chartHooks } from "../engine/chart-hooks.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
@@ -257,11 +258,6 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             server.allowUpdate &&
                 server.historyParam(store.flowdata, store.currentSheetIndex, r);
 
-            typeof store.chartparam.jfrefreshchartall === "function" && store.chartparam.jfrefreshchartall(
-                store.flowdata,
-                r.row[0], r.row[1],
-                r.column[0], r.column[1]
-            );
         });
 
         l && recalcChangedRanges(n, store.currentSheetIndex, store.flowdata, oldData);
@@ -1061,11 +1057,14 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             })
         }
         sheetManage.showSheet(),
+            chartHooks.relayout(),
             t && (Rr = setTimeout(function () {
                 redrawGrid()
             }, 1))
     }
     function redrawGrid(e, n) {
+        // (custom) charts re-read their data shortly after a redraw (only when it changed)
+        chartHooks.redraw();
         if (formula.groupValuesRefresh(),
             e == null && (e = $("#luckysheet-cell-main").scrollLeft()),
             n == null && (n = $("#luckysheet-cell-main").scrollTop()),

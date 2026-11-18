@@ -4,8 +4,10 @@ import { tu, vm } from "./104-tu.js";
 import { Bm, Hm } from "./113-Hm.js";
 
     function Vm(e, n) {
-        e.length && e.forEach(t => {
-            zy[t.name](n, t.config, Oy)
+        // (custom) a plugin is { name, config } or just its name; unknown names are skipped
+        Array.isArray(e) && e.forEach(t => {
+            const name = typeof t == "string" ? t : t && t.name;
+            typeof zy[name] == "function" && zy[name](n, t && typeof t == "object" ? t.config : void 0, Oy)
         }
         )
     }

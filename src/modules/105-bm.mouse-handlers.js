@@ -1418,66 +1418,6 @@ import { km, tu } from "./104-tu.js";
                             $("#luckysheet-rows-change-size").css({
                                 top: b
                             }))
-                    } else if (store.chartparam.luckysheetCurrentChartMove) {
-                        let v = nt(g.pageX, g.pageY)
-                            , k = v[0] + $("#luckysheet-cell-main").scrollLeft()
-                            , b = v[1] + $("#luckysheet-cell-main").scrollTop()
-                            , w = store.chartparam.luckysheetCurrentChartMoveObj.height()
-                            , x = store.chartparam.luckysheetCurrentChartMoveObj.width()
-                            , C = b - store.chartparam.luckysheetCurrentChartMoveXy[1]
-                            , S = k - store.chartparam.luckysheetCurrentChartMoveXy[0];
-                        if (C < 0 && (C = 0),
-                            C + w + 42 + 6 > store.chartparam.luckysheetCurrentChartMoveWinH && (C = store.chartparam.luckysheetCurrentChartMoveWinH - w - 42 - 6),
-                            S < 0 && (S = 0),
-                            S + x + 22 + 36 > store.chartparam.luckysheetCurrentChartMoveWinW && (S = store.chartparam.luckysheetCurrentChartMoveWinW - x - 22 - 36),
-                            store.chartparam.luckysheetCurrentChartMoveObj.css({
-                                top: C,
-                                left: S
-                            }),
-                            freeze.freezenhorizontaldata != null || freeze.freezenverticaldata != null) {
-                            freeze.scrollAdapt();
-                            let _ = store.chartparam.luckysheetCurrentChartMoveObj.offset()
-                                , T = store.chartparam.luckysheetCurrentChartMoveObj.position();
-                            store.chartparam.luckysheetCurrentChartMoveXy = [g.pageX - _.left, g.pageY - _.top, T.left, T.top, $("#luckysheet-scrollbar-x").scrollLeft(), $("#luckysheet-scrollbar-y").scrollTop()]
-                        }
-                    } else if (store.chartparam.luckysheetCurrentChartResize) {
-                        let v = $("#luckysheet-cell-main").scrollTop()
-                            , k = $("#luckysheet-cell-main").scrollLeft()
-                            , b = nt(g.pageX, g.pageY)
-                            , w = b[0] + k
-                            , x = b[1] + v;
-                        if (w < 0 || x < 0)
-                            return !1;
-                        let C = store.chartparam.luckysheetCurrentChartResizeObj.height()
-                            , S = store.chartparam.luckysheetCurrentChartResizeObj.width()
-                            , _ = x - store.chartparam.luckysheetCurrentChartResizeXy[1]
-                            , T = w - store.chartparam.luckysheetCurrentChartResizeXy[0]
-                            , A = store.chartparam.luckysheetCurrentChartResizeXy[5]
-                            , R = store.chartparam.luckysheetCurrentChartResizeXy[3]
-                            , I = store.chartparam.luckysheetCurrentChartResizeXy[4]
-                            , F = store.chartparam.luckysheetCurrentChartResizeXy[2];
-                        (store.chartparam.luckysheetCurrentChartResize == "lm" || store.chartparam.luckysheetCurrentChartResize == "lt" || store.chartparam.luckysheetCurrentChartResize == "lb") && (I = w,
-                            F = store.chartparam.luckysheetCurrentChartResizeXy[2] - T,
-                            I > store.chartparam.luckysheetCurrentChartResizeXy[2] + store.chartparam.luckysheetCurrentChartResizeXy[4] - 60 ? (I = store.chartparam.luckysheetCurrentChartResizeXy[2] + store.chartparam.luckysheetCurrentChartResizeXy[4] - 60,
-                                F = store.chartparam.luckysheetCurrentChartResizeXy[2] - (store.chartparam.luckysheetCurrentChartResizeXy[2] + store.chartparam.luckysheetCurrentChartResizeXy[4] - 60 - store.chartparam.luckysheetCurrentChartResizeXy[0])) : I <= 0 && (I = 0,
-                                    F = store.chartparam.luckysheetCurrentChartResizeXy[2] + store.chartparam.luckysheetCurrentChartResizeXy[0])),
-                            (store.chartparam.luckysheetCurrentChartResize == "rm" || store.chartparam.luckysheetCurrentChartResize == "rt" || store.chartparam.luckysheetCurrentChartResize == "rb") && (F = store.chartparam.luckysheetCurrentChartResizeXy[2] + T,
-                                F < 60 ? F = 60 : F >= store.chartparam.luckysheetCurrentChartResizeWinW - store.chartparam.luckysheetCurrentChartResizeXy[4] - 22 - 36 && (F = store.chartparam.luckysheetCurrentChartResizeWinW - store.chartparam.luckysheetCurrentChartResizeXy[4] - 22 - 36)),
-                            (store.chartparam.luckysheetCurrentChartResize == "mt" || store.chartparam.luckysheetCurrentChartResize == "lt" || store.chartparam.luckysheetCurrentChartResize == "rt") && (A = x,
-                                R = store.chartparam.luckysheetCurrentChartResizeXy[3] - _,
-                                A > store.chartparam.luckysheetCurrentChartResizeXy[3] + store.chartparam.luckysheetCurrentChartResizeXy[5] - 60 ? (A = store.chartparam.luckysheetCurrentChartResizeXy[3] + store.chartparam.luckysheetCurrentChartResizeXy[5] - 60,
-                                    R = store.chartparam.luckysheetCurrentChartResizeXy[3] - (store.chartparam.luckysheetCurrentChartResizeXy[3] + store.chartparam.luckysheetCurrentChartResizeXy[5] - 60 - store.chartparam.luckysheetCurrentChartResizeXy[1])) : A <= 0 && (A = 0,
-                                        R = store.chartparam.luckysheetCurrentChartResizeXy[3] + store.chartparam.luckysheetCurrentChartResizeXy[1])),
-                            (store.chartparam.luckysheetCurrentChartResize == "mb" || store.chartparam.luckysheetCurrentChartResize == "lb" || store.chartparam.luckysheetCurrentChartResize == "rb") && (R = store.chartparam.luckysheetCurrentChartResizeXy[3] + _,
-                                R < 60 ? R = 60 : R >= store.chartparam.luckysheetCurrentChartResizeWinH - store.chartparam.luckysheetCurrentChartResizeXy[5] - 42 - 6 && (R = store.chartparam.luckysheetCurrentChartResizeWinH - store.chartparam.luckysheetCurrentChartResizeXy[5] - 42 - 6));
-                        let N = {
-                            top: A,
-                            left: I,
-                            height: R,
-                            width: F
-                        };
-                        store.chartparam.luckysheetCurrentChartResizeObj.css(N),
-                            store.resizeChart(store.chartparam.luckysheetCurrentChart)
                     } else if (Re.move) {
                         let v = nt(g.pageX, g.pageY)
                             , k = v[0] + $("#luckysheet-cell-main").scrollLeft()
@@ -1904,66 +1844,9 @@ import { km, tu } from "./104-tu.js";
                             cursor: "pointer"
                         }),
                         store.luckysheet_sheet_move_data = {},
-                        sheetManage.reOrderAllSheet()),
-                    clearTimeout(store.chartparam.luckysheetCurrentChartMoveTimeout),
-                    store.chartparam.luckysheetCurrentChartMove && (store.chartparam.luckysheetCurrentChartMove = !1,
-                        store.chartparam.luckysheetInsertChartTosheetChange)) {
-                    var y = store.chartparam.luckysheetCurrentChartMoveObj.css("top")
-                        , v = store.chartparam.luckysheetCurrentChartMoveObj.css("left")
-                        , k = $("#luckysheet-cell-main").scrollLeft()
-                        , b = $("#luckysheet-cell-main").scrollTop()
-                        , w = store.chartparam.luckysheetCurrentChartMoveXy[2]
-                        , x = store.chartparam.luckysheetCurrentChartMoveXy[3]
-                        , C = store.chartparam.luckysheetCurrentChartMoveXy[4]
-                        , S = store.chartparam.luckysheetCurrentChartMoveXy[5]
-                        , _ = store.chartparam.luckysheetCurrentChartMoveObj.find(".luckysheet-modal-dialog-content").attr("id");
-                    store.jfredo.push({
-                        type: "moveChart",
-                        chart_id: _,
-                        sheetIndex: store.currentSheetIndex,
-                        myTop: y,
-                        myLeft: v,
-                        scrollTop: b,
-                        scrollLeft: k,
-                        x: w,
-                        y: x,
-                        scrollTop1: S,
-                        scrollLeft1: C
-                    })
-                }
-                if (store.chartparam.luckysheetCurrentChartResize && (store.chartparam.luckysheetCurrentChartResize = null,
-                    store.chartparam.luckysheetInsertChartTosheetChange)) {
-                    var T = store.chartparam.luckysheetCurrentChartResizeObj.height()
-                        , A = store.chartparam.luckysheetCurrentChartResizeObj.width()
-                        , k = $("#luckysheet-cell-main").scrollLeft()
-                        , b = $("#luckysheet-cell-main").scrollTop()
-                        , y = store.chartparam.luckysheetCurrentChartMoveObj.css("top")
-                        , v = store.chartparam.luckysheetCurrentChartMoveObj.css("left")
-                        , _ = store.chartparam.luckysheetCurrentChartResizeObj.find(".luckysheet-modal-dialog-content").attr("id")
-                        , R = store.chartparam.luckysheetCurrentChartResizeXy[2]
-                        , I = store.chartparam.luckysheetCurrentChartResizeXy[3]
-                        , w = store.chartparam.luckysheetCurrentChartResizeXy[4]
-                        , x = store.chartparam.luckysheetCurrentChartResizeXy[5]
-                        , C = store.chartparam.luckysheetCurrentChartResizeXy[6]
-                        , S = store.chartparam.luckysheetCurrentChartResizeXy[7];
-                    store.jfredo.push({
-                        type: "resizeChart",
-                        chart_id: _,
-                        sheetIndex: store.currentSheetIndex,
-                        myTop: y,
-                        myLeft: v,
-                        myHeight: T,
-                        myWidth: A,
-                        scrollTop: b,
-                        scrollLeft: k,
-                        x: w,
-                        y: x,
-                        myWidth1: R,
-                        myHeight1: I,
-                        scrollTop1: S,
-                        scrollLeft1: C
-                    })
-                }
+                        sheetManage.reOrderAllSheet())) {}
+                // (custom) the old chart plugin's move/resize undo steps were recorded here; charts
+                // now record their own (modules/075-Io.js)
                 if (formula.rangeResize && formula.rangeResizeDragged(g, formula.rangeResizeObj, formula.rangeResize, formula.rangeResizexy, formula.rangeResizeWinW, formula.rangeResizeWinH),
                     Re.move && Re.moveImgItem(),
                     Re.resize && Re.resizeImgItem(),
@@ -2285,9 +2168,7 @@ import { km, tu } from "./104-tu.js";
                             wl()
                         }, 500)
                 }
-                if (store.chart_selection.rangeMove && store.chart_selection.rangeMoveDragged(),
-                    store.chart_selection.rangeResize && store.chart_selection.rangeResizeDragged(),
-                    store.luckysheet_cell_selected_extend) {
+                if (store.luckysheet_cell_selected_extend) {
                     if (store.luckysheet_cell_selected_extend = !1,
                         $("#luckysheet-cell-selected-extend").hide(),
                         !gr(store.luckysheet_select_save, store.currentSheetIndex))
@@ -2906,83 +2787,6 @@ import { km, tu } from "./104-tu.js";
             }),
             $("#luckysheet_info_detail_title").click(function () {
                 window.open(settings.myFolderUrl, "_self")
-            }),
-            $("#luckysheet-chart-rangeShow").on("mousedown.chartRangeShowMove", ".luckysheet-chart-rangeShow-move", function (g) {
-                store.chart_selection.rangeMove = !0,
-                    store.luckysheet_scroll_status = !0,
-                    store.chart_selection.rangeMoveObj = $(this).parent();
-                let y = store.currentChart
-                    , v = $(this).parent().attr("id");
-                if (v == "luckysheet-chart-rangeShow-content") {
-                    let _ = y.rangeArray[0].row[0] + y.rangeSplitArray.content.row[0]
-                        , T = y.rangeArray[0].column[0] + y.rangeSplitArray.content.column[0];
-                    store.chart_selection.rangeMoveIndex = [_, T]
-                } else if (v == "luckysheet-chart-rangeShow-rowtitle") {
-                    let _ = y.rangeArray[0].row[0] + y.rangeSplitArray.rowtitle.row[0]
-                        , T = y.rangeArray[0].column[0] + y.rangeSplitArray.rowtitle.column[0];
-                    store.chart_selection.rangeMoveIndex = [_, T]
-                } else if (v == "luckysheet-chart-rangeShow-coltitle") {
-                    let _ = y.rangeArray[0].row[0] + y.rangeSplitArray.coltitle.row[0]
-                        , T = y.rangeArray[0].column[0] + y.rangeSplitArray.coltitle.column[0];
-                    store.chart_selection.rangeMoveIndex = [_, T]
-                }
-                let k = nt(g.pageX, g.pageY)
-                    , b = k[0] + $("#luckysheet-cell-main").scrollLeft()
-                    , w = k[1] + $("#luckysheet-cell-main").scrollTop()
-                    , x = $(this).data("type");
-                x == "top" ? w += 3 : x == "right" ? b -= 3 : x == "bottom" ? w -= 3 : x == "left" && (b += 3);
-                let C = wt(w)[2]
-                    , S = kt(b)[2];
-                store.chart_selection.rangeMovexy = [C, S],
-                    g.stopPropagation()
-            }),
-            $("#luckysheet-chart-rangeShow").on("mousedown.chartRangeShowResize", ".luckysheet-chart-rangeShow-resize", function (g) {
-                store.chart_selection.rangeResize = $(this).data("type"),
-                    store.luckysheet_scroll_status = !0,
-                    store.chart_selection.rangeResizeObj = $(this).parent();
-                let y = store.currentChart, v, k, b, w, x = $(this).parent().attr("id");
-                if (x == "luckysheet-chart-rangeShow-content")
-                    y.rangeRowCheck.exits ? (v = y.rangeArray[0].row[0] + y.rangeSplitArray.content.row[0],
-                        k = y.rangeArray[0].row[0] + y.rangeSplitArray.content.row[1]) : (v = y.rangeSplitArray.content.row[0],
-                            k = y.rangeSplitArray.content.row[0]),
-                        y.rangeColCheck.exits ? (b = y.rangeArray[0].column[0] + y.rangeSplitArray.content.column[0],
-                            w = y.rangeArray[0].column[0] + y.rangeSplitArray.content.column[1]) : (b = y.rangeSplitArray.content.column[0],
-                                w = y.rangeSplitArray.content.column[1]),
-                        store.chart_selection.rangeResizeIndex = {
-                            row: [v, k],
-                            column: [b, w]
-                        };
-                else if (x == "luckysheet-chart-rangeShow-rowtitle") {
-                    let R = y.rangeArray[0].row[0] + y.rangeSplitArray.rowtitle.row[0]
-                        , I = y.rangeArray[0].row[0] + y.rangeSplitArray.rowtitle.row[1]
-                        , F = y.rangeArray[0].column[0] + y.rangeSplitArray.rowtitle.column[0]
-                        , N = y.rangeArray[0].column[0] + y.rangeSplitArray.rowtitle.column[1];
-                    store.chart_selection.rangeResizeIndex = {
-                        row: [R, I],
-                        column: [F, N]
-                    }
-                } else if (x == "luckysheet-chart-rangeShow-coltitle") {
-                    let R = y.rangeArray[0].row[0] + y.rangeSplitArray.coltitle.row[0]
-                        , I = y.rangeArray[0].row[0] + y.rangeSplitArray.coltitle.row[1]
-                        , F = y.rangeArray[0].column[0] + y.rangeSplitArray.coltitle.column[0]
-                        , N = y.rangeArray[0].column[0] + y.rangeSplitArray.coltitle.column[1];
-                    store.chart_selection.rangeResizeIndex = {
-                        row: [R, I],
-                        column: [F, N]
-                    }
-                }
-                let C = nt(g.pageX, g.pageY)
-                    , S = C[0] + $("#luckysheet-cell-main").scrollLeft()
-                    , _ = C[1] + $("#luckysheet-cell-main").scrollTop();
-                store.chart_selection.rangeResize == "lt" ? (S += 3,
-                    _ += 3) : store.chart_selection.rangeResize == "lb" ? (S += 3,
-                        _ -= 3) : store.chart_selection.rangeResize == "rt" ? (S -= 3,
-                            _ += 3) : store.chart_selection.rangeResize == "rb" && (S -= 3,
-                                _ -= 3);
-                let T = wt(_)[2]
-                    , A = kt(S)[2];
-                store.chart_selection.rangeResizexy = [T, A],
-                    g.stopPropagation()
             }),
             $("#luckysheet-wa-calculate-size").mousedown(function (g) {
                 let y = g.pageY;
