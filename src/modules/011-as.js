@@ -540,7 +540,7 @@ import { typeOf, Tn, ht } from "./099-ht.js";
             </div>
         </div>`,
         pivotTable: `<div class="luckysheet-toolbar-button-split-left luckysheet-toolbar-button luckysheet-inline-block"
-        data-tips="${e.pivotTable}" id="luckysheet-pivot-btn-title" role="button" style="user-select: none;display:none;">
+        data-tips="${e.pivotTable}" id="luckysheet-pivot-btn-title" role="button" style="user-select: none;">
             <div class="luckysheet-toolbar-button-outer-box luckysheet-inline-block"
             style="user-select: none;">
                 <div class="luckysheet-toolbar-menu-button-inner-box luckysheet-inline-block"
