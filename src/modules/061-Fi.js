@@ -106,6 +106,8 @@ import { outlineHooks } from "../engine/outline-hooks.js";
         e == null && (e = $("#luckysheet-cell-main").scrollLeft()),
             n == null && (n = store.luckysheetTableContentHW[0]),
             t == null && (t = store.rowHeaderWidth);
+        // (custom) the outline strip of column grouping takes the top G px of the header
+        const G = outlineHooks.colGutter();
         let l = $("#luckysheetTableContent").get(0).getContext("2d");
         l.save(),
             l.scale(store.devicePixelRatio, store.devicePixelRatio),
@@ -135,31 +137,31 @@ import { outlineHooks } from "../engine/outline-hooks.js";
             }, l)) {
                 if (!(store.config.colhidden != null && store.config.colhidden[m] != null)) {
                     l.fillStyle = "#ffffff",
-                        l.fillRect(u + t - 1, 0, s - u, store.columnHeaderHeight - 1),
+                        l.fillRect(u + t - 1, G, s - u, store.columnHeaderHeight - 1 - G),
                         l.fillStyle = "#000000",
                         l.save(),
                         l.scale(store.zoomRatio, store.zoomRatio);
                     let y = Lr(g, l)
                         , v = Math.round(u + (s - u) / 2 + t - y.width / 2)
-                        , k = Math.round(store.columnHeaderHeight / 2);
+                        , k = Math.round(G + (store.columnHeaderHeight - G) / 2);
                     l.fillText(g, v / store.zoomRatio, k / store.zoomRatio),
                         l.restore()
                 }
                 store.config.colhidden != null && store.config.colhidden[m] == null && store.config.colhidden[m + 1] != null ? (l.beginPath(),
-                    l.moveTo(s + t - 4 + d, 0),
+                    l.moveTo(s + t - 4 + d, G),
                     l.lineTo(s + t - 4 + d, store.columnHeaderHeight - 2),
                     l.lineWidth = 1,
                     l.strokeStyle = pl.strokeStyle,
                     l.closePath(),
                     l.stroke()) : (store.config.colhidden == null || store.config.colhidden[m] == null) && (l.beginPath(),
-                        l.moveTo(s + t - 2 + d, 0),
+                        l.moveTo(s + t - 2 + d, G),
                         l.lineTo(s + t - 2 + d, store.columnHeaderHeight - 2),
                         l.lineWidth = 1,
                         l.strokeStyle = pl.strokeStyle,
                         l.closePath(),
                         l.stroke()),
                     store.config.colhidden != null && store.config.colhidden[m - 1] != null && f != null && (l.beginPath(),
-                        l.moveTo(f + t + d, 0),
+                        l.moveTo(f + t + d, G),
                         l.lineTo(f + t + d, store.columnHeaderHeight - 2),
                         l.closePath(),
                         l.stroke()),
@@ -177,7 +179,8 @@ import { outlineHooks } from "../engine/outline-hooks.js";
                     }, l)
             }
         }
-        l.restore(),
+        G && outlineHooks.drawCols(l, e, n, t, a, o),
+            l.restore(),
             l.restore()
     }
     function Vl(e, n, t, l, a, o, s, u, d) {

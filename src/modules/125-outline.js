@@ -83,6 +83,9 @@ import {
     function summaryBelow(config) {
         return !(config && config.outline && config.outline.summaryBelow === false)
     }
+    function summaryRight(config) {
+        return !(config && config.outline && config.outline.summaryRight === false)
+    }
 
     // ------------------------------------------------------------ changing the outline
 
@@ -103,7 +106,7 @@ import {
         for (const i of v.show) delete hidden[i];
         const outline = { ...(cfg.outline || {}) };
         if (isEmptyAxis(v.axis)) delete outline[name];
-        else outline[name] = v.axis;
+        else outline[name] = v.axis, cache.set(v.axis, { axis: v.axis, derived: v.derived });
         const before = { name, outline: cfg.outline, hidden: cfg[hk] };
         const after = { name, outline: hasAxes(outline) ? outline : undefined, hidden };
         if (opts.history !== false && store.clearjfundo) {
@@ -134,13 +137,14 @@ import {
     }
     // the header sizes this sheet needs (the last ones given to the layout)
     let laidOut = null;
-    // re-measure rows/columns (hidden ones), and the whole grid when the strip changed size
+    // re-measure rows/columns (hidden ones) now, and the whole grid when the strip changed
+    // size; the canvas is redrawn by Ct's timer, so several changes in a row (API loops,
+    // undo of many steps) cost one redraw
     function refresh() {
         if (!store.flowdata || !store.flowdata.length) return;
-        Ct(store.flowdata.length, store.flowdata[0].length, !1);
+        Ct(store.flowdata.length, store.flowdata[0].length, !0);
         relayoutIfNeeded(!0);
-        syncLevelButtons();
-        redrawGrid()
+        syncLevelButtons()
     }
     function relayoutIfNeeded(skipRedraw) {
         const key = store.rowHeaderWidth + "x" + store.columnHeaderHeight;
@@ -171,7 +175,7 @@ import {
         let g = innermostGroupAt(d, i, x => x.collapsed !== wantCollapsed);
         if (g) return g;
         // expanding from a summary row/column: the group whose button is there
-        const below = summaryBelow(config || store.config);
+        const below = GEO[name].after(config || store.config);
         for (let L = d.maxLevel; L >= 1; L--) {
             const c = groupAt(d, below ? i - 1 : i + 1, L);
             if (c && (below ? c.end === i - 1 : c.start === i + 1) && c.collapsed !== wantCollapsed) return c
@@ -190,89 +194,108 @@ import {
     }
 
     // ------------------------------------------------------------ drawing
+    //
+    // One implementation for both strips. "along" is the direction of the rows/columns (y for
+    // rows, x for columns), "across" is the depth of the strip (x for rows, y for columns).
 
-    function rowTop(i) {
-        return i <= 0 ? 0 : store.visibledatarow[i - 1]
+    const GEO = {
+        rows: {
+            pos: () => store.visibledatarow,
+            // canvas point from (across, along)
+            pt: (a, b) => [a, b],
+            after: config => summaryBelow(config),
+        },
+        cols: {
+            pos: () => store.visibledatacolumn,
+            pt: (a, b) => [b, a],
+            after: config => summaryRight(config),
+        },
+    };
+    function startOf(pos, i) {
+        return i <= 0 ? 0 : pos[i - 1]
     }
-    function rowVisible(i) {
-        return i >= 0 && i < store.visibledatarow.length && store.visibledatarow[i] > rowTop(i)
+    function shown(pos, i) {
+        return i >= 0 && i < pos.length && pos[i] > startOf(pos, i)
+    }
+    // the row/column whose header holds the button of group g
+    function buttonIndex(g, after, count) {
+        const b = after ? g.end + 1 : g.start - 1;
+        if (b >= 0 && b < count) return b;
+        return after ? g.end : g.start          // no summary row/column: put it on the group's edge
     }
     function drawButton(ctx, x, y, collapsed) {
-        const h = BTN / 2;
+        const h = BTN / 2, l = Math.round(x - h), t = Math.round(y - h);
         ctx.fillStyle = COLORS.btnFill;
-        ctx.fillRect(Math.round(x - h) + .5, Math.round(y - h) + .5, BTN - 1, BTN - 1);
+        ctx.fillRect(l + .5, t + .5, BTN - 1, BTN - 1);
         ctx.strokeStyle = COLORS.btnBorder;
         ctx.lineWidth = 1;
-        ctx.strokeRect(Math.round(x - h) + .5, Math.round(y - h) + .5, BTN - 1, BTN - 1);
+        ctx.strokeRect(l + .5, t + .5, BTN - 1, BTN - 1);
         ctx.beginPath();
         ctx.strokeStyle = COLORS.sign;
-        ctx.moveTo(Math.round(x - h) + 2, Math.round(y) + .5);
+        ctx.moveTo(l + 2, Math.round(y) + .5);
         ctx.lineTo(Math.round(x + h) - 2, Math.round(y) + .5);
         if (collapsed) {
-            ctx.moveTo(Math.round(x) + .5, Math.round(y - h) + 2);
+            ctx.moveTo(Math.round(x) + .5, t + 2);
             ctx.lineTo(Math.round(x) + .5, Math.round(y + h) - 2)
         }
         ctx.stroke()
     }
-    // the row whose header holds the button of group g (-1: none on this sheet)
-    function rowButtonIndex(g, below) {
-        const n = store.visibledatarow.length;
-        const b = below ? g.end + 1 : g.start - 1;
-        if (b >= 0 && b < n) return b;
-        return below ? g.end : g.start          // no summary row: put it on the group's edge
-    }
-    function drawRows(ctx, scrollTop, height, offsetTop, first, last) {
-        const st = currentState("rows");
-        const W = gutterOf(st);
+    // draw one strip: scroll = scrollTop/scrollLeft, length = visible height/width, offset =
+    // where the first header row/column starts on the canvas, first..last = visible indexes
+    function drawStrip(name, ctx, scroll, length, offset, first, last) {
+        const geo = GEO[name], st = currentState(name), W = gutterOf(st);
         if (!W) return;
-        const d = st.derived;
-        const below = summaryBelow(store.config);
-        const y = pos => pos - scrollTop + offsetTop;
+        const pos = geo.pos(), after = geo.after(store.config), pt = geo.pt;
+        const at = p => p - scroll + offset;                      // canvas "along" of a position
+        const line = (a1, b1, a2, b2) => { ctx.moveTo(...pt(a1, b1)); ctx.lineTo(...pt(a2, b2)) };
         ctx.save();
         ctx.fillStyle = COLORS.bg;
-        ctx.fillRect(0, offsetTop - 1, W, height + 1);
+        const [bx, by] = pt(0, offset - 1), [bw, bh] = pt(W, length + 1);
+        ctx.fillRect(bx, by, bw, bh);
         ctx.beginPath();
         ctx.strokeStyle = COLORS.sep;
         ctx.lineWidth = 1;
-        ctx.moveTo(W - .5, offsetTop - 1);
-        ctx.lineTo(W - .5, offsetTop + height);
+        line(W - .5, offset - 1, W - .5, offset + length);
         ctx.stroke();
-        for (const g of groupsInRange(d, Math.max(0, first - 1), last + 1)) {
-            const x = (g.level - 1) * STEP + STEP / 2 + 1;
-            const b = rowButtonIndex(g, below);
-            const btnShown = rowVisible(b);
-            const by = y((rowTop(b) + store.visibledatarow[b]) / 2);
+        for (const g of groupsInRange(st.derived, Math.max(0, first - 1), last + 1)) {
+            const a = Math.round((g.level - 1) * STEP + STEP / 2 + 1) + .5;
+            const b = buttonIndex(g, after, pos.length);
+            const btnShown = shown(pos, b);
+            const bAlong = at((startOf(pos, b) + pos[b]) / 2);
             if (!g.collapsed) {
-                // bracket: from the first detail row to the button, with a tick at the far end
-                const top = y(rowTop(g.start)) + 2, bottom = y(store.visibledatarow[g.end]) - 1;
-                if (bottom > top) {
+                // bracket from the first detail row/column to the button, with a tick at the far end
+                const s = Math.round(at(startOf(pos, g.start)) + 2) + .5, e = Math.round(at(pos[g.end]) - 1) + .5;
+                if (e > s) {
                     ctx.beginPath();
                     ctx.strokeStyle = COLORS.line;
                     ctx.lineWidth = 1;
-                    const xs = Math.round(x) + .5;
-                    if (below) {
-                        ctx.moveTo(xs + 4, Math.round(top) + .5);
-                        ctx.lineTo(xs, Math.round(top) + .5);
-                        ctx.lineTo(xs, btnShown && b > g.end ? by - BTN / 2 : Math.round(bottom) + .5)
+                    if (after) {
+                        line(a + 4, s, a, s);
+                        line(a, s, a, btnShown && b > g.end ? bAlong - BTN / 2 : e)
                     } else {
-                        ctx.moveTo(xs + 4, Math.round(bottom) + .5);
-                        ctx.lineTo(xs, Math.round(bottom) + .5);
-                        ctx.lineTo(xs, btnShown && b < g.start ? by + BTN / 2 : Math.round(top) + .5)
+                        line(a + 4, e, a, e);
+                        line(a, e, a, btnShown && b < g.start ? bAlong + BTN / 2 : s)
                     }
                     ctx.stroke()
                 }
             }
-            if (btnShown) drawButton(ctx, x, by, g.collapsed)
+            if (btnShown) drawButton(ctx, ...pt(a, bAlong), g.collapsed)
         }
         ctx.restore();
         syncLevelButtons()
+    }
+    function drawRows(ctx, scrollTop, height, offsetTop, first, last) {
+        drawStrip("rows", ctx, scrollTop, height, offsetTop, first, last)
+    }
+    function drawCols(ctx, scrollLeft, width, offsetLeft, first, last) {
+        drawStrip("cols", ctx, scrollLeft, width, offsetLeft, first, last)
     }
 
     // ------------------------------------------------------------ level buttons (corner)
 
     let levelBox = null, levelKey = "", styleEl = null;
-    // the row-header selection and hover overlays span the whole header: keep them off the strip
-    function syncOverlayStyle(rowGutter) {
+    // the header selection and hover overlays span the whole header: keep them off the strips
+    function syncOverlayStyle(rowGutter, colGutter) {
         if (!styleEl || !styleEl.isConnected) {
             styleEl = document.getElementById("luckysheet-outline-style");
             if (!styleEl) {
@@ -281,13 +304,25 @@ import {
                 document.head.appendChild(styleEl)
             }
         }
-        const css = rowGutter ? "#luckysheet-rows-h .luckysheet-rows-h-selected,#luckysheet-rows-h .luckysheet-rows-h-hover{width:calc(100% - " + rowGutter + "px)}" : "";
+        let css = "";
+        rowGutter && (css += "#luckysheet-rows-h .luckysheet-rows-h-selected,#luckysheet-rows-h .luckysheet-rows-h-hover{width:calc(100% - " + rowGutter + "px)}");
+        colGutter && (css += ".luckysheet-cols-h-selected,.luckysheet-cols-h-hover{height:calc(100% - " + colGutter + "px)}");
         styleEl.textContent !== css && (styleEl.textContent = css)
     }
+    function levelButton(axis, k, left, top, size) {
+        return '<div data-outline-axis="' + axis + '" data-outline-level="' + k + '" title="Show level ' + k + '" ' +
+            'style="position:absolute;left:' + left + "px;top:" + top + "px;width:" + size + "px;height:" + size + "px;" +
+            "line-height:" + (size - 2) + "px;font-size:" + Math.max(8, size - 4) + "px;text-align:center;cursor:pointer;user-select:none;" +
+            "border:1px solid " + COLORS.btnBorder + ";background:" + COLORS.btnFill + ";color:" + COLORS.sign + ';box-sizing:border-box;">' + k + "</div>"
+    }
+    // Corner layout (Excel): row level buttons in a row beside the column letters, under the
+    // column strip; column level buttons in a column beside the row numbers, right of the
+    // row strip.
     function syncLevelButtons() {
-        const rows = currentState("rows").derived.maxLevel;
-        const key = rows + "|" + store.columnHeaderHeight;
-        syncOverlayStyle(gutterOf(currentState("rows")));
+        const rows = currentState("rows").derived.maxLevel, cols = currentState("cols").derived.maxLevel;
+        const gr = gutterOf(currentState("rows")), gc = gutterOf(currentState("cols"));
+        syncOverlayStyle(gr, gc);
+        const key = rows + "|" + cols + "|" + store.rowHeaderWidth + "|" + store.columnHeaderHeight;
         const corner = document.getElementById("luckysheet-left-top");
         if (!corner) return;
         if (levelBox && levelBox.parentNode !== corner) levelBox = null, levelKey = "";
@@ -309,44 +344,45 @@ import {
             corner.appendChild(levelBox)
         }
         let html = "";
-        const size = Math.min(STEP - 2, Math.max(10, store.columnHeaderHeight - 6));
-        const top = Math.max(1, Math.round((store.columnHeaderHeight - size) / 2) - 1);
-        for (let k = 1; rows && k <= rows + 1; k++) {
-            html += '<div data-outline-axis="rows" data-outline-level="' + k + '" title="Show level ' + k + '" ' +
-                'style="position:absolute;left:' + ((k - 1) * STEP + 1) + "px;top:" + top + "px;width:" + size + "px;height:" + size + "px;" +
-                "line-height:" + (size - 2) + "px;font-size:" + (size - 4) + "px;text-align:center;cursor:pointer;user-select:none;" +
-                "border:1px solid " + COLORS.btnBorder + ";background:" + COLORS.btnFill + ";color:" + COLORS.sign + ';box-sizing:border-box;">' + k + "</div>"
+        const baseH = store.columnHeaderHeight - gc, baseW = store.rowHeaderWidth - gr;
+        if (rows) {
+            const size = Math.min(STEP - 2, Math.max(10, baseH - 6)), top = gc + Math.max(1, Math.round((baseH - size) / 2) - 1);
+            for (let k = 1; k <= rows + 1; k++) html += levelButton("rows", k, (k - 1) * STEP + 1, top, size)
+        }
+        if (cols) {
+            const size = Math.min(STEP - 2, Math.max(10, baseW - 6)), left = gr + Math.max(1, Math.round((baseW - size) / 2) - 1);
+            for (let k = 1; k <= cols + 1; k++) html += levelButton("cols", k, left, (k - 1) * STEP + 1, size)
         }
         levelBox.innerHTML = html
     }
 
     // ------------------------------------------------------------ mouse
 
-    function rowHeaderMouseDown(ev) {
-        const st = currentState("rows");
-        const W = gutterOf(st);
+    function headerMouseDown(name, ev) {
+        const st = currentState(name), W = gutterOf(st);
         if (!W) return !1;
         const p = nt(ev.pageX, ev.pageY);
-        const x = p[0] + store.rowHeaderWidth;
-        if (x < 0 || x >= W) return !1;
+        const across = name === "rows" ? p[0] + store.rowHeaderWidth : p[1] + store.columnHeaderHeight;
+        if (across < 0 || across >= W) return !1;
         ev.preventDefault();
         if (ev.which != 1) return !0;
-        const L = Math.floor((x - 1) / STEP) + 1;
+        const L = Math.floor((across - 1) / STEP) + 1;
         if (L < 1 || L > st.derived.maxLevel) return !0;
-        const yy = p[1] + $("#luckysheet-rows-h").scrollTop();
-        let r = ot(store.visibledatarow, yy);
+        const along = name === "rows" ? p[1] + $("#luckysheet-rows-h").scrollTop() : p[0] + $("#luckysheet-cols-h-c").scrollLeft();
+        const pos = GEO[name].pos();
+        const r = ot(pos, along);
         if (r < 0) return !0;
-        const d = st.derived, below = summaryBelow(store.config);
-        // a button on this row?
+        const d = st.derived, after = GEO[name].after(store.config);
+        // a button here?
         for (const g of groupsInRange(d, Math.max(0, r - 1), r + 1)) {
-            if (g.level === L && rowButtonIndex(g, below) === r) {
-                report(commit(store.currentSheetIndex, "rows", g.collapsed ? ops.expand(g.level, g.start) : ops.collapse(g.level, g.start)));
+            if (g.level === L && buttonIndex(g, after, pos.length) === r) {
+                report(commit(store.currentSheetIndex, name, g.collapsed ? ops.expand(g.level, g.start) : ops.collapse(g.level, g.start)));
                 return !0
             }
         }
         // on the bracket of an open group: collapse it (Excel)
         const g = groupAt(d, r, L);
-        g && !g.collapsed && report(commit(store.currentSheetIndex, "rows", ops.collapse(g.level, g.start)));
+        g && !g.collapsed && report(commit(store.currentSheetIndex, name, ops.collapse(g.level, g.start)));
         return !0
     }
 
@@ -369,7 +405,7 @@ import {
             config[hk] = hidden
         }
         const outline = { ...config.outline };
-        isEmptyAxis(v.axis) ? delete outline[name] : outline[name] = v.axis;
+        isEmptyAxis(v.axis) ? delete outline[name] : (outline[name] = v.axis, cache.set(v.axis, { axis: v.axis, derived: v.derived }));
         hasAxes(outline) ? config.outline = outline : delete config.outline
     }
 
@@ -433,9 +469,11 @@ import {
         el();
         Object.assign(outlineHooks, {
             rowGutter: () => gutterOf(currentState("rows")),
-            colGutter: () => 0,
+            colGutter: () => gutterOf(currentState("cols")),
             drawRows,
-            rowHeaderMouseDown,
+            drawCols,
+            rowHeaderMouseDown: ev => headerMouseDown("rows", ev),
+            colHeaderMouseDown: ev => headerMouseDown("cols", ev),
             shiftConfig,
             applyHistory,
             // the switch redraws the grid itself

@@ -312,6 +312,9 @@ import { outlineHooks } from "../engine/outline-hooks.js";
             }
         }),
             $("#luckysheet-cols-h-c").mousedown(function (e) {
+                // (custom) a click on the outline strip (column grouping) is not a column selection
+                if (outlineHooks.colHeaderMouseDown(e))
+                    return;
                 if (!Ii(store.currentSheetIndex))
                     return;
                 Ve.removeActivePs(),

@@ -8,8 +8,11 @@ export const outlineHooks = {
     // the row headers were drawn on ctx (CSS px): scrollTop, visible height, y offset of the
     // first header row, first and last visible row index
     drawRows(ctx, scrollTop, height, offsetTop, first, last) {},
-    // mousedown on the row headers; true when the outline strip took it
+    // the same for the column headers: scrollLeft, visible width, x offset, first/last column
+    drawCols(ctx, scrollLeft, width, offsetLeft, first, last) {},
+    // mousedown on the row / column headers; true when the outline strip took it
     rowHeaderMouseDown(event) { return false; },
+    colHeaderMouseDown(event) { return false; },
     // rows/columns are being inserted or deleted; `config` is the sheet's NEW config (a copy
     // the caller owns) and is updated in place: { type, index, count, filter }
     shiftConfig(config, op) {},

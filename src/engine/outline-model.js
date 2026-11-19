@@ -16,6 +16,8 @@
 //   }
 //
 // Operations return a NEW axis (the input is not changed), so undo can keep the old one.
+// Axes are treated as immutable: a new axis shares the maps it did not change with the old
+// one (collapse/expand/level never copy the level map), so nothing may edit an axis in place.
 // After any operation the caller runs applyVisibility() to get the rows to hide/show.
 // (Key names avoid "index", "sheetIndex" and "i": sheet copy rewrites values under those.)
 
@@ -59,8 +61,9 @@ function isEmptyObj(o) {
     return true;
 }
 
-function cloneAxis(a) {
-    return { level: { ...a.level }, collapsed: a.collapsed.map(c => c.slice()), hidden: { ...a.hidden } };
+// a new axis with some parts replaced; the others are shared (never edited in place)
+function withParts(a, parts) {
+    return { level: a.level, collapsed: a.collapsed, hidden: a.hidden, ...parts };
 }
 
 export function levelOf(a, i) {
@@ -200,8 +203,9 @@ export function groupRange(a, s, e) {
     for (let i = s; i <= e; i++) {
         if (levelOf(a, i) >= MAX_LEVEL) return { axis: a, error: "maxLevel" };
     }
-    const n = cloneAxis(a);
-    for (let i = s; i <= e; i++) n.level[i] = levelOf(a, i) + 1;
+    const level = { ...a.level };
+    for (let i = s; i <= e; i++) level[i] = levelOf(a, i) + 1;
+    const n = withParts(a, { level });
     n.collapsed = remapCollapsed(a, n, "exact");
     return { axis: n };
 }
@@ -213,12 +217,13 @@ export function ungroupRange(a, s, e) {
     let any = false;
     for (let i = s; i <= e; i++) if (levelOf(a, i) > 0) { any = true; break; }
     if (!any) return { axis: a, error: "notGrouped" };
-    const n = cloneAxis(a);
+    const level = { ...a.level };
     for (let i = s; i <= e; i++) {
         const l = levelOf(a, i);
-        if (l > 1) n.level[i] = l - 1;
-        else delete n.level[i];
+        if (l > 1) level[i] = l - 1;
+        else delete level[i];
     }
+    const n = withParts(a, { level });
     n.collapsed = remapCollapsed(a, n, "exact");
     return { axis: n };
 }
@@ -229,28 +234,24 @@ export function setCollapsed(a, level, i, collapsed) {
     const g = groupAt(d, i, level);
     if (!g) return { axis: a, error: "noGroup" };
     if (g.collapsed === !!collapsed) return { axis: a, unchanged: true };
-    const n = cloneAxis(a);
     const key = g.level + ":" + g.start + ":" + g.end;
-    n.collapsed = n.collapsed.filter(c => c.join(":") !== key);
-    if (collapsed) n.collapsed.push([g.level, g.start, g.end]);
-    sortCollapsed(n.collapsed);
-    return { axis: n };
+    const list = a.collapsed.filter(c => c.join(":") !== key);
+    if (collapsed) list.push([g.level, g.start, g.end]);
+    sortCollapsed(list);
+    return { axis: withParts(a, { collapsed: list }) };
 }
 
 // Level button k (1..maxLevel+1): groups of level >= k collapsed, the others expanded.
 // k = 1 shows only the top summaries; k = maxLevel + 1 shows everything.
 export function showLevel(a, k) {
     const d = deriveGroups(a);
-    const n = cloneAxis(a);
-    n.collapsed = d.groups.filter(g => g.level >= k).map(g => [g.level, g.start, g.end]);
-    sortCollapsed(n.collapsed);
-    return { axis: n, maxLevel: d.maxLevel };
+    const list = d.groups.filter(g => g.level >= k).map(g => [g.level, g.start, g.end]);
+    sortCollapsed(list);
+    return { axis: withParts(a, { collapsed: list }), maxLevel: d.maxLevel };
 }
 
 export function expandAll(a) {
-    const n = cloneAxis(a);
-    n.collapsed = [];
-    return { axis: n };
+    return { axis: withParts(a, { collapsed: [] }) };
 }
 
 export function collapseAll(a) {
@@ -350,8 +351,7 @@ export function shiftDelete(a, s, e) {
 
 // indexes the outline wants hidden: the detail of every collapsed group, as merged
 // [start, end] intervals (the summary row/column stays visible)
-export function hiddenIntervals(a) {
-    const d = deriveGroups(a);
+export function hiddenIntervals(a, d = deriveGroups(a)) {
     const iv = d.groups.filter(g => g.collapsed).map(g => [g.start, g.end]);
     iv.sort((x, y) => x[0] - y[0]);
     const out = [];
@@ -367,15 +367,16 @@ export function hiddenIntervals(a) {
 //   hiddenMap: the current rowhidden/colhidden ({ index: any }, may be null)
 //   keep:      optional { index: 1 } that must stay hidden whatever the outline says
 //              (rows a filter hides)
-// -> { axis (with updated ownership), hide: [index], show: [index] }
+// -> { axis (with updated ownership), hide: [index], show: [index], derived }
+//    (derived = deriveGroups(axis), returned so the caller need not work it out again)
 // Rules: rows the outline wants hidden and that are visible get hidden and owned; owned rows
 // the outline no longer wants hidden get shown (unless in `keep`). Rows hidden by anything
 // else are never owned, so expanding never shows them.
 export function applyVisibility(a, hiddenMap, keep) {
     hiddenMap = hiddenMap || {};
-    const want = hiddenIntervals(a);
-    const n = cloneAxis(a);
-    n.hidden = {};
+    const derived = deriveGroups(a);
+    const want = hiddenIntervals(a, derived);
+    const n = withParts(a, { hidden: {} });
     const hide = [], show = [];
     for (const [s, e] of want) {
         for (let i = s; i <= e; i++) {
@@ -390,7 +391,7 @@ export function applyVisibility(a, hiddenMap, keep) {
         if (hiddenMap[i] != null && !(keep && keep[i])) show.push(i);
     }
     show.sort((x, y) => x - y);
-    return { axis: n, hide, show };
+    return { axis: n, hide, show, derived };
 }
 
 // Drop ownership of rows that are no longer hidden (someone unhid them), so the outline
@@ -400,7 +401,7 @@ export function dropStaleOwnership(a, hiddenMap) {
     let stale = null;
     for (const k in a.hidden) if (hiddenMap[k] == null) (stale = stale || []).push(k);
     if (!stale) return a;
-    const n = cloneAxis(a);
-    for (const k of stale) delete n.hidden[k];
-    return n;
+    const hidden = { ...a.hidden };
+    for (const k of stale) delete hidden[k];
+    return withParts(a, { hidden });
 }

@@ -1,6 +1,7 @@
-// Row/column grouping (outline) test in headless Edge: API and mouse on the outline strip,
-// nesting, level buttons, undo/redo, rows hidden by the user, insert/delete rows, sheet switch
-// and copy, save (toJson) and reload, and timing on 50,000 rows.
+// Row/column grouping (outline) test in headless Edge: API and mouse on the outline strips,
+// nesting, level buttons, undo/redo, rows hidden by the user, insert/delete rows and columns,
+// rows and columns together, sheet switch and copy, save (toJson) and reload, and timing on
+// 50,000 rows and 600 columns.
 //   node tools/serve.mjs                 (in another terminal)
 //   node tools/outline-test.mjs [--shot]
 import fs from 'node:fs';
@@ -23,6 +24,7 @@ fs.writeFileSync('data/outline-fixture.json', JSON.stringify([
   // saved by an earlier session: rows 2-4 grouped and collapsed
   sheetOf('Saved', 'saved', 2, people, { config: { rowhidden: { 2: 0, 3: 0, 4: 0 }, outline: { rows: { level: { 2: 1, 3: 1, 4: 1 }, collapsed: [[1, 2, 4]], hidden: { 2: 1, 3: 1, 4: 1 } } } } }),
   sheetOf('Big', 'big', 3, big, { row: 50010, column: 4 }),
+  sheetOf('Wide', 'wide', 4, [[...Array(600)].map((_, c) => 'c' + c)], { row: 40, column: 600, config: { columnlen: { 2: 140, 3: 30 } } }),
 ]));
 
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
@@ -47,6 +49,14 @@ try {
     window.__file = name => I.h.luckysheetfile.find(s => s.name === name);
     window.__hidden = () => Object.keys(I.h.config.rowhidden || {}).map(Number).sort((a, b) => a - b);
     window.__groups = () => luckysheet.getOutline().rows.groups.map(g => [g.level, g.start, g.end, g.collapsed ? 'c' : 'o']);
+    window.__cgroups = () => luckysheet.getOutline().cols.groups.map(g => [g.level, g.start, g.end, g.collapsed ? 'c' : 'o']);
+    window.__chidden = () => Object.keys(I.h.config.colhidden || {}).map(Number).sort((a, b) => a - b);
+    // page coordinates in the column strip: level row L, middle of column c
+    window.__colStripPoint = (L, c) => {
+      const el = document.getElementById('luckysheet-cols-h-c'), rect = el.getBoundingClientRect();
+      const vc = I.h.visibledatacolumn, left = c === 0 ? 0 : vc[c - 1];
+      return { x: rect.left + (left + vc[c]) / 2 - el.scrollLeft, y: rect.top + (L - 1) * 16 + 9 };
+    };
     // page coordinates of a point in the row-header strip: level column L, middle of row r
     window.__stripPoint = (L, r) => {
       const rect = document.getElementById('luckysheet-rows-h').getBoundingClientRect();
@@ -58,6 +68,10 @@ try {
   const hidden = () => page.evaluate(() => window.__hidden());
   const groups = () => page.evaluate(() => window.__groups());
   const headerW = () => page.evaluate(() => window.__h.rowHeaderWidth);
+  const headerH = () => page.evaluate(() => window.__h.columnHeaderHeight);
+  const cgroups = () => page.evaluate(() => window.__cgroups());
+  const chidden = () => page.evaluate(() => window.__chidden());
+  const clickColStrip = async (L, c) => { const p = await page.evaluate((L, c) => window.__colStripPoint(L, c), L, c); await page.mouse.click(p.x, p.y); await wait(250); };
   const clickStrip = async (L, r) => { const p = await page.evaluate((L, r) => window.__stripPoint(L, r), L, r); await page.mouse.click(p.x, p.y); await wait(250); };
   const key = async (k, mod) => { if (mod) await page.keyboard.down(mod); await page.keyboard.press(k); if (mod) await page.keyboard.up(mod); await wait(1000); };
   const baseW = await headerW();
@@ -163,32 +177,101 @@ try {
   check('copied sheet has the groups', !!copyOutline && copyOutline.includes('"3":2'), copyOutline);
   await page.evaluate(() => luckysheet.setSheetActive(0)); await wait(500);
 
-  // 11. frozen rows: the strip still works below the frozen part
+  // 11. columns: same behaviour above the column letters
+  const baseH = await headerH();
+  await page.evaluate(() => { luckysheet.clearOutline(); luckysheet.setRangeShow('A20'); });
+  check('groupColumns', await page.evaluate(() => luckysheet.groupColumns(1, 3)));
+  check('column strip: header taller', await headerH() === baseH + 34, `${baseH} -> ${await headerH()}`);
+  check('row header unchanged by a column outline', await headerW() === baseW);
+  check('grid starts below the taller header', await page.evaluate(() => Math.abs(document.getElementById('luckysheet-cell-main').getBoundingClientRect().top - document.getElementById('luckysheet-cols-h-c').getBoundingClientRect().bottom) < 4));
+  const widthsBefore = await page.evaluate(() => JSON.stringify(window.__h.config.columnlen || {}));
+  await clickColStrip(1, 4);
+  check('click - collapses columns B-D', same(await chidden(), [1, 2, 3]), JSON.stringify(await chidden()));
+  check('clicking the column strip does not select columns', await page.evaluate(() => JSON.stringify(window.__h.luckysheet_select_save[0].column)) === '[0,0]');
+  await clickColStrip(1, 4);
+  check('click + expands columns', same(await chidden(), []));
+  check('column widths untouched', await page.evaluate(() => JSON.stringify(window.__h.config.columnlen || {})) === widthsBefore);
+  await page.evaluate(() => { luckysheet.groupColumns(0, 7); luckysheet.groupColumns(5, 6); });
+  check('nested column groups', same(await cgroups(), [[1, 0, 7, 'o'], [2, 1, 3, 'o'], [2, 5, 6, 'o']]), JSON.stringify(await cgroups()));
+  await page.click('#luckysheet-outline-levels [data-outline-axis="cols"][data-outline-level="2"]'); await wait(200);
+  check('column level 2', same(await chidden(), [1, 2, 3, 5, 6]), JSON.stringify(await chidden()));
+  await page.mouse.click(700, 500); await wait(200);
+  await key('z', 'Control');
+  check('undo column level', same(await chidden(), []));
+  await key('y', 'Control');
+  check('redo column level', same(await chidden(), [1, 2, 3, 5, 6]));
+  await page.evaluate(() => luckysheet.setOutlineLevel('column', 3));
+  await page.evaluate(() => luckysheet.insertColumn(2, { number: 2 }));
+  check('insert columns inside a group', same(await cgroups(), [[1, 0, 9, 'o'], [2, 1, 5, 'o'], [2, 7, 8, 'o']]), JSON.stringify(await cgroups()));
+  await page.evaluate(() => luckysheet.deleteColumn(0, 0));
+  check('delete a column shifts column groups', same(await cgroups(), [[1, 0, 8, 'o'], [2, 0, 4, 'o'], [2, 6, 7, 'o']]), JSON.stringify(await cgroups()));
+  await key('z', 'Control');
+  check('undo column delete', same(await cgroups(), [[1, 0, 9, 'o'], [2, 1, 5, 'o'], [2, 7, 8, 'o']]), JSON.stringify(await cgroups()));
+  // rows and columns together
+  await page.evaluate(() => { luckysheet.groupRows(1, 5); luckysheet.collapseGroup('row', 1); luckysheet.collapseGroup('column', 7); });
+  check('both strips', await headerW() === baseW + 34 && await headerH() === baseH + 50, `${await headerW()} x ${await headerH()}`);
+  check('both level button sets', await page.evaluate(() => [...document.querySelectorAll('#luckysheet-outline-levels [data-outline-level]')].map(b => b.dataset.outlineAxis[0] + b.textContent).join(',')) === 'r1,r2,c1,c2,c3');
+  check('rows and columns hidden independently', same(await hidden(), [1, 2, 3, 4, 5]) && same(await chidden(), [7, 8]));
+  await clickStrip(1, 6);
+  check('row click with both strips', same(await hidden(), []));
+  if (process.argv.includes('--shot')) await page.screenshot({ path: 'data/outline-both.png', clip: { x: 0, y: 0, width: 700, height: 500 } });
+  await page.evaluate(() => luckysheet.clearOutline('column'));
+  check('clear columns keeps rows', (await groups()).length === 1 && (await cgroups()).length === 0 && await headerH() === baseH);
+  await page.evaluate(() => luckysheet.clearOutline());
+
+  // 12. frozen rows: the strip still works below the frozen part
   await page.evaluate(() => { luckysheet.setHorizontalFrozen(false); });
   await wait(300);
   if (process.argv.includes('--shot')) await page.screenshot({ path: 'data/outline-rows.png', clip: { x: 0, y: 0, width: 500, height: 700 } });
   await page.evaluate(() => luckysheet.cancelFrozen());
 
-  // 12. 50,000 rows, 500 groups of 100 with 50-row inner groups
+  // 13. 50,000 rows, 500 groups of 100 with 50-row inner groups. Each action is timed three
+  // times after the page settles (the setup loop leaves a redraw and garbage behind), and the
+  // best time is checked, so a garbage collection landing in one call does not fail the test.
+  const timeActions = async actions => {
+    await wait(1500);
+    const out = {};
+    for (let rep = 0; rep < 3; rep++) {
+      const r = await page.evaluate(names => names.map(([name, code]) => {
+        const t0 = performance.now();
+        (0, eval)(code);
+        return [name, performance.now() - t0];
+      }), actions);
+      for (const [name, ms] of r) out[name] = Math.min(out[name] ?? Infinity, Math.round(ms));
+      await wait(300);
+    }
+    return out;
+  };
   await page.evaluate(() => luckysheet.setSheetActive(3)); await wait(800);
-  const t = await page.evaluate(() => {
+  const tBuild = await page.evaluate(() => {
     const t0 = performance.now();
     for (let b = 0; b < 500; b++) { const s = b * 100 + 1; luckysheet.groupRows(s, s + 97); luckysheet.groupRows(s + 10, s + 59); }
-    const t1 = performance.now();
-    luckysheet.collapseAllGroups('row');
-    const t2 = performance.now();
-    luckysheet.expandAllGroups('row');
-    const t3 = performance.now();
-    luckysheet.setOutlineLevel('row', 2);
-    const t4 = performance.now();
-    luckysheet.collapseGroup('row', 25001, 1);
-    const t5 = performance.now();
-    return { group1000: Math.round(t1 - t0), collapseAll: Math.round(t2 - t1), expandAll: Math.round(t3 - t2), level2: Math.round(t4 - t3), one: Math.round(t5 - t4), hidden: Object.keys(window.__h.config.rowhidden).length };
+    return Math.round(performance.now() - t0);
   });
-  check('50k rows: level 2 hides the inner groups', t.hidden === 500 * 50 + 98 - 50, JSON.stringify(t));
-  check('50k rows: collapse all < 300 ms', t.collapseAll < 300, t.collapseAll + ' ms');
-  check('50k rows: expand all < 300 ms', t.expandAll < 300, t.expandAll + ' ms');
-  check('50k rows: one group < 150 ms', t.one < 150, t.one + ' ms');
+  const t = await timeActions([
+    ['collapseAll', "luckysheet.collapseAllGroups('row')"],
+    ['expandAll', "luckysheet.expandAllGroups('row')"],
+    ['level2', "luckysheet.setOutlineLevel('row', 2)"],
+    ['one', "luckysheet.collapseGroup('row', 25001, 1); luckysheet.expandGroup('row', 25001, 1)"],
+  ]);
+  t.group1000 = tBuild;
+  t.hidden = await page.evaluate(() => Object.keys(window.__h.config.rowhidden).length);
+  check('50k rows: level 2 hides the inner groups', t.hidden === 500 * 50, JSON.stringify(t));
+  check('50k rows: collapse all < 100 ms', t.collapseAll < 100, t.collapseAll + ' ms');
+  check('50k rows: expand all < 100 ms', t.expandAll < 100, t.expandAll + ' ms');
+  check('50k rows: collapse + expand one group < 100 ms', t.one < 100, t.one + ' ms');
+
+  // 14. 600 columns, 60 groups of 10 with inner groups of 4
+  await page.evaluate(() => luckysheet.setSheetActive(luckysheet.getAllSheets().findIndex(s => s.name === 'Wide'))); await wait(800);
+  await page.evaluate(() => { for (let b = 0; b < 60; b++) { const s = b * 10; luckysheet.groupColumns(s, s + 8); luckysheet.groupColumns(s + 2, s + 5); } });
+  const tc = await timeActions([
+    ['collapseAll', "luckysheet.collapseAllGroups('column')"],
+    ['level2', "luckysheet.setOutlineLevel('column', 2)"],
+    ['expandAll', "luckysheet.expandAllGroups('column')"],
+  ]);
+  tc.widths = await page.evaluate(() => JSON.stringify(window.__h.config.columnlen));
+  check('600 columns: collapse/level/expand < 100 ms each', tc.collapseAll < 100 && tc.level2 < 100 && tc.expandAll < 100, JSON.stringify(tc));
+  check('600 columns: widths kept', !!tc.widths && tc.widths.includes('"2":140') && tc.widths.includes('"3":30'), tc.widths && tc.widths.slice(0, 60));
 
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 5).join(' | '));
 } finally {
