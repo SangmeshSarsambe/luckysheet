@@ -5541,6 +5541,7 @@ field \u53EF\u4EE5\u662F\u4E0E database \u7B2C\u4E00\u884C\u4E2D\u67D0\u4E2A\u52
                 textRotateMode: "\u65CB\u8F6C\u65B9\u5F0F",
                 freezeTopRow: "\u51BB\u7ED3\u7B2C\u4E00\u884C",
                 sortAndFilter: "\u6392\u5E8F\u548C\u7B5B\u9009",
+                outline: "\u7ec4\u5408/\u5206\u7ea7\u663e\u793a",
                 findAndReplace: "\u67E5\u627E\u66FF\u6362",
                 sum: "\u6C42\u548C",
                 autoSum: "\u81EA\u52A8\u6C42\u548C",
@@ -6057,6 +6058,24 @@ field \u53EF\u4EE5\u662F\u4E0E database \u7B2C\u4E00\u884C\u4E2D\u67D0\u4E2A\u52
                 filterDateFormatTip: "\u65E5\u671F\u683C\u5F0F",
                 valueBlank: "(\u7A7A\u767D)",
                 mergeError: "\u7B5B\u9009\u9009\u533A\u6709\u5408\u5E76\u5355\u5143\u683C\uFF0C\u65E0\u6CD5\u6267\u884C\u6B64\u64CD\u4F5C\uFF01"
+            },
+            // (custom) row/column grouping
+            outline: {
+                title: "\u7ec4\u5408/\u5206\u7ea7\u663e\u793a",
+                groupRows: "\u7ec4\u5408\u884c",
+                groupColumns: "\u7ec4\u5408\u5217",
+                ungroupRows: "\u53d6\u6d88\u7ec4\u5408\u884c",
+                ungroupColumns: "\u53d6\u6d88\u7ec4\u5408\u5217",
+                expandGroup: "\u5c55\u5f00\u7ec4",
+                collapseGroup: "\u6298\u53e0\u7ec4",
+                expandAll: "\u5168\u90e8\u5c55\u5f00",
+                collapseAll: "\u5168\u90e8\u6298\u53e0",
+                clearOutline: "\u6e05\u9664\u5206\u7ea7\u663e\u793a",
+                showLevel: "\u663e\u793a\u7ea7\u522b",
+                maxLevel: "\u7ec4\u5408\u6700\u591a\u53ea\u80fd\u5d4c\u5957 8 \u5c42\u3002",
+                notGrouped: "\u6240\u9009\u7684\u884c\u6216\u5217\u4e0d\u5728\u4efb\u4f55\u7ec4\u5408\u4e2d\u3002",
+                range: "\u8bf7\u9009\u62e9\u8981\u7ec4\u5408\u7684\u884c\u6216\u5217\u3002",
+                noGroup: "\u6b64\u5904\u6ca1\u6709\u7ec4\u5408\u3002"
             },
             rightclick: {
                 copy: "\u590D\u5236",

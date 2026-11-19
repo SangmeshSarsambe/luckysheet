@@ -4612,6 +4612,7 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 textRotateMode: "Modo de rotar texto",
                 freezeTopRow: "Fijar fila superior",
                 sortAndFilter: "Ordenar y filtrar",
+                outline: "Agrupar / esquema",
                 findAndReplace: "Buscar y reemplazar",
                 sum: "SUMA",
                 autoSum: "SUMA autom\xE1tica",
@@ -5095,6 +5096,24 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 filterDateFormatTip: "Format fecha",
                 valueBlank: "(Nulo)",
                 mergeError: "Hay celdas combinadas en la selecci\xF3n del filtro, \xA1esta operaci\xF3n no se puede realizar!"
+            },
+            // (custom) row/column grouping
+            outline: {
+                title: "Agrupar / esquema",
+                groupRows: "Agrupar filas",
+                groupColumns: "Agrupar columnas",
+                ungroupRows: "Desagrupar filas",
+                ungroupColumns: "Desagrupar columnas",
+                expandGroup: "Expandir grupo",
+                collapseGroup: "Contraer grupo",
+                expandAll: "Expandir todos los grupos",
+                collapseAll: "Contraer todos los grupos",
+                clearOutline: "Borrar esquema",
+                showLevel: "Mostrar nivel",
+                maxLevel: "Los grupos se pueden anidar como m\u00e1ximo 8 niveles.",
+                notGrouped: "Las filas o columnas seleccionadas no est\u00e1n en un grupo.",
+                range: "Seleccione las filas o columnas que desea agrupar.",
+                noGroup: "No hay ning\u00fan grupo ah\u00ed."
             },
             rightclick: {
                 copy: "Copiar",

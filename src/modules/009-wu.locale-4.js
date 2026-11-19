@@ -5475,6 +5475,7 @@ field\u53EF\u4EE5\u662F\u8207database\u7B2C\u4E00\u884C\u4E2D\u67D0\u500B\u5217\
                 textRotateMode: "\u65CB\u8F49\u7BA1\u9053",
                 freezeTopRow: "\u51CD\u7D50\u7B2C\u4E00\u884C",
                 sortAndFilter: "\u6392\u5E8F\u548C\u7BE9\u9078",
+                outline: "\u7fa4\u7d44/\u5927\u7db1",
                 findAndReplace: "\u67E5\u627E\u66FF\u63DB",
                 sum: "\u6C42\u548C",
                 autoSum: "\u81EA\u52D5\u6C42\u548C",
@@ -5991,6 +5992,24 @@ field\u53EF\u4EE5\u662F\u8207database\u7B2C\u4E00\u884C\u4E2D\u67D0\u500B\u5217\
                 filterDateFormatTip: "\u65E5\u671F\u683C\u5F0F",
                 valueBlank: "(\u7A7A\u767D)",
                 mergeError: "\u7BE9\u9078\u9078\u5340\u6709\u5408\u4F75\u5132\u5B58\u683C,\u7121\u6CD5\u57F7\u884C\u6B64\u64CD\u4F5C\uFF01"
+            },
+            // (custom) row/column grouping
+            outline: {
+                title: "\u7fa4\u7d44/\u5927\u7db1",
+                groupRows: "\u7fa4\u7d44\u5217",
+                groupColumns: "\u7fa4\u7d44\u6b04",
+                ungroupRows: "\u53d6\u6d88\u7fa4\u7d44\u5217",
+                ungroupColumns: "\u53d6\u6d88\u7fa4\u7d44\u6b04",
+                expandGroup: "\u5c55\u958b\u7fa4\u7d44",
+                collapseGroup: "\u647a\u758a\u7fa4\u7d44",
+                expandAll: "\u5168\u90e8\u5c55\u958b",
+                collapseAll: "\u5168\u90e8\u647a\u758a",
+                clearOutline: "\u6e05\u9664\u5927\u7db1",
+                showLevel: "\u986f\u793a\u5c64\u7d1a",
+                maxLevel: "\u7fa4\u7d44\u6700\u591a\u53ea\u80fd\u5de2\u72c0 8 \u5c64\u3002",
+                notGrouped: "\u6240\u9078\u7684\u5217\u6216\u6b04\u4e0d\u5728\u4efb\u4f55\u7fa4\u7d44\u4e2d\u3002",
+                range: "\u8acb\u9078\u53d6\u8981\u7fa4\u7d44\u7684\u5217\u6216\u6b04\u3002",
+                noGroup: "\u6b64\u8655\u6c92\u6709\u7fa4\u7d44\u3002"
             },
             rightclick: {
                 copy: "\u8907\u88FD",

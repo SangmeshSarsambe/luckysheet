@@ -4757,6 +4757,7 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 textRotateMode: "Text rotate mode",
                 freezeTopRow: "Freeze first row",
                 sortAndFilter: "Sort and filter",
+                outline: "Group / outline",
                 findAndReplace: "Find and replace",
                 sum: "SUM",
                 autoSum: "Auto SUM",
@@ -5250,6 +5251,24 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 filterDateFormatTip: "Date format",
                 valueBlank: "(Null)",
                 mergeError: "There are merged cells in the filter selection, this operation cannot be performed!"
+            },
+            // (custom) row/column grouping
+            outline: {
+                title: "Group / outline",
+                groupRows: "Group rows",
+                groupColumns: "Group columns",
+                ungroupRows: "Ungroup rows",
+                ungroupColumns: "Ungroup columns",
+                expandGroup: "Expand group",
+                collapseGroup: "Collapse group",
+                expandAll: "Expand all groups",
+                collapseAll: "Collapse all groups",
+                clearOutline: "Clear outline",
+                showLevel: "Show level",
+                maxLevel: "Groups can be nested at most 8 levels deep.",
+                notGrouped: "The selected rows or columns are not in a group.",
+                range: "Select the rows or columns to group.",
+                noGroup: "There is no group there."
             },
             rightclick: {
                 copy: "Copy",

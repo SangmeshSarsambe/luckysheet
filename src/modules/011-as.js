@@ -634,6 +634,25 @@ import { typeOf, Tn, ht } from "./099-ht.js";
                 </div>
             </div>
         </div>`,
+                // (custom) row/column grouping: the menu is built by modules/125-outline.js
+                outline: `<div class="luckysheet-toolbar-select luckysheet-toolbar-menu-button luckysheet-inline-block" data-tips="${e.outline || "Group / outline"}"
+        id="luckysheet-icon-outline" role="button" style="user-select: none;">
+            <div class="luckysheet-toolbar-menu-button-outer-box luckysheet-inline-block"
+            style="user-select: none;">
+                <div class="luckysheet-toolbar-button-inner-box luckysheet-inline-block"
+                style="user-select: none;">
+                    <div class="luckysheet-icon luckysheet-inline-block " style="user-select: none;">
+                        <div aria-hidden="true" class="luckysheet-icon-img-container luckysheet-icon-img"
+                        style="user-select: none;display:inline-flex;align-items:center;justify-content:center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4.5 2.5v9"/><path d="M4.5 2.5h2"/><rect x="2" y="12" width="5" height="5" rx=".5"/><path d="M3.5 14.5h2"/><path d="M9 4h7M9 7.5h7M9 11h5M9 14.5h7" stroke-linecap="round"/></svg>
+                        </div>
+                    </div>
+                    <div class="luckysheet-toolbar-menu-button-dropdown luckysheet-inline-block iconfont luckysheet-iconfont-xiayige"
+                    style="user-select: none;margin-left: 0px;margin-right: 4px;">
+                    </div>
+                </div>
+            </div>
+        </div>`,
                 conditionalFormat: `<div class="luckysheet-toolbar-select luckysheet-toolbar-menu-button luckysheet-inline-block" data-tips="${e.conditionalFormat}"
         id="luckysheet-icon-conditionformat" role="button" style="user-select: none;">
             <div class="luckysheet-toolbar-menu-button-outer-box luckysheet-inline-block"
@@ -818,7 +837,7 @@ import { typeOf, Tn, ht } from "./099-ht.js";
         vt();
         Sl();
         ht();
-        Mr = ["undo", "redo", "paintFormat", "|", "currencyFormat", "percentageFormat", "excelExport", "numberIncrease", "numberDecrease", "moreFormats", "|", "font", "|", "fontSize", "|", "bold", "italic", "strikethrough", "underline", "textColor", "|", "fillColor", "border", "mergeCell", "|", "horizontalAlignMode", "verticalAlignMode", "textWrapMode", "textRotateMode", "|", "image", "link", "chart", "breakFormula", "postil", "pivotTable", "|", "function", "frozenMode", "sortAndFilter", "conditionalFormat", "dataVerification", "splitColumn", "screenshot", "findAndReplace", "protection", "print", "exportXlsx"],
+        Mr = ["undo", "redo", "paintFormat", "|", "currencyFormat", "percentageFormat", "excelExport", "numberIncrease", "numberDecrease", "moreFormats", "|", "font", "|", "fontSize", "|", "bold", "italic", "strikethrough", "underline", "textColor", "|", "fillColor", "border", "mergeCell", "|", "horizontalAlignMode", "verticalAlignMode", "textWrapMode", "textRotateMode", "|", "image", "link", "chart", "breakFormula", "postil", "pivotTable", "|", "function", "frozenMode", "sortAndFilter", "outline", "conditionalFormat", "dataVerification", "splitColumn", "screenshot", "findAndReplace", "protection", "print", "exportXlsx"],
             ns = {
                 undo: "#luckysheet-icon-undo",
                 redo: "#luckysheet-icon-redo",
@@ -852,6 +871,7 @@ import { typeOf, Tn, ht } from "./099-ht.js";
                 function: ["#luckysheet-icon-function", "#luckysheet-icon-function-menu"],
                 frozenMode: ["#luckysheet-freezen-btn-horizontal", "#luckysheet-icon-freezen-menu"],
                 sortAndFilter: "#luckysheet-icon-autofilter",
+                outline: "#luckysheet-icon-outline",
                 conditionalFormat: "#luckysheet-icon-conditionformat",
                 dataVerification: "#luckysheet-dataVerification-btn-title",
                 splitColumn: "#luckysheet-splitColumn-btn-title",

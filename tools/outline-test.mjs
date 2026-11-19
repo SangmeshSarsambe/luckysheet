@@ -273,6 +273,87 @@ try {
   check('600 columns: collapse/level/expand < 100 ms each', tc.collapseAll < 100 && tc.level2 < 100 && tc.expandAll < 100, JSON.stringify(tc));
   check('600 columns: widths kept', !!tc.widths && tc.widths.includes('"2":140') && tc.widths.includes('"3":30'), tc.widths && tc.widths.slice(0, 60));
 
+  // 15. toolbar menu, right-click menus, shortcuts, protection
+  await page.evaluate(() => luckysheet.setSheetActive(0)); await wait(600);
+  await page.evaluate(() => { luckysheet.clearOutline(); luckysheet.setRangeShow('A2:D4'); }); await wait(200);
+  const menuItems = sel => page.evaluate(sel => [...document.querySelectorAll(sel + ' [data-outline-act]')].filter(e => e.offsetParent !== null).map(e => e.dataset.outlineAct + ':' + e.dataset.outlineAxes + (e.getAttribute('aria-disabled') ? ':off' : ':on')), sel);
+  const clickItem = async (sel, act, axes) => { await page.click(`${sel} [data-outline-act="${act}"][data-outline-axes="${axes}"]`); await wait(300); };
+  check('toolbar button present', await page.evaluate(() => !!document.getElementById('luckysheet-icon-outline')));
+  // at this width the button may sit in the toolbar's "more" panel: open that first, as a user would
+  const openOutlineToolbar = async () => {
+    const hittable = () => page.evaluate(() => { const e = document.getElementById('luckysheet-icon-outline'), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+    const inMore = !(await hittable());
+    if (inMore) { await page.click('#luckysheet-icon-morebtn'); await wait(300); }
+    await page.click('#luckysheet-icon-outline'); await wait(300);
+  };
+  await openOutlineToolbar();
+  const tb = await menuItems('#luckysheet-icon-outline-menuButton');
+  check('toolbar menu: group on, ungroup/expand/clear off with no outline', tb.includes('group:rows:on') && tb.includes('ungroup:rows:off') && tb.includes('expandAll:rows,cols:off') && tb.includes('clear:rows,cols:off'), tb.join(' '));
+  await clickItem('#luckysheet-icon-outline-menuButton', 'group', 'rows');
+  check('toolbar Group rows groups the selected rows', same(await groups(), [[1, 1, 3, 'o']]), JSON.stringify(await groups()));
+  check('toolbar menu closes', await page.evaluate(() => getComputedStyle(document.getElementById('luckysheet-icon-outline-menuButton')).display === 'none'));
+  await openOutlineToolbar();
+  const tb2 = await menuItems('#luckysheet-icon-outline-menuButton');
+  check('toolbar menu: ungroup rows and collapse now on', tb2.includes('ungroup:rows:on') && tb2.includes('collapse:rows,cols:on') && tb2.includes('ungroup:cols:off'), tb2.join(' '));
+  await clickItem('#luckysheet-icon-outline-menuButton', 'collapse', 'rows,cols');
+  check('toolbar Collapse group', same(await hidden(), [1, 2, 3]));
+  await page.evaluate(() => luckysheet.expandGroup('row', 2));
+
+  // row header right-click: on the number of row 3 (inside the group)
+  const rowHeaderPoint = await page.evaluate(() => { const p = window.__stripPoint(1, 2); return { x: p.x + window.__h.rowHeaderWidth - 15, y: p.y }; });
+  await page.mouse.click(rowHeaderPoint.x, rowHeaderPoint.y); await wait(200);
+  await page.mouse.click(rowHeaderPoint.x, rowHeaderPoint.y, { button: 'right' }); await wait(400);
+  const rm = await menuItems('#luckysheet-rightclick-menu');
+  check('row header menu: row items only', rm.length === 7 && rm.every(x => x.includes(':rows:')) && rm.includes('ungroup:rows:on') && rm.includes('collapse:rows:on') && rm.includes('expand:rows:off'), rm.join(' '));
+  check('row header menu keeps the engine items', await page.evaluate(() => getComputedStyle(document.getElementById('luckysheet-top-left-add-selected')).display !== 'none'));
+  await clickItem('#luckysheet-rightclick-menu', 'collapse', 'rows');
+  check('row menu Collapse group', same(await hidden(), [1, 2, 3]), JSON.stringify(await hidden()));
+  check('context menu closes', await page.evaluate(() => document.getElementById('luckysheet-rightclick-menu').style.display === 'none'));
+  await page.evaluate(() => luckysheet.expandAllGroups());
+
+  // column header right-click on column C
+  const colPoint = await page.evaluate(() => { const r = document.getElementById('luckysheet-cols-h-c').getBoundingClientRect(); const vc = window.__h.visibledatacolumn; return { x: r.left + (vc[1] + vc[2]) / 2, y: r.bottom - 8 }; });
+  await page.mouse.click(colPoint.x, colPoint.y); await wait(200);
+  await page.mouse.click(colPoint.x, colPoint.y, { button: 'right' }); await wait(400);
+  const cm = await menuItems('#luckysheet-rightclick-menu');
+  check('column header menu: column items', cm.length === 7 && cm.every(x => x.includes(':cols:')) && cm.includes('group:cols:on') && cm.includes('ungroup:cols:off'), cm.join(' '));
+  await clickItem('#luckysheet-rightclick-menu', 'group', 'cols');
+  check('column menu Group columns groups column C', same(await cgroups(), [[1, 2, 2, 'o']]), JSON.stringify(await cgroups()));
+
+  // cell right-click
+  await page.evaluate(() => luckysheet.setRangeShow('B10:C12')); await wait(200);
+  const cellPoint = await page.evaluate(() => { const r = document.getElementById('luckysheet-cell-main').getBoundingClientRect(); const vc = window.__h.visibledatacolumn, vr = window.__h.visibledatarow; return { x: r.left + (vc[1] + vc[2]) / 2 - 2, y: r.top + (vr[9] + vr[10]) / 2 }; });
+  await page.mouse.click(cellPoint.x, cellPoint.y, { button: 'right' }); await wait(400);
+  const ce = await menuItems('#luckysheet-rightclick-menu');
+  check('cell menu: group/ungroup rows and columns (column C is grouped)', same(ce, ['group:rows:on', 'group:cols:on', 'ungroup:rows:off', 'ungroup:cols:on']), ce.join(' '));
+  await page.keyboard.press('Escape'); await page.mouse.click(700, 600); await wait(200);
+  await page.evaluate(() => { document.getElementById('luckysheet-rightclick-menu').style.display = 'none'; });
+
+  // shortcuts
+  await page.evaluate(() => { luckysheet.clearOutline(); luckysheet.setRangeShow('A6:B8'); }); await wait(200);
+  await page.keyboard.down('Alt'); await page.keyboard.down('Shift'); await page.keyboard.press('ArrowRight'); await page.keyboard.up('Shift'); await page.keyboard.up('Alt'); await wait(300);
+  check('Alt+Shift+Right groups the selected rows', same(await groups(), [[1, 5, 7, 'o']]), JSON.stringify(await groups()));
+  check('...and does not move the selection', await page.evaluate(() => JSON.stringify(window.__h.luckysheet_select_save[0].row)) === '[5,7]');
+  await page.keyboard.down('Alt'); await page.keyboard.down('Shift'); await page.keyboard.press('ArrowLeft'); await page.keyboard.up('Shift'); await page.keyboard.up('Alt'); await wait(300);
+  check('Alt+Shift+Left ungroups', same(await groups(), []));
+  await page.evaluate(() => { const rows = window.__h.flowdata.length; window.__h.luckysheet_select_save = [{ row: [0, rows - 1], column: [3, 4], row_focus: 0, column_focus: 3 }]; });
+  await page.keyboard.down('Alt'); await page.keyboard.down('Shift'); await page.keyboard.press('ArrowRight'); await page.keyboard.up('Shift'); await page.keyboard.up('Alt'); await wait(300);
+  check('Alt+Shift+Right on whole columns groups columns', same(await cgroups(), [[1, 3, 4, 'o']]), JSON.stringify(await cgroups()));
+  await page.evaluate(() => luckysheet.clearOutline());
+
+  // protection: formatting rows not allowed -> no grouping
+  const prot = await page.evaluate(() => {
+    const f = window.__file('People');
+    f.config.authority = { sheet: 1, formatRows: 0, formatColumns: 1, hintText: 'protected' };
+    window.__h.config = f.config;
+    const r = luckysheet.groupRows(1, 2), c = luckysheet.groupColumns(1, 2);
+    delete f.config.authority;
+    const out = { rows: r, cols: c, groups: luckysheet.getOutline() };
+    luckysheet.clearOutline();
+    return { rows: out.rows, cols: out.cols, nRows: out.groups.rows.groups.length, nCols: out.groups.cols.groups.length };
+  });
+  check('protected sheet: rows refused, columns allowed', prot.rows === false && prot.nRows === 0 && prot.cols === true && prot.nCols === 1, JSON.stringify(prot));
+
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 5).join(' | '));
 } finally {
   await browser.close();

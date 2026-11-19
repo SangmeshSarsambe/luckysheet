@@ -19,6 +19,10 @@ import { Qs, rr } from "./054-rr.js";
 import { Gt, Ct, redrawGrid } from "./063-Gt.refresh-undo.js";
 import { Jt, server } from "./065-Jt.server-sync.js";
 import { tooltip, el } from "./066-el.dialogs.js";
+import { Sl, settings } from "./001-Sl.config.js";
+import { getLocale, vt } from "./010-vt.locale-index.js";
+import { It, _l } from "./055-_l.js";
+import { dl, rt, ht } from "./099-ht.js";
 import { outlineHooks } from "../engine/outline-hooks.js";
 import {
     MAX_LEVEL, emptyAxis, normalizeAxis, isEmptyAxis, deriveGroups, groupAt, innermostGroupAt,
@@ -30,12 +34,22 @@ import {
     const STEP = 16;
     const BTN = 9;
     const COLORS = { bg: "#f8f9fa", line: "#8a8f98", btnBorder: "#6b7079", btnFill: "#ffffff", sign: "#333333", sep: "#dadce0" };
+    // English fallback for the strings in the locale files (getLocale().outline)
     const TEXT = {
+        title: "Group / outline", groupRows: "Group rows", groupColumns: "Group columns",
+        ungroupRows: "Ungroup rows", ungroupColumns: "Ungroup columns",
+        expandGroup: "Expand group", collapseGroup: "Collapse group",
+        expandAll: "Expand all groups", collapseAll: "Collapse all groups", clearOutline: "Clear outline",
+        showLevel: "Show level",
         maxLevel: "Groups can be nested at most " + MAX_LEVEL + " levels deep.",
         notGrouped: "The selected rows or columns are not in a group.",
         range: "Select the rows or columns to group.",
         noGroup: "There is no group there.",
     };
+    function T(key) {
+        const o = getLocale() && getLocale().outline;
+        return o && o[key] || TEXT[key] || key
+    }
     const AXES = {
         rows: { hidden: "rowhidden", op: "Row" },
         cols: { hidden: "colhidden", op: "Col" },
@@ -94,6 +108,9 @@ import {
     function commit(sheetIndex, name, op, opts = {}) {
         const file = fileOf(sheetIndex);
         if (!file) return { error: "sheet" };
+        // a protected sheet allows grouping only where it allows formatting rows/columns
+        // (Excel); It() shows the sheet's protection message
+        if (!It(file.index, name === "rows" ? "formatRows" : "formatColumns")) return { error: "protected" };
         const cfg = file.config || {};
         const hk = AXES[name].hidden;
         const cur = dropStaleOwnership(stateOf(cfg, name).axis, cfg[hk]);
@@ -189,7 +206,7 @@ import {
         return commit(file.index, name, collapse ? ops.collapse(g.level, g.start) : ops.expand(g.level, g.start))
     }
     function report(r) {
-        r && r.error && TEXT[r.error] && tooltip.info(TEXT[r.error], "");
+        r && r.error && TEXT[r.error] && tooltip.info(T(r.error), "");
         return !!(r && r.ok)
     }
 
@@ -310,7 +327,7 @@ import {
         styleEl.textContent !== css && (styleEl.textContent = css)
     }
     function levelButton(axis, k, left, top, size) {
-        return '<div data-outline-axis="' + axis + '" data-outline-level="' + k + '" title="Show level ' + k + '" ' +
+        return '<div data-outline-axis="' + axis + '" data-outline-level="' + k + '" title="' + T("showLevel") + " " + k + '" ' +
             'style="position:absolute;left:' + left + "px;top:" + top + "px;width:" + size + "px;height:" + size + "px;" +
             "line-height:" + (size - 2) + "px;font-size:" + Math.max(8, size - 4) + "px;text-align:center;cursor:pointer;user-select:none;" +
             "border:1px solid " + COLORS.btnBorder + ";background:" + COLORS.btnFill + ";color:" + COLORS.sign + ';box-sizing:border-box;">' + k + "</div>"
@@ -386,6 +403,205 @@ import {
         return !0
     }
 
+    // ------------------------------------------------------------ selection actions
+    //
+    // What the toolbar, the right-click menus and the shortcuts do. Each action works on the
+    // current selection (its last range, like the other header actions).
+
+    function selRange() {
+        const s = store.luckysheet_select_save;
+        return s && s.length ? s[s.length - 1] : null
+    }
+    function selSpan(name) {
+        const r = selRange();
+        const span = r && (name === "rows" ? r.row : r.column);
+        return span && span[0] != null ? [Math.min(span[0], span[1]), Math.max(span[0], span[1])] : null
+    }
+    // Excel's Group with a whole-column selection groups columns, anything else groups rows
+    function selAxis() {
+        const r = selRange();
+        if (!r || !store.flowdata || !store.flowdata.length) return "rows";
+        const allRows = r.row[0] <= 0 && r.row[1] >= store.flowdata.length - 1;
+        const allCols = r.column[0] <= 0 && r.column[1] >= store.flowdata[0].length - 1;
+        return allRows && !allCols ? "cols" : "rows"
+    }
+    function anyGroupedIn(name, span) {
+        const lv = currentState(name).axis.level;
+        if (span[1] - span[0] < 2000) {
+            for (let i = span[0]; i <= span[1]; i++) if (lv[i]) return !0;
+            return !1
+        }
+        for (const k in lv) if (+k >= span[0] && +k <= span[1]) return !0;
+        return !1
+    }
+    // the group "expand/collapse group" acts on for the selection: tried at the first and last
+    // selected row/column
+    function selGroup(name, collapse) {
+        const span = selSpan(name);
+        if (!span) return null;
+        return targetGroup(name, span[0], collapse) || (span[1] !== span[0] ? targetGroup(name, span[1], collapse) : null)
+    }
+    const actions = {
+        group: name => { const s = selSpan(name); return s ? commit(store.currentSheetIndex, name, ops.group(s[0], s[1])) : { error: "range" } },
+        ungroup: name => { const s = selSpan(name); return s ? commit(store.currentSheetIndex, name, ops.ungroup(s[0], s[1])) : { error: "range" } },
+        expand: name => { const g = selGroup(name, !1); return g ? commit(store.currentSheetIndex, name, ops.expand(g.level, g.start)) : { error: "noGroup" } },
+        collapse: name => { const g = selGroup(name, !0); return g ? commit(store.currentSheetIndex, name, ops.collapse(g.level, g.start)) : { error: "noGroup" } },
+        expandAll: name => commit(store.currentSheetIndex, name, ops.expandAll()),
+        collapseAll: name => commit(store.currentSheetIndex, name, ops.collapseAll()),
+        clear: name => commit(store.currentSheetIndex, name, ops.clear()),
+    };
+    // is the action possible now? (menus grey out the others)
+    function can(act, name) {
+        const has = currentState(name).derived.maxLevel > 0;
+        switch (act) {
+            case "group": return !!selSpan(name);
+            case "ungroup": { const s = selSpan(name); return !!s && has && anyGroupedIn(name, s) }
+            case "expand": return has && !!selGroup(name, !1);
+            case "collapse": return has && !!selGroup(name, !0);
+            default: return has
+        }
+    }
+    function run(act, names) {
+        const list = Array.isArray(names) ? names : [names];
+        const done = list.filter(n => act === "group" || can(act, n));
+        if (!done.length) return report(actions[act](list[0]));
+        let ok = !0;
+        for (const n of done) ok = report(actions[act](n)) && ok;
+        return ok
+    }
+
+    // ------------------------------------------------------------ menus
+
+    const AX = { rows: "Rows", cols: "Columns" };
+    function menuItem(it) {
+        if (it === "-") return '<div class="luckysheet-menuseparator luckysheet-mousedown-cancel" role="separator"></div>';
+        const off = !it.enabled;
+        return '<div class="luckysheet-cols-menuitem luckysheet-mousedown-cancel" data-outline-act="' + it.act + '" data-outline-axes="' + it.axes.join(",") + '"' +
+            (off ? ' aria-disabled="true" style="opacity:.42;pointer-events:none;"' : "") + '>' +
+            '<div class="luckysheet-cols-menuitem-content luckysheet-mousedown-cancel">' + it.text +
+            (it.key ? '<span class="luckysheet-mousedown-cancel" style="float:right;margin-left:16px;color:#9aa0a6;">' + it.key + "</span>" : "") +
+            "</div></div>"
+    }
+    function item(act, axes, text, key) {
+        axes = Array.isArray(axes) ? axes : [axes];
+        return { act, axes, text, key, enabled: axes.some(n => can(act, n)) }
+    }
+    // items of a row ("rows") or column ("cols") header menu
+    function headerItems(name) {
+        const isRows = name === "rows";
+        return [
+            item("group", name, T(isRows ? "groupRows" : "groupColumns"), "Alt+Shift+→"),
+            item("ungroup", name, T(isRows ? "ungroupRows" : "ungroupColumns"), "Alt+Shift+←"),
+            "-",
+            item("expand", name, T("expandGroup")),
+            item("collapse", name, T("collapseGroup")),
+            "-",
+            item("expandAll", name, T("expandAll")),
+            item("collapseAll", name, T("collapseAll")),
+            item("clear", name, T("clearOutline")),
+        ]
+    }
+    function cellItems() {
+        return [
+            item("group", "rows", T("groupRows")),
+            item("group", "cols", T("groupColumns")),
+            item("ungroup", "rows", T("ungroupRows")),
+            item("ungroup", "cols", T("ungroupColumns")),
+        ]
+    }
+    function toolbarItems() {
+        return [
+            item("group", "rows", T("groupRows"), selAxis() === "rows" ? "Alt+Shift+→" : ""),
+            item("group", "cols", T("groupColumns"), selAxis() === "cols" ? "Alt+Shift+→" : ""),
+            item("ungroup", "rows", T("ungroupRows")),
+            item("ungroup", "cols", T("ungroupColumns")),
+            "-",
+            item("expand", ["rows", "cols"], T("expandGroup")),
+            item("collapse", ["rows", "cols"], T("collapseGroup")),
+            "-",
+            item("expandAll", ["rows", "cols"], T("expandAll")),
+            item("collapseAll", ["rows", "cols"], T("collapseAll")),
+            item("clear", ["rows", "cols"], T("clearOutline")),
+        ]
+    }
+    function onMenuClick(ev, hide) {
+        const el = ev.target.closest("[data-outline-act]");
+        if (!el || el.getAttribute("aria-disabled")) return;
+        ev.stopPropagation();
+        hide();
+        rt();
+        run(el.dataset.outlineAct, el.dataset.outlineAxes.split(","))
+    }
+
+    // toolbar: Group / outline drop-down
+    function openToolbarMenu(button) {
+        let menu = document.getElementById("luckysheet-icon-outline-menuButton");
+        if (!menu) {
+            menu = document.createElement("div");
+            menu.id = "luckysheet-icon-outline-menuButton";
+            menu.className = "luckysheet-cols-menu luckysheet-rightgclick-menu luckysheet-menuButton luckysheet-mousedown-cancel";
+            menu.style.minWidth = "190px";
+            menu.addEventListener("click", ev => onMenuClick(ev, () => $(menu).hide()));
+            document.body.appendChild(menu)
+        }
+        menu.innerHTML = toolbarItems().map(menuItem).join("");
+        const $b = $(button), $m = $(menu);
+        let left = $b.offset().left;
+        $m.outerWidth() + left > $(window).width() && (left = left - $m.outerWidth() + $b.outerWidth());
+        dl($m, left, $b.offset().top + 25, "lefttop")
+    }
+
+    // right-click menus: the engine shows one menu (#luckysheet-rightclick-menu) for row
+    // headers, column headers and cells and only toggles its parts, from many places; the
+    // outline section is added whenever that menu becomes visible, from what it is showing
+    let menuEl = null, menuShown = !1;
+    function watchContextMenu() {
+        const m = document.getElementById("luckysheet-rightclick-menu");
+        if (!m || m === menuEl || typeof MutationObserver === "undefined") return;
+        menuEl = m;
+        menuShown = !1;
+        new MutationObserver(() => {
+            const vis = m.style.display !== "none" && m.offsetParent !== null;
+            vis && !menuShown && fillContextMenu(m);
+            menuShown = vis
+        }).observe(m, { attributes: !0, attributeFilter: ["style"] });
+        m.addEventListener("click", ev => onMenuClick(ev, () => $(m).hide()))
+    }
+    function fillContextMenu(m) {
+        let sec = m.querySelector("#luckysheet-outline-menu");
+        if (!sec) {
+            sec = document.createElement("div");
+            sec.id = "luckysheet-outline-menu";
+            sec.className = "luckysheet-mousedown-cancel";
+            m.appendChild(sec)
+        }
+        const cfg = settings.cellRightClickConfig;
+        if (cfg && cfg.outline === !1) {
+            sec.innerHTML = "";
+            return
+        }
+        const vis = id => { const e = document.getElementById(id); return !!e && e.style.display !== "none" && getComputedStyle(e).display !== "none" };
+        const header = vis("luckysheet-cols-rows-add") && !vis("luckysheet-cols-rows-handleincell");
+        const items = header ? headerItems(store.luckysheetRightHeadClickIs === "column" ? "cols" : "rows") : cellItems();
+        sec.innerHTML = menuItem("-") + items.map(menuItem).join("");
+        // the menu was placed for its old height: keep it on screen
+        const r = m.getBoundingClientRect(), h = window.innerHeight;
+        r.bottom > h && (m.style.top = Math.max(0, h - r.height - 4) + "px")
+    }
+
+    // Alt+Shift+Right / Left: group / ungroup the selection (Excel)
+    function onKeyDown(ev) {
+        if (!ev.altKey || !ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+        const t = ev.target;
+        if (t && (t.tagName == "INPUT" || t.tagName == "TEXTAREA" || t.tagName == "SELECT" || t.isContentEditable && t.id !== "luckysheet-rich-text-editor")) return;
+        if (store.luckysheetCellUpdate && store.luckysheetCellUpdate.length) return;    // editing a cell
+        const c = store.container && document.getElementById(store.container);
+        if (!c || !store.luckysheet_select_save || !store.luckysheet_select_save.length) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        run(ev.key === "ArrowRight" ? "group" : "ungroup", selAxis())
+    }
+
     // ------------------------------------------------------------ insert / delete
 
     // config: the sheet's new config (a copy owned by the caller), op: { type, index, count, filter }
@@ -459,6 +675,18 @@ import {
     };
 
     var ol = lazyInit(() => {
+        if (typeof document != "undefined") {
+            document.addEventListener("keydown", onKeyDown, !0);
+            // capture phase: the toolbar's overflow area stops clicks from bubbling
+            document.addEventListener("click", ev => {
+                const b = ev.target && ev.target.closest && ev.target.closest("#luckysheet-icon-outline");
+                b && openToolbarMenu(b)
+            }, !0)
+        }
+        Sl();
+        vt();
+        _l();
+        ht();
         Ze();
         Et();
         Pr();
@@ -479,7 +707,8 @@ import {
             // the switch redraws the grid itself
             showSheet() {
                 relayoutIfNeeded(!0);
-                syncLevelButtons()
+                syncLevelButtons();
+                watchContextMenu()
             },
         })
     });
