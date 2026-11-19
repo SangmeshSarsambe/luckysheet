@@ -1,4 +1,5 @@
 import { lazyInit } from "./000-runtime-header.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Mt, de, isRealNull } from "./003-Mt.js";
 import { getLocale, vt } from "./010-vt.locale-index.js";
@@ -548,7 +549,9 @@ import { En, ht, sn } from "./099-ht.js";
                     , F = Ln.parseJsonParm(A.data("rowhidden"));
                 zn(A, R, C, S, !0, g, y, v, k, b);
                 let N = lsDeepCopyObject(store.config);
+                // (custom) the filter replaces rowhidden: rows of collapsed groups stay hidden
                 if (N.rowhidden = I,
+                    outlineHooks.reapply(N),
                     store.clearjfundo) {
                     let D = {};
                     D.type = "datachangeAll_filter",
@@ -668,6 +671,8 @@ import { En, ht, sn } from "./099-ht.js";
                     s.sheetIndex = store.currentSheetIndex,
                     s.config = lsDeepCopyObject(store.config),
                     store.config.rowhidden = {},
+                    // (custom) clearing the filter must not show rows of collapsed groups
+                    outlineHooks.reapply(store.config),
                     s.curconfig = lsDeepCopyObject(store.config),
                     s.filter_save = lsDeepCopyObject(store.luckysheet_filter_save);
                 let u = [];
@@ -696,7 +701,7 @@ import { En, ht, sn } from "./099-ht.js";
                     store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select = null,
                     server.saveParam("fsc", store.currentSheetIndex, null),
                     store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
-                    server.saveParam("cg", store.currentSheetIndex, {}, {
+                    server.saveParam("cg", store.currentSheetIndex, store.config.rowhidden || {}, {
                         k: "rowhidden"
                     }),
                     Ct(store.flowdata.length, store.flowdata[0].length)
@@ -862,7 +867,9 @@ import { En, ht, sn } from "./099-ht.js";
                     , S = Ln.parseJsonParm(w.data("rowhidden"));
                 zn(w, x, k, b, !0, u, d, f, m, g);
                 let _ = lsDeepCopyObject(store.config);
+                // (custom) the filter replaces rowhidden: rows of collapsed groups stay hidden
                 if (_.rowhidden = C,
+                    outlineHooks.reapply(_),
                     store.clearjfundo) {
                     let T = {};
                     T.type = "datachangeAll_filter",

@@ -1,4 +1,5 @@
 import { lazyInit } from "./000-runtime-header.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { isRealNumber, Dt, Fl, Mt, de, isRealNull } from "./003-Mt.js";
@@ -433,6 +434,8 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                                         ws.getRow(Number(k) + 1).hidden = true;
                                     });
                                 }
+                                // (custom) row/column grouping: outline levels (Excel shows the +/- strip)
+                                outlineHooks.exportExcel(ws, sheet);
 
                                 // 🔹 Hide whole sheet if Luckysheet marks it hidden
                                 if (sheet.hide === 1) {
@@ -706,6 +709,8 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                                         ws.getRow(Number(k) + 1).hidden = true;
                                     });
                                 }
+                                // (custom) row/column grouping: outline levels (Excel shows the +/- strip)
+                                outlineHooks.exportExcel(ws, sheet);
                                 if (sheet.hide === 1) ws.state = 'hidden';
                             }
 
@@ -1234,6 +1239,8 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                                         ws.getRow(Number(k) + 1).hidden = true;
                                     });
                                 }
+                                // (custom) row/column grouping: outline levels (Excel shows the +/- strip)
+                                outlineHooks.exportExcel(ws, sheet);
                                 if (sheet.hide === 1) ws.state = 'hidden';
                             }
 

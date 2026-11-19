@@ -297,6 +297,8 @@ try {
   check('toolbar menu: ungroup rows and collapse now on', tb2.includes('ungroup:rows:on') && tb2.includes('collapse:rows,cols:on') && tb2.includes('ungroup:cols:off'), tb2.join(' '));
   await clickItem('#luckysheet-icon-outline-menuButton', 'collapse', 'rows,cols');
   check('toolbar Collapse group', same(await hidden(), [1, 2, 3]));
+  // the toolbar's "more" panel stays open over the top of the grid: close it
+  await page.evaluate(() => { const d = document.getElementById('luckysheet-icon-morebtn-div'); d && (d.style.display = 'none'); });
   await page.evaluate(() => luckysheet.expandGroup('row', 2));
 
   // row header right-click: on the number of row 3 (inside the group)
@@ -353,6 +355,91 @@ try {
     return { rows: out.rows, cols: out.cols, nRows: out.groups.rows.groups.length, nCols: out.groups.cols.groups.length };
   });
   check('protected sheet: rows refused, columns allowed', prot.rows === false && prot.nRows === 0 && prot.cols === true && prot.nCols === 1, JSON.stringify(prot));
+  check('protected sheet: the protection message is shown', await page.evaluate(() => !!document.getElementById('luckysheet-info') && getComputedStyle(document.getElementById('luckysheet-modal-dialog-mask')).display !== 'none'));
+  // close it as a user would (its close button)
+  await page.evaluate(() => { const b = document.querySelector('#luckysheet-info .luckysheet-model-close-btn, #luckysheet-info .luckysheet-modal-dialog-title-close'); b ? b.click() : ($('#luckysheet-info').remove(), $('#luckysheet-modal-dialog-mask').hide()); });
+  await wait(200);
+
+  // 16. with other features: data integrity, filter, sort, merge, formulas, zoom, Excel export
+  await page.evaluate(() => { luckysheet.setSheetActive(0); luckysheet.clearOutline(); }); await wait(500);
+  // data integrity: cell values, formulas and formats are never touched by grouping
+  await page.evaluate(() => { luckysheet.setCellValue(31, 3, '=SUM(D2:D11)'); luckysheet.setCellFormat(3, 0, 'bl', 1); });
+  await wait(300);
+  const cellsBefore = await page.evaluate(() => JSON.stringify(window.__h.flowdata));
+  // (an empty {} and a missing map mean the same; the engine's layout refresh creates empty ones)
+  const cfgKeys = () => page.evaluate(() => { const c = window.__h.config, v = o => o && Object.keys(o).length ? o : null; return JSON.stringify({ merge: v(c.merge), rowlen: v(c.rowlen), columnlen: v(c.columnlen), borderInfo: v(c.borderInfo) }); });
+  const cfgBefore = await cfgKeys();
+  await page.evaluate(() => { luckysheet.groupRows(1, 10); luckysheet.groupRows(3, 5); luckysheet.groupColumns(1, 2); luckysheet.collapseAllGroups(); luckysheet.setOutlineLevel('row', 2); luckysheet.expandAllGroups(); luckysheet.ungroupRows(3, 5); luckysheet.clearOutline(); });
+  await wait(300);
+  check('grouping leaves every cell (value, formula, format) unchanged', await page.evaluate(() => JSON.stringify(window.__h.flowdata)) === cellsBefore);
+  const cfgAfter = await cfgKeys();
+  check('grouping leaves merges, row heights, column widths and borders unchanged', cfgAfter === cfgBefore, cfgBefore === cfgAfter ? '' : cfgBefore.slice(0, 200) + ' => ' + cfgAfter.slice(0, 200));
+  const sumCheck = await page.evaluate(() => { const before = luckysheet.getCellValue(31, 3); luckysheet.groupRows(1, 10); luckysheet.collapseGroup('row', 1); const v = luckysheet.getCellValue(31, 3); luckysheet.clearOutline(); return { before, v }; });
+  check('SUM over a collapsed range keeps its value', sumCheck.v === sumCheck.before && typeof sumCheck.v === 'number', JSON.stringify(sumCheck));
+
+  // filter: rows the filter hides stay hidden, rows of collapsed groups stay hidden when the filter changes
+  await page.evaluate(() => { luckysheet.groupRows(1, 10); luckysheet.collapseGroup('row', 1); luckysheet.setRangeFilter('open', { range: 'A1:D31' }); });
+  await wait(500);
+  const optB = await page.evaluate(() => { const all = document.querySelectorAll('#luckysheet-filter-options-sheet0 .luckysheet-filter-options'); const o = all[1]; const r = o.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { x: r.x + r.width / 2, y: r.y + r.height / 2, n: all.length, hit: t ? (t.id || t.className) + ' < ' + (t.parentElement && (t.parentElement.id || t.parentElement.className)) : null }; });
+  await page.mouse.click(optB.x, optB.y); await wait(800);
+  const fm = await page.evaluate(() => { const m = document.getElementById('luckysheet-filter-menu'); return m ? getComputedStyle(m).display + ' ' + document.querySelectorAll('#luckysheet-filter-byvalue-select .textBox').length : 'none'; });
+  check('filter menu opens', fm.startsWith('block'), fm + ' at ' + JSON.stringify(optB));
+  await page.evaluate(() => { const b = [...document.querySelectorAll('#luckysheet-filter-byvalue-select .textBox')].find(e => e.getAttribute('title') === 'HR'); b && b.click(); });
+  await wait(200);
+  await page.click('#luckysheet-filter-confirm'); await wait(600);
+  // HR rows inside the filter range A1:D31
+  const hrRows = await page.evaluate(() => { const out = []; for (let r = 1; r <= 30; r++) luckysheet.getCellValue(r, 1) === 'HR' && out.push(r); return out; });
+  check('filter applied while a group is collapsed: both hidden', same(await hidden(), [...[...Array(10)].map((_, i) => i + 1), ...hrRows]), JSON.stringify(await hidden()));
+  await page.evaluate(() => luckysheet.expandGroup('row', 1));
+  check('expanding shows the group but not the filtered rows', same(await hidden(), hrRows), JSON.stringify(await hidden()));
+  await page.evaluate(() => luckysheet.collapseGroup('row', 1));
+  await page.evaluate(() => document.getElementById('luckysheet-filter-initial').click()); await wait(500);
+  check('clearing the filter keeps the collapsed group hidden', same(await hidden(), [...Array(10)].map((_, i) => i + 1)), JSON.stringify(await hidden()));
+  await page.evaluate(() => { luckysheet.setRangeFilter('close', { range: 'A1:D31' }); luckysheet.clearOutline(); }); await wait(300);
+  check('after clear outline nothing is hidden', same(await hidden(), []), JSON.stringify(await hidden()));
+
+  // sort inside a group (on the untouched "Saved" sheet): data moves, the outline stays on its rows (Excel)
+  await page.evaluate(() => luckysheet.setSheetActive(luckysheet.getAllSheets().findIndex(s => s.name === 'Saved'))); await wait(500);
+  const sortRes = await page.evaluate(() => {
+    const before = JSON.stringify(luckysheet.getOutline().rows);
+    luckysheet.setRangeSort('desc', { range: 'A2:D11' });
+    const names = []; for (let r = 1; r <= 10; r++) names.push(String(luckysheet.getCellValue(r, 0)));
+    const after = JSON.stringify(luckysheet.getOutline().rows);
+    luckysheet.setRangeSort('asc', { range: 'A2:D11' });
+    return { names, same: before === after, groups: after };
+  });
+  check('sort inside a group: rows sorted, outline unchanged', sortRes.same && sortRes.names.every((x, i) => i === 0 || sortRes.names[i - 1] >= x), JSON.stringify(sortRes).slice(0, 200));
+  await page.evaluate(() => luckysheet.setSheetActive(0)); await wait(500);
+
+  // merged cells inside a group
+  await page.evaluate(() => { luckysheet.setRangeMerge('all', { range: 'E3:F4' }); luckysheet.groupRows(1, 10); luckysheet.collapseGroup('row', 1); luckysheet.expandGroup('row', 1); }); await wait(300);
+  check('merged cells inside a group survive collapse/expand', await page.evaluate(() => JSON.stringify(window.__h.config.merge)).then(m => m.includes('"2_4"')));
+  await page.evaluate(() => { luckysheet.cancelRangeMerge({ range: 'E3:F4' }); luckysheet.clearOutline(); }); await wait(300);
+
+  // zoom: the strip keeps its size; clicks still hit the buttons
+  await page.evaluate(() => { luckysheet.groupRows(1, 3); luckysheet.setSheetZoom(1.5); }); await wait(800);
+  check('zoom 150%: strip width unchanged', await page.evaluate(() => window.__h.rowHeaderWidth - window.__h.zoomRatio * 46) === 34);
+  await clickStrip(1, 4);
+  check('zoom 150%: click - collapses', same(await hidden(), [1, 2, 3]), JSON.stringify(await hidden()));
+  await clickStrip(1, 4);
+  await page.evaluate(() => { luckysheet.setSheetZoom(1); luckysheet.clearOutline(); }); await wait(800);
+
+  // Excel export: outline levels on rows and columns
+  await page.addScriptTag({ url: '/lib/luckysheet/js/exceljs.min.js' });
+  const xl = await page.evaluate(async () => {
+    luckysheet.groupRows(1, 10); luckysheet.groupRows(3, 5); luckysheet.collapseGroup('row', 3); luckysheet.groupColumns(1, 2);
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('People');
+    // the exporters write the cells first; ExcelJS only writes rows that have cells
+    for (let r = 1; r <= 14; r++) ws.getCell(r, 1).value = r;
+    luckysheet.__internals.outline.exportExcel(ws, window.__file('People'));
+    const buf = await wb.xlsx.writeBuffer();
+    const wb2 = new ExcelJS.Workbook(); await wb2.xlsx.load(buf);
+    const w2 = wb2.getWorksheet('People');
+    const out = { r2: w2.getRow(2).outlineLevel, r4: w2.getRow(4).outlineLevel, r12: w2.getRow(12).outlineLevel, cB: w2.getColumn(2).outlineLevel, cD: w2.getColumn(4).outlineLevel, maxRow: w2.properties.outlineLevelRow, maxCol: w2.properties.outlineLevelCol };
+    luckysheet.clearOutline();
+    return out;
+  });
+  check('Excel export: row and column outline levels survive a round trip', xl.r2 === 1 && xl.r4 === 2 && !xl.r12 && xl.cB === 1 && !xl.cD && xl.maxRow === 2 && xl.maxCol === 1, JSON.stringify(xl));
 
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 5).join(' | '));
 } finally {

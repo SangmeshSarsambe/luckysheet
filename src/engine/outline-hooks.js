@@ -16,6 +16,11 @@ export const outlineHooks = {
     // rows/columns are being inserted or deleted; `config` is the sheet's NEW config (a copy
     // the caller owns) and is updated in place: { type, index, count, filter }
     shiftConfig(config, op) {},
+    // a filter rewrote config.rowhidden (in place, before it is stored): hide the rows of
+    // collapsed groups again; never shows a row
+    reapply(config) {},
+    // Excel export (ExcelJS worksheet, sheet object): write outline levels
+    exportExcel(worksheet, sheet) {},
     // undo/redo of an outline change
     applyHistory(entry, which) {},
     // a sheet became the current one (its outline strip may have a different size)

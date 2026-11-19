@@ -1,4 +1,5 @@
 import { lazyInit, Ml } from "./000-runtime-header.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { chartHooks } from "../engine/chart-hooks.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
@@ -322,7 +323,9 @@ import { typeOf, fa, ht, xe } from "./099-ht.js";
                         o == "borderInfo" ? a.config.borderInfo = l : (o in a.config || (a.config[o] = {}),
                             l && typeof l == "object" && (a.config[o] = l)),
                             t == store.currentSheetIndex && (store.config = a.config,
-                                (o == "rowlen" || o == "columnlen" || o == "rowhidden") && Ct(store.flowdata.length, store.flowdata[0].length),
+                                // (custom) colhidden and the outline (row/column grouping) change the layout too
+                                (o == "rowlen" || o == "columnlen" || o == "rowhidden" || o == "colhidden" || o == "outline") && (Ct(store.flowdata.length, store.flowdata[0].length),
+                                    outlineHooks.showSheet(t)),
                                 setTimeout(function () {
                                     redrawGrid()
                                 }, 1))

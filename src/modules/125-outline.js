@@ -625,6 +625,37 @@ import {
         hasAxes(outline) ? config.outline = outline : delete config.outline
     }
 
+    // a filter replaced config.rowhidden (applied or cleared): rows of collapsed groups go
+    // back to hidden. Only hides, so whatever the filter hid stays hidden.
+    function reapply(config) {
+        if (!config || !config.outline || !config.outline.rows) return;
+        const st = stateOf(config, "rows");
+        if (!st.derived.maxLevel) return;
+        const v = applyVisibility(st.axis, config.rowhidden, null);
+        if (v.hide.length) {
+            const hidden = { ...(config.rowhidden || {}) };
+            for (const i of v.hide) hidden[i] = 0;
+            config.rowhidden = hidden
+        }
+        // rows the outline owned but no longer wants are left to whoever hid them now
+        cache.set(v.axis, { axis: v.axis, derived: v.derived });
+        config.outline = { ...config.outline, rows: v.axis }
+    }
+
+    // Excel export: outline level of every grouped row/column and the outline settings. The
+    // rows/columns of collapsed groups are already exported hidden (config.rowhidden/colhidden).
+    function exportExcel(ws, sheet) {
+        const cfg = sheet && sheet.config;
+        if (!ws || !cfg || !cfg.outline) return;
+        const rows = stateOf(cfg, "rows"), cols = stateOf(cfg, "cols");
+        for (const k in rows.axis.level) ws.getRow(+k + 1).outlineLevel = rows.axis.level[k];
+        for (const k in cols.axis.level) ws.getColumn(+k + 1).outlineLevel = cols.axis.level[k];
+        ws.properties = ws.properties || {};
+        rows.derived.maxLevel && (ws.properties.outlineLevelRow = rows.derived.maxLevel);
+        cols.derived.maxLevel && (ws.properties.outlineLevelCol = cols.derived.maxLevel);
+        ws.properties.outlineProperties = { summaryBelow: summaryBelow(cfg), summaryRight: summaryRight(cfg) }
+    }
+
     // ------------------------------------------------------------ undo / redo
 
     function applyHistory(entry, which) {
@@ -704,6 +735,8 @@ import {
             colHeaderMouseDown: ev => headerMouseDown("cols", ev),
             shiftConfig,
             applyHistory,
+            reapply,
+            exportExcel,
             // the switch redraws the grid itself
             showSheet() {
                 relayoutIfNeeded(!0);
