@@ -875,14 +875,15 @@ import { typeOf, ht } from "./099-ht.js";
             return `
         <div id="luckysheet-modal-dialog-slider-pivot" class="luckysheet-modal-dialog-slider luckysheet-modal-dialog-slider-pivot">
         <div class="luckysheet-modal-dialog-slider-title"> <span>${n.title}</span> <span id="luckysheet-modal-dialog-slider-close" title="${n.closePannel}"><i class="fa fa-times" aria-hidden="true"></i></span> </div>
-        <div class="luckysheet-modal-dialog-slider-content" style="overflow-y:auto;overflow-x:hidden;">
-            <div class="luckysheet-modal-dialog-slider-range">
+        <!-- (custom) layout: the field list fills the top half and the Filter/Column/Row/Value boxes the bottom half; each scrolls inside itself, so drag and drop stays on screen however many fields there are; the whole panel scrolls only when the window is too short for both -->
+        <div class="luckysheet-modal-dialog-slider-content" style="display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;">
+            <div class="luckysheet-modal-dialog-slider-range" style="flex:none;">
                 <div id="luckysheet-dialog-pivotTable-range"></div>
                 <div id="luckysheet-dialog-pivotTable-range-seleted">${n.editRange}</div>
             </div>
-            <div class="luckysheet-modal-dialog-slider-list-title"> ${n.tipPivotFieldSelected} <span title="${n.tipClearSelectedField}" id="luckysheet-dialog-pivotTable-clearitem">${n.btnClearSelectedField}</span></div>
-            <div id="luckysheet-modal-dialog-pivotTable-list" class="luckysheet-modal-dialog-slider-list luckysheet-scrollbars"> </div>
-            <div class="luckysheet-modal-dialog-slider-config-c" style="min-height:300px;">
+            <div class="luckysheet-modal-dialog-slider-list-title" style="flex:none;"> ${n.tipPivotFieldSelected} <span title="${n.tipClearSelectedField}" id="luckysheet-dialog-pivotTable-clearitem">${n.btnClearSelectedField}</span></div>
+            <div id="luckysheet-modal-dialog-pivotTable-list" class="luckysheet-modal-dialog-slider-list luckysheet-scrollbars" style="flex:1 1 0;height:auto;min-height:110px;overflow-y:auto;"> </div>
+            <div class="luckysheet-modal-dialog-slider-config-c" style="position:relative;flex:1 1 0;top:auto;bottom:auto;margin:0 0 3px 0;min-height:230px;">
                 <div class="luckysheet-modal-dialog-slider-config luckysheet-modal-dialog-config-filter">
                     <div> <span><i class="fa fa-filter luckysheet-mousedown-cancel" aria-hidden="true"></i> ${n.btnFilter}</span> </div>
                     <div id="luckysheet-modal-dialog-config-filter" class="luckysheet-modal-dialog-slider-config-list luckysheet-scrollbars"> </div>
