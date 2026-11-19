@@ -27,6 +27,7 @@ import { Hr, tl } from "./069-Hr.js";
 import { Sf, vc } from "./070-Sf.js";
 import { Ic, Io } from "./075-Io.js";
 import { chartHooks } from "../engine/chart-hooks.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { ar, zi } from "./076-zi.js";
 import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Lt, Xt, showSelectionHighlight } from "./093-Xt.js";
@@ -763,6 +764,7 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                     Re.allImagesShow(),
                     Re.init(),
                     chartHooks.showSheet(store.currentSheetIndex),
+                    outlineHooks.showSheet(store.currentSheetIndex),
                     dataVerificationCtrl.dataVerification = t.dataVerification,
                     dataVerificationCtrl.init(),
                     Cl.hyperlink = t.hyperlink,

@@ -1,5 +1,6 @@
 import { lsState } from "../engine/state.js";
 import { chartHooks } from "../engine/chart-hooks.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { lazyInit, cu, je } from "./000-runtime-header.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
@@ -277,6 +278,8 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         });
                 else if (n.type == "chartChange")
                     chartHooks.applyHistory(n, "undo");
+                else if (n.type == "outlineChange")
+                    outlineHooks.applyHistory(n, "undo");
                 else if (n.type == "pivotTable_change")
                     store.luckysheetfile[sheetPosition(n.sheetIndex)].pivotTable = lsDeepCopyObject(n.pivotTable),
                         Be.getCellData(n.sheetIndex),
@@ -545,6 +548,8 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         });
                 else if (e.type == "chartChange")
                     chartHooks.applyHistory(e, "redo");
+                else if (e.type == "outlineChange")
+                    outlineHooks.applyHistory(e, "redo");
                 else if (e.type == "pivotTable_change")
                     store.luckysheetfile[sheetPosition(e.sheetIndex)].pivotTable = lsDeepCopyObject(e.pivotTablecur),
                         Be.getCellData(e.sheetIndex),

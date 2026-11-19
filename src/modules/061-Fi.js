@@ -20,11 +20,14 @@ import { $e, mr } from "./067-mr.condition-format.js";
 import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { typeOf, ht, columnIndexToLetters, ra } from "./099-ht.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 
     function ua(e, n, t) {
         e == null && (e = $("#luckysheet-cell-main").scrollTop()),
             n == null && (n = store.luckysheetTableContentHW[1]),
             t == null && (t = store.columnHeaderHeight);
+        // (custom) the outline strip of row grouping takes the left G px of the header
+        const G = outlineHooks.rowGutter();
         let l = $("#luckysheetTableContent").get(0).getContext("2d");
         l.save(),
             l.scale(store.devicePixelRatio, store.devicePixelRatio),
@@ -55,12 +58,12 @@ import { typeOf, ht, columnIndexToLetters, ra } from "./099-ht.js";
             }, l)) {
                 if (!(store.config.rowhidden != null && store.config.rowhidden[m] != null)) {
                     l.fillStyle = "#ffffff",
-                        l.fillRect(0, u + t + g, store.rowHeaderWidth - 1, s - u + 1 + y - g),
+                        l.fillRect(G, u + t + g, store.rowHeaderWidth - 1 - G, s - u + 1 + y - g),
                         l.fillStyle = "#000000",
                         l.save(),
                         l.scale(store.zoomRatio, store.zoomRatio);
                     let v = Lr(m + 1, l)
-                        , k = (store.rowHeaderWidth - v.width) / 2
+                        , k = G + (store.rowHeaderWidth - G - v.width) / 2
                         , b = u + (s - u) / 2 + t;
                     l.fillText(m + 1, k / store.zoomRatio, b / store.zoomRatio),
                         l.restore()
@@ -73,16 +76,16 @@ import { typeOf, ht, columnIndexToLetters, ra } from "./099-ht.js";
                     l.stroke(),
                     l.closePath(),
                     store.config.rowhidden != null && store.config.rowhidden[m] == null && store.config.rowhidden[m + 1] != null ? (l.beginPath(),
-                        l.moveTo(-1, s + t - 4 + d),
+                        l.moveTo(G - 1, s + t - 4 + d),
                         l.lineTo(store.rowHeaderWidth - 1, s + t - 4 + d),
                         l.closePath(),
                         l.stroke()) : (store.config.rowhidden == null || store.config.rowhidden[m] == null) && (l.beginPath(),
-                            l.moveTo(-1, s + t - 2 + d),
+                            l.moveTo(G - 1, s + t - 2 + d),
                             l.lineTo(store.rowHeaderWidth - 1, s + t - 2 + d),
                             l.closePath(),
                             l.stroke()),
                     store.config.rowhidden != null && store.config.rowhidden[m - 1] != null && f != null && (l.beginPath(),
-                        l.moveTo(-1, f + t + d),
+                        l.moveTo(G - 1, f + t + d),
                         l.lineTo(store.rowHeaderWidth - 1, f + t + d),
                         l.closePath(),
                         l.stroke()),
@@ -95,7 +98,8 @@ import { typeOf, ht, columnIndexToLetters, ra } from "./099-ht.js";
                     }, l)
             }
         }
-        l.restore(),
+        G && outlineHooks.drawRows(l, e, n, t, a, o),
+            l.restore(),
             l.restore()
     }
     function ha(e, n, t) {

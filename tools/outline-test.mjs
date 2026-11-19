@@ -1,0 +1,198 @@
+// Row/column grouping (outline) test in headless Edge: API and mouse on the outline strip,
+// nesting, level buttons, undo/redo, rows hidden by the user, insert/delete rows, sheet switch
+// and copy, save (toJson) and reload, and timing on 50,000 rows.
+//   node tools/serve.mjs                 (in another terminal)
+//   node tools/outline-test.mjs [--shot]
+import fs from 'node:fs';
+import puppeteer from 'puppeteer-core';
+
+const cellOf = v => v == null ? null : typeof v === 'number' ? { v, m: String(v), ct: { fa: 'General', t: 'n' } } : { v, m: v, ct: { fa: 'General', t: 'g' } };
+const sheetOf = (name, index, order, rows, extra = {}) => {
+  const celldata = [];
+  rows.forEach((row, r) => row.forEach((v, c) => { const cell = cellOf(v); if (cell) celldata.push({ r, c, v: cell }); }));
+  return Object.assign({ name, index, order, status: order === 0 ? 1 : 0, row: Math.max(rows.length + 20, 60), column: 26, celldata, config: {} }, extra);
+};
+const people = [['Employee', 'Department', 'Team', 'Salary']];
+for (let i = 1; i <= 30; i++) people.push(['Emp' + i, i <= 15 ? 'IT' : 'HR', 'T' + Math.ceil(i / 5), 1000 + i]);
+const big = [['i', 'v']];
+for (let i = 0; i < 50000; i++) big.push([i, i % 97]);
+fs.mkdirSync('data', { recursive: true });
+fs.writeFileSync('data/outline-fixture.json', JSON.stringify([
+  sheetOf('People', 0, 0, people),
+  sheetOf('Plain', 'plain', 1, [['a'], [1], [2]]),
+  // saved by an earlier session: rows 2-4 grouped and collapsed
+  sheetOf('Saved', 'saved', 2, people, { config: { rowhidden: { 2: 0, 3: 0, 4: 0 }, outline: { rows: { level: { 2: 1, 3: 1, 4: 1 }, collapsed: [[1, 2, 4]], hidden: { 2: 1, 3: 1, 4: 1 } } } } }),
+  sheetOf('Big', 'big', 3, big, { row: 50010, column: 4 }),
+]));
+
+const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
+const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 600000, args: ['--window-size=1400,900'] });
+let failures = 0, n = 0;
+const check = (name, ok, info = '') => { n++; if (!ok) failures++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? '  ' + info : '')); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+try {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1400, height: 900 });
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push(String(e.message).slice(0, 300)));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) pageErrors.push('console: ' + m.text().slice(0, 300)); });
+  page.on('dialog', d => d.dismiss());
+  await page.goto('http://127.0.0.1:8765/devpage/index.html?engine=newhooks&data=../data/outline-fixture.json', { timeout: 0 });
+  await page.waitForFunction('window.__t && window.__t.ready === true', { timeout: 300000, polling: 100 });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(800);
+  await page.evaluate(() => {
+    const I = luckysheet.__internals;
+    window.__h = I.h;
+    window.__file = name => I.h.luckysheetfile.find(s => s.name === name);
+    window.__hidden = () => Object.keys(I.h.config.rowhidden || {}).map(Number).sort((a, b) => a - b);
+    window.__groups = () => luckysheet.getOutline().rows.groups.map(g => [g.level, g.start, g.end, g.collapsed ? 'c' : 'o']);
+    // page coordinates of a point in the row-header strip: level column L, middle of row r
+    window.__stripPoint = (L, r) => {
+      const rect = document.getElementById('luckysheet-rows-h').getBoundingClientRect();
+      const vr = I.h.visibledatarow, top = r === 0 ? 0 : vr[r - 1];
+      const sc = document.getElementById('luckysheet-rows-h').scrollTop;
+      return { x: rect.left + (L - 1) * 16 + 9, y: rect.top + (top + vr[r]) / 2 - sc };
+    };
+  });
+  const hidden = () => page.evaluate(() => window.__hidden());
+  const groups = () => page.evaluate(() => window.__groups());
+  const headerW = () => page.evaluate(() => window.__h.rowHeaderWidth);
+  const clickStrip = async (L, r) => { const p = await page.evaluate((L, r) => window.__stripPoint(L, r), L, r); await page.mouse.click(p.x, p.y); await wait(250); };
+  const key = async (k, mod) => { if (mod) await page.keyboard.down(mod); await page.keyboard.press(k); if (mod) await page.keyboard.up(mod); await wait(1000); };
+  const baseW = await headerW();
+
+  // 1. a single group from the API widens the header and shows level buttons
+  check('groupRows returns true', await page.evaluate(() => luckysheet.groupRows(1, 3)));
+  check('one group', same(await groups(), [[1, 1, 3, 'o']]), JSON.stringify(await groups()));
+  check('header widened by the strip', await headerW() === baseW + 34, `${baseW} -> ${await headerW()}`);
+  check('level buttons 1 and 2', await page.evaluate(() => [...document.querySelectorAll('#luckysheet-outline-levels [data-outline-level]')].map(b => b.textContent).join(',')) === '1,2');
+  check('grid canvas starts after the wider header', await page.evaluate(() => Math.abs(document.getElementById('luckysheet-cell-main').getBoundingClientRect().left - document.getElementById('luckysheet-rows-h').getBoundingClientRect().right) < 4));
+
+  // 2. mouse: the - button sits on the summary row (4); clicking collapses, clicking + expands
+  await page.evaluate(() => luckysheet.setRangeShow('C20'));
+  await clickStrip(1, 4);
+  check('click - collapses rows 1-3', same(await hidden(), [1, 2, 3]), JSON.stringify(await hidden()));
+  check('clicking the strip does not select rows', await page.evaluate(() => JSON.stringify(window.__h.luckysheet_select_save[0].row)) === '[19,19]');
+  await clickStrip(1, 4);
+  check('click + expands', same(await hidden(), []));
+  await clickStrip(1, 2);
+  check('click on the bracket collapses (Excel)', same(await hidden(), [1, 2, 3]));
+  await page.evaluate(() => luckysheet.expandGroup('row', 2));
+
+  // 3. nesting: dept 1-15 > teams 2-5, 7-10 ; second dept 17-29 > team 18-22
+  await page.evaluate(() => { luckysheet.clearOutline(); luckysheet.groupRows(1, 15); luckysheet.groupRows(2, 5); luckysheet.groupRows(7, 10); luckysheet.groupRows(17, 29); luckysheet.groupRows(18, 22); });
+  check('nested groups', same(await groups(), [[1, 1, 15, 'o'], [2, 2, 5, 'o'], [2, 7, 10, 'o'], [1, 17, 29, 'o'], [2, 18, 22, 'o']]), JSON.stringify(await groups()));
+  check('three level buttons', await page.evaluate(() => document.querySelectorAll('#luckysheet-outline-levels [data-outline-level]').length) === 3);
+  await clickStrip(2, 6);                                       // - of team 2-5
+  check('collapse child 2-5', same(await hidden(), [2, 3, 4, 5]));
+  await clickStrip(1, 16);                                      // - of dept 1-15
+  check('collapse parent hides all of it', same(await hidden(), [...Array(15)].map((_, i) => i + 1)));
+  check('other department untouched', !(await hidden()).includes(18));
+  await clickStrip(1, 16);
+  check('expand parent keeps the child collapsed', same(await hidden(), [2, 3, 4, 5]), JSON.stringify(await hidden()));
+
+  // 4. level buttons
+  await page.click('#luckysheet-outline-levels [data-outline-level="1"]'); await wait(200);
+  check('level 1: only the top summaries', same(await hidden(), [...[...Array(15)].map((_, i) => i + 1), ...[...Array(13)].map((_, i) => i + 17)]));
+  await page.click('#luckysheet-outline-levels [data-outline-level="2"]'); await wait(200);
+  check('level 2', same(await hidden(), [2, 3, 4, 5, 7, 8, 9, 10, 18, 19, 20, 21, 22]), JSON.stringify(await hidden()));
+  await page.click('#luckysheet-outline-levels [data-outline-level="3"]'); await wait(200);
+  check('level 3: everything', same(await hidden(), []));
+
+  // 5. undo / redo
+  await page.evaluate(() => luckysheet.setRangeShow('C20'));
+  await page.click('#luckysheet-outline-levels [data-outline-level="1"]'); await wait(200);
+  await page.mouse.click(700, 500); await wait(200);
+  await key('z', 'Control');
+  check('undo of level 1', same(await hidden(), []), JSON.stringify(await hidden()));
+  await key('y', 'Control');
+  check('redo of level 1', (await hidden()).length === 28);
+  await page.evaluate(() => luckysheet.setOutlineLevel('row', 3));
+  await page.evaluate(() => luckysheet.groupRows(40, 42));
+  await key('z', 'Control');
+  check('undo of a new group', !(await groups()).some(g => g[1] === 40));
+  await key('y', 'Control');
+  check('redo of a new group', (await groups()).some(g => g[1] === 40));
+  await page.evaluate(() => luckysheet.ungroupRows(40, 42));
+
+  // 6. rows the user hid stay hidden
+  await page.evaluate(() => { luckysheet.hideRow(8, 8); luckysheet.collapseGroup('row', 1, 1); luckysheet.expandGroup('row', 1, 1); });
+  check('user-hidden row 8 stays hidden after collapse/expand', (await hidden()).includes(8));
+  await page.evaluate(() => { luckysheet.collapseAllGroups('row'); luckysheet.clearOutline('row'); });
+  check('clear outline shows only what the outline hid', same(await hidden(), [8]), JSON.stringify(await hidden()));
+  check('clear outline removes the strip', await headerW() === baseW);
+  check('no level buttons left', await page.evaluate(() => document.querySelectorAll('#luckysheet-outline-levels [data-outline-level]').length) === 0);
+  await page.evaluate(() => luckysheet.showRow(8, 8));
+
+  // 7. insert / delete rows
+  await page.evaluate(() => { luckysheet.groupRows(1, 10); luckysheet.groupRows(3, 5); });
+  await page.evaluate(() => luckysheet.insertRow(4, { number: 2 }));
+  check('insert inside nested group: both grow', same(await groups(), [[1, 1, 12, 'o'], [2, 3, 7, 'o']]), JSON.stringify(await groups()));
+  await key('z', 'Control');
+  check('undo insert restores the groups', same(await groups(), [[1, 1, 10, 'o'], [2, 3, 5, 'o']]), JSON.stringify(await groups()));
+  await page.evaluate(() => luckysheet.collapseGroup('row', 3));
+  await page.evaluate(() => luckysheet.insertRow(4, { number: 1 }));
+  check('row inserted inside a collapsed group is hidden', same(await hidden(), [3, 4, 5, 6]), JSON.stringify(await hidden()));
+  await page.evaluate(() => luckysheet.deleteRow(0, 0));
+  check('delete above shifts groups up', same(await groups(), [[1, 0, 10, 'o'], [2, 2, 5, 'c']]), JSON.stringify(await groups()));
+  check('...and the hidden rows', same(await hidden(), [2, 3, 4, 5]));
+  await key('z', 'Control');
+  check('undo delete', same(await groups(), [[1, 1, 11, 'o'], [2, 3, 6, 'c']]), JSON.stringify(await groups()));
+
+  // 8. save: the outline is in the sheet config
+  const saved = await page.evaluate(() => JSON.stringify(luckysheet.toJson().data[0].config.outline));
+  check('toJson has the outline', saved && saved.includes('"rows"'), saved && saved.slice(0, 80));
+
+  // 9. sheet switch: each sheet has its own strip
+  const wPeople = await headerW();
+  await page.evaluate(() => luckysheet.setSheetActive(1)); await wait(500);
+  check('sheet without outline: normal header', await headerW() === baseW, String(await headerW()));
+  check('...no level buttons', await page.evaluate(() => document.querySelectorAll('#luckysheet-outline-levels [data-outline-level]').length) === 0);
+  await page.evaluate(() => luckysheet.setSheetActive(2)); await wait(500);
+  check('saved outline loads collapsed', same(await groups(), [[1, 2, 4, 'c']]) && same(await hidden(), [2, 3, 4]));
+  check('saved outline: strip shown', await headerW() === baseW + 34);
+  await clickStrip(1, 5);
+  check('saved outline: expand by click', same(await hidden(), []));
+  await page.evaluate(() => luckysheet.setSheetActive(0)); await wait(500);
+  check('back to the first sheet: its strip', await headerW() === wPeople);
+
+  // 10. sheet copy carries the outline
+  await page.evaluate(() => luckysheet.setSheetCopy({ targetOrder: 4 })); await wait(800);
+  const copyOutline = await page.evaluate(() => { const f = window.__h.luckysheetfile.find(s => /People/.test(s.name) && s.index !== 0); return f && JSON.stringify(f.config.outline && f.config.outline.rows && f.config.outline.rows.level); });
+  check('copied sheet has the groups', !!copyOutline && copyOutline.includes('"3":2'), copyOutline);
+  await page.evaluate(() => luckysheet.setSheetActive(0)); await wait(500);
+
+  // 11. frozen rows: the strip still works below the frozen part
+  await page.evaluate(() => { luckysheet.setHorizontalFrozen(false); });
+  await wait(300);
+  if (process.argv.includes('--shot')) await page.screenshot({ path: 'data/outline-rows.png', clip: { x: 0, y: 0, width: 500, height: 700 } });
+  await page.evaluate(() => luckysheet.cancelFrozen());
+
+  // 12. 50,000 rows, 500 groups of 100 with 50-row inner groups
+  await page.evaluate(() => luckysheet.setSheetActive(3)); await wait(800);
+  const t = await page.evaluate(() => {
+    const t0 = performance.now();
+    for (let b = 0; b < 500; b++) { const s = b * 100 + 1; luckysheet.groupRows(s, s + 97); luckysheet.groupRows(s + 10, s + 59); }
+    const t1 = performance.now();
+    luckysheet.collapseAllGroups('row');
+    const t2 = performance.now();
+    luckysheet.expandAllGroups('row');
+    const t3 = performance.now();
+    luckysheet.setOutlineLevel('row', 2);
+    const t4 = performance.now();
+    luckysheet.collapseGroup('row', 25001, 1);
+    const t5 = performance.now();
+    return { group1000: Math.round(t1 - t0), collapseAll: Math.round(t2 - t1), expandAll: Math.round(t3 - t2), level2: Math.round(t4 - t3), one: Math.round(t5 - t4), hidden: Object.keys(window.__h.config.rowhidden).length };
+  });
+  check('50k rows: level 2 hides the inner groups', t.hidden === 500 * 50 + 98 - 50, JSON.stringify(t));
+  check('50k rows: collapse all < 300 ms', t.collapseAll < 300, t.collapseAll + ' ms');
+  check('50k rows: expand all < 300 ms', t.expandAll < 300, t.expandAll + ' ms');
+  check('50k rows: one group < 150 ms', t.one < 150, t.one + ' ms');
+
+  check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 5).join(' | '));
+} finally {
+  await browser.close();
+}
+console.log(`\n${n - failures}/${n} passed`);
+process.exit(failures ? 1 : 0);

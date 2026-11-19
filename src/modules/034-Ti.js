@@ -2,6 +2,7 @@ import { lazyInit } from "./000-runtime-header.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Xd, Yd, dr } from "./033-dr.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 
     function gn(e, n) {
         if (j2(),
@@ -42,8 +43,9 @@ import { Xd, Yd, dr } from "./033-dr.js";
         }
     }
     function j2() {
-        store.rowHeaderWidth = settings.rowHeaderWidth * store.zoomRatio,
-            store.columnHeaderHeight = settings.columnHeaderHeight * store.zoomRatio,
+        // (custom) plus the outline strip of row/column grouping (0 when the sheet has none)
+        store.rowHeaderWidth = settings.rowHeaderWidth * store.zoomRatio + outlineHooks.rowGutter(),
+            store.columnHeaderHeight = settings.columnHeaderHeight * store.zoomRatio + outlineHooks.colGutter(),
             $("#luckysheet-rows-h").width(store.rowHeaderWidth - 1.5),
             $("#luckysheet-cols-h-c").height(store.columnHeaderHeight - 1.5),
             $("#luckysheet-left-top").css({

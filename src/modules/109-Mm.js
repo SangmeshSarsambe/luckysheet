@@ -25,9 +25,13 @@ import { Ht, formula } from "./078-Ht.formula-engine.js";
 import { Wo, Xt, ir, showSelectionHighlight } from "./093-Xt.js";
 import { be, nl } from "./098-nl.menu-button.js";
 import { typeOf, We, _shiftCrossSheetReference, checkDeleteDependencies, ht, rt, sn } from "./099-ht.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 
     function Dm() {
         $("#luckysheet-rows-h").mousedown(function (e) {
+            // (custom) a click on the outline strip (row grouping) is not a row selection
+            if (outlineHooks.rowHeaderMouseDown(e))
+                return;
             if (!Ii(store.currentSheetIndex))
                 return;
             Ve.removeActivePs(),

@@ -20,6 +20,7 @@ import { gl, sheetManage } from "./077-gl.sheet-manage.js";
 import { formula } from "./078-Ht.formula-engine.js";
 import { Bo, Lc } from "./087-Lc.js";
 import { Wc, pa } from "./092-pa.js";
+import { ol } from "./125-outline.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { Zc, ht } from "./099-ht.js";
 import { bm, lu } from "./105-bm.mouse-handlers.js";
@@ -75,6 +76,7 @@ import { c1, s1 } from "./121-c1.js";
         zi();
         Pl();
         pa();
+        ol();   // (custom) row/column grouping hooks
         Lc();
         u1 = Ml(n1());
         c1();

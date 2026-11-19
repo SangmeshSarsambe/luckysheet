@@ -1,6 +1,7 @@
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
 import { chartHooks } from "../engine/chart-hooks.js";
+import { outlineHooks } from "../engine/outline-hooks.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { Et, sheetPosition } from "./013-Et.store-getters.js";
 import { Kt, lsDeepCopyArray, lsDeepCopyObject, editor } from "./026-Kt.flowdata-control.js";
@@ -459,6 +460,13 @@ import { lsShiftRefsForDeletedCells } from "./099-ht.js";
                 }
             }
         }
+        // (custom) row/column groups move with the rows/columns
+        outlineHooks.shiftConfig(d, {
+            type: e == "row" ? "insertRow" : "insertCol",
+            index: l == "lefttop" ? n : n + 1,
+            count: t,
+            filter: k && k.filter
+        });
         s.index == store.currentSheetIndex ? refreshAfterRowColChange(u, d, "addRC", {
             index: n,
             len: t,
@@ -928,6 +936,13 @@ import { lsShiftRefsForDeletedCells } from "./099-ht.js";
                     s[D] = E
             }
         }
+        // (custom) row/column groups move with the rows/columns
+        outlineHooks.shiftConfig(d, {
+            type: e == "row" ? "deleteRow" : "deleteCol",
+            index: n,
+            count: t - n + 1,
+            filter: k && k.filter
+        });
         o.index == store.currentSheetIndex ? refreshAfterRowColChange(s, d, "delRC", {
             index: n,
             len: t - n + 1,

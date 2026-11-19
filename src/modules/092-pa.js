@@ -48,6 +48,7 @@ import { Dr, typeOf, _shiftCrossSheetReference, ht, columnIndexToLetters, xe, fi
 import { Ky, Zy } from "./121-c1.js";
 import { Io, chartApi } from "./075-Io.js";
 import { chartHooks } from "../engine/chart-hooks.js";
+import { ol, outlineApi } from "./125-outline.js";
 
     // (custom) charts: see modules/075-Io.js
     function lsInsertChart(options) { Io(); return chartApi.insertChart(options) }
@@ -55,6 +56,8 @@ import { chartHooks } from "../engine/chart-hooks.js";
     function lsDeleteChart(chartId) { Io(); return chartApi.deleteChart(chartId) }
     function lsGetCharts(order) { Io(); return chartApi.getCharts(order) }
     function lsGetChartImage(chartId) { Io(); return chartApi.getChartImage(chartId) }
+    // (custom) row/column grouping (outline): see modules/125-outline.js
+    const lsOutline = name => (...args) => { ol(); return outlineApi[name](...args) };
     var Wc = {};
     A1(Wc, {
         cancelFrozen: () => Uo,
@@ -116,6 +119,17 @@ import { chartHooks } from "../engine/chart-hooks.js";
         deleteChart: () => lsDeleteChart,
         getCharts: () => lsGetCharts,
         getChartImage: () => lsGetChartImage,
+        groupRows: () => lsOutline("groupRows"),
+        ungroupRows: () => lsOutline("ungroupRows"),
+        groupColumns: () => lsOutline("groupColumns"),
+        ungroupColumns: () => lsOutline("ungroupColumns"),
+        collapseGroup: () => lsOutline("collapseGroup"),
+        expandGroup: () => lsOutline("expandGroup"),
+        setOutlineLevel: () => lsOutline("setOutlineLevel"),
+        expandAllGroups: () => lsOutline("expandAllGroups"),
+        collapseAllGroups: () => lsOutline("collapseAllGroups"),
+        clearOutline: () => lsOutline("clearOutline"),
+        getOutline: () => lsOutline("getOutline"),
         insertRow: () => Kp,
         insertRowBottom: () => Zp,
         insertRowBottomOrColumnRight: () => Bc,
