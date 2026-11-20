@@ -881,8 +881,9 @@ import { be, nl } from "./098-nl.menu-button.js";
                     , a = l.row_focus == null ? l.row[0] : l.row_focus
                     , o = l.column_focus == null ? l.column[0] : l.column_focus
                     , s = {
-                        row_focus: t.row_focus || a,
-                        column_focus: t.column_focus || o
+                        // (custom fix) 0 is a valid row/column: "||" replaced it with the selection
+                        row_focus: t.row_focus != null ? t.row_focus : a,
+                        column_focus: t.column_focus != null ? t.column_focus : o
                     }
                     , u = {
                         freezenRow: {

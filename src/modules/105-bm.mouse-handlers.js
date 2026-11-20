@@ -202,8 +202,10 @@ import { km, tu } from "./104-tu.js";
                     return;
                 if (dataVerificationCtrl.cellFocus(_, I, !0),
                     formula.cellFocus(_, I),
-                    R < $("#luckysheet-cell-main").scrollLeft() && $("#luckysheet-scrollbar-x").scrollLeft(R),
-                    S < $("#luckysheet-cell-main").scrollTop() && $("#luckysheet-scrollbar-y").scrollTop(S),
+                    // (custom fix) a cell in the frozen rows/columns is always on screen: scrolling
+                    // "it into view" jumped the sheet back to the top/left (Excel does not scroll)
+                    R < $("#luckysheet-cell-main").scrollLeft() && !(freeze.freezenverticaldata != null && I < freeze.freezenverticaldata[1]) && $("#luckysheet-scrollbar-x").scrollLeft(R),
+                    S < $("#luckysheet-cell-main").scrollTop() && !(freeze.freezenhorizontaldata != null && _ < freeze.freezenhorizontaldata[1]) && $("#luckysheet-scrollbar-y").scrollTop(S),
                     g.which == "3") {
                     $("#luckysheet-dataVerification-showHintBox").hide();
                     let P = !1;

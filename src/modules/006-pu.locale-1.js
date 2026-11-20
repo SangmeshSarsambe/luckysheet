@@ -5389,6 +5389,17 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 space: "space"
             },
             findAndReplace: {
+                // (custom) Excel-style options
+                within: "Within",
+                withinSheet: "Sheet",
+                withinWorkbook: "Workbook",
+                lookIn: "Look in",
+                lookInValues: "Values",
+                lookInFormulas: "Formulas",
+                findPrevBtn: "Find previous",
+                regexError: "The regular expression is not valid",
+                replaceDoneTip: "All done. ${xlength} replacement(s) made.",
+                foundTip: "${xlength} cell(s) found",
                 find: "Find",
                 replace: "Replace",
                 goto: "Go to",
@@ -5407,8 +5418,8 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 findTextbox: "Find Content",
                 replaceTextbox: "Replace Content",
                 regexTextbox: "Regular Expression",
-                wholeTextbox: "Whole word",
-                distinguishTextbox: "Case sensitive",
+                wholeTextbox: "Match entire cell contents",
+                distinguishTextbox: "Match case",
                 allReplaceBtn: "Replace All",
                 replaceBtn: "Replace",
                 allFindBtn: "Find All",

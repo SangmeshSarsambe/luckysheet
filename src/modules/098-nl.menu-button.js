@@ -235,7 +235,9 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                     }),
                     $("#luckysheet-icon-currency").click(function () {
                         let t = editor.deepCopyFlowData(store.flowdata);
-                        e.updateFormat(t, "ct", "\xA5 #.00")
+                        // (custom) the currency of the sheet language with thousands separators, as Excel;
+                        // it was "\xA5 #.00" (yen, no separators) for every language
+                        e.updateFormat(t, "ct", { en: "$#,##0.00", zh: "\xA5#,##0.00", zh_tw: "NT$#,##0.00", es: "#,##0.00 \u20AC" }[store.lang] || "$#,##0.00")
                     }),
                     $("#luckysheet-icon-percent").click(function () {
                         let t = editor.deepCopyFlowData(store.flowdata);
@@ -2458,6 +2460,22 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                                         rt();
                                     let y = $(this)
                                         , v = y.attr("itemvalue");
+                                    // (custom) Excel: freezing at the selection freezes the rows above and the
+                                    // columns left of the active cell (it used to include the cell's own row
+                                    // and column). In row 1 only columns freeze, in column A only rows, at A1
+                                    // nothing. The code below works through the cell it is given, so it gets
+                                    // the cell up and to the left; the active cell is restored afterwards.
+                                    let _fzSel = null, _fzKeep = null;
+                                    if (v == "freezenRowRange" || v == "freezenColumnRange" || v == "freezenRCRange") {
+                                        _fzSel = store.luckysheet_select_save[store.luckysheet_select_save.length - 1];
+                                        let _r = (_fzSel.row_focus == null ? _fzSel.row[0] : _fzSel.row_focus) - 1
+                                            , _c = (_fzSel.column_focus == null ? _fzSel.column[0] : _fzSel.column_focus) - 1
+                                            , _wr = v != "freezenColumnRange" && _r >= 0
+                                            , _wc = v != "freezenRowRange" && _c >= 0;
+                                        v = _wr && _wc ? "freezenRCRange" : _wr ? "freezenRowRange" : _wc ? "freezenColumnRange" : "freezenCancel";
+                                        _fzKeep = { row_focus: _fzSel.row_focus, column_focus: _fzSel.column_focus };
+                                        _fzSel.row_focus = Math.max(_r, 0), _fzSel.column_focus = Math.max(_c, 0)
+                                    }
                                     if (e.focus(l, v),
                                         v === "freezenCancel" && l.find(".fa.fa-check").remove(),
                                         freeze.saveFrozen(v),
@@ -2584,6 +2602,7 @@ import { typeOf, dl, ht, rt, xe } from "./099-ht.js";
                                                 freeze.createAssistCanvas(),
                                                 redrawGrid()),
                                             freeze.scrollAdapt());
+                                    _fzSel && (_fzSel.row_focus = _fzKeep.row_focus, _fzSel.column_focus = _fzKeep.column_focus);
                                     setTimeout(function () {
                                         $t()
                                     }, 0)

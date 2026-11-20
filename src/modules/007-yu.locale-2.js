@@ -6196,6 +6196,17 @@ field \u53EF\u4EE5\u662F\u4E0E database \u7B2C\u4E00\u884C\u4E2D\u67D0\u4E2A\u52
                 space: "\u7A7A\u683C"
             },
             findAndReplace: {
+                // (custom) Excel-style options
+                within: "\u8303\u56f4",
+                withinSheet: "\u5de5\u4f5c\u8868",
+                withinWorkbook: "\u5de5\u4f5c\u7c3f",
+                lookIn: "\u67e5\u627e\u8303\u56f4",
+                lookInValues: "\u503c",
+                lookInFormulas: "\u516c\u5f0f",
+                findPrevBtn: "\u67e5\u627e\u4e0a\u4e00\u4e2a",
+                regexError: "\u6b63\u5219\u8868\u8fbe\u5f0f\u65e0\u6548",
+                replaceDoneTip: "\u5168\u90e8\u5b8c\u6210\uff0c\u5171\u66ff\u6362 ${xlength} \u5904\u3002",
+                foundTip: "\u627e\u5230 ${xlength} \u4e2a\u5355\u5143\u683c",
                 find: "\u67E5\u627E",
                 replace: "\u66FF\u6362",
                 goto: "\u8F6C\u5230",

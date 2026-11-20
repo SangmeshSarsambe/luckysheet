@@ -5234,6 +5234,17 @@ If the value is FALSE, return the accrued interest from the first interest accru
                 space: "espacio"
             },
             findAndReplace: {
+                // (custom) Excel-style options
+                within: "Dentro de",
+                withinSheet: "Hoja",
+                withinWorkbook: "Libro",
+                lookIn: "Buscar en",
+                lookInValues: "Valores",
+                lookInFormulas: "F\u00f3rmulas",
+                findPrevBtn: "Buscar anterior",
+                regexError: "La expresi\u00f3n regular no es v\u00e1lida",
+                replaceDoneTip: "Listo. Se hicieron ${xlength} reemplazos.",
+                foundTip: "${xlength} celda(s) encontradas",
                 find: "Encontrar",
                 replace: "Reemplazar",
                 goto: "Ir a",

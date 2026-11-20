@@ -14,7 +14,7 @@ import { Rt } from "./032-Xl.js";
 import { Tr, dr, yl } from "./033-dr.js";
 import { yn } from "./035-yn.js";
 import { Pt, sl, zr } from "./036-zr.js";
-import { Al } from "./038-Al.js";
+import { Al, mt } from "./038-Al.js";
 import { setCellValue, fr } from "./039-fr.js";
 import { Pa } from "./043-Pa.js";
 import { Dl, kn } from "./044-kn.js";
@@ -825,6 +825,14 @@ import { ol, outlineApi } from "./125-outline.js";
                 }]
             }, l);
             g.borderInfo.push(y)
+        } else if (t == "ct") {
+            // (custom fix) a number format changes what the cell shows: the displayed text used
+            // to stay as it was ("1000" with format #,##0.00), as the toolbar recomputes it
+            m.ct = l;
+            let _v = m.v;
+            _v != null && typeof _v == "object" && (_v = _v.v);
+            _v != null && _v !== "" && (l.fa != "@" && isRealNumber(_v) && (_v = parseFloat(_v)),
+                m.m = mt(l.fa, _v))
         } else
             m[t] = l;
         f[e][n] = m,

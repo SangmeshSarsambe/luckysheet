@@ -6130,6 +6130,17 @@ field\u53EF\u4EE5\u662F\u8207database\u7B2C\u4E00\u884C\u4E2D\u67D0\u500B\u5217\
                 space: "\u7A7A\u683C"
             },
             findAndReplace: {
+                // (custom) Excel-style options
+                within: "\u7bc4\u570d",
+                withinSheet: "\u5de5\u4f5c\u8868",
+                withinWorkbook: "\u6d3b\u9801\u7c3f",
+                lookIn: "\u641c\u5c0b",
+                lookInValues: "\u503c",
+                lookInFormulas: "\u516c\u5f0f",
+                findPrevBtn: "\u627e\u4e0a\u4e00\u500b",
+                regexError: "\u898f\u5247\u904b\u7b97\u5f0f\u7121\u6548",
+                replaceDoneTip: "\u5168\u90e8\u5b8c\u6210\uff0c\u5171\u53d6\u4ee3 ${xlength} \u8655\u3002",
+                foundTip: "\u627e\u5230 ${xlength} \u500b\u5132\u5b58\u683c",
                 find: "\u67E5\u627E",
                 replace: "\u66FF\u63DB",
                 goto: "\u8F49\u5230",
