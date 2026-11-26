@@ -2062,11 +2062,17 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                 getComputeMap: function (e) {
                     let n = sheetPosition(store.currentSheetIndex);
                     e != null && (n = sheetPosition(e));
-                    if (!_cfComputeDirty[n] && _cfComputeCache[n] != null) {
+                    let t = store.luckysheetfile[n].luckysheet_conditionformat_save
+                        , l = store.luckysheetfile[n].data
+                        , sig = t == null || t.length == 0 ? "" : JSON.stringify(t)
+                        , key = _cfComputeKey[n];
+                    // The rules can change without anyone marking the cache dirty (undo/redo,
+                    // Manage Rules, paste, range refresh), so the cache is also keyed on the
+                    // rules themselves and on the sheet's data array.
+                    if (!_cfComputeDirty[n] && _cfComputeCache[n] != null && key && key.sig === sig && key.data === l) {
                         return _cfComputeCache[n];
                     }
-                    let t = store.luckysheetfile[n].luckysheet_conditionformat_save
-                        , l = store.luckysheetfile[n].data;
+                    _cfComputeKey[n] = { sig: sig, data: l };
                     if (l == null) {
                         _cfComputeCache[n] = null;
                         _cfComputeDirty[n] = false;
@@ -2673,18 +2679,24 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
             $e = bp;
             var _cfComputeCache = window.__cfComputeCache || (window.__cfComputeCache = {});
             var _cfComputeDirty = window.__cfComputeDirty || (window.__cfComputeDirty = {});
+            var _cfComputeKey = {};
 	    window._cfReinitCacheVars = function () {
                 _cfComputeCache = window.__cfComputeCache || (window.__cfComputeCache = {});
                 _cfComputeDirty = window.__cfComputeDirty || (window.__cfComputeDirty = {});
             }
             window.markConditionalFormatDirty = function (sheetIndex) {
                 if (sheetIndex == null) sheetIndex = store.currentSheetIndex;
- 		if (typeof sheetIndex === "string") {
-                    var num = sheetPosition(sheetIndex);
-                    if (num != null) sheetIndex = num;
+ 		// Callers pass either a sheet's index or its position; a numeric sheet index
+                // can look like a position, so mark both readings dirty.
+                var num = sheetPosition(sheetIndex);
+                if (num != null) {
+                    _cfComputeDirty[num] = true;
+                    _cfComputeCache[num] = null;
                 }
-                _cfComputeDirty[sheetIndex] = true;
-                _cfComputeCache[sheetIndex] = null;
+                if (typeof sheetIndex === "number") {
+                    _cfComputeDirty[sheetIndex] = true;
+                    _cfComputeCache[sheetIndex] = null;
+                }
             }
     }
     );
