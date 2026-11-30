@@ -310,6 +310,7 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                                                     e.infoDialog(n.conditionValueCanOnly, "");
                                                     return
                                                 } else
+                                                    f.push(null),
                                                     m.push(v);
                                             let w = e.getRangeByTxt(k);
                                             if (w.length > 1) {
@@ -561,6 +562,7 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                                                     e.infoDialog(n.conditionValueCanOnly, "");
                                                     return
                                                 } else
+                                                    g.push(null),
                                                     y.push(b);
                                             let C = e.getRangeByTxt(w);
                                             if (C.length > 1) {
@@ -815,6 +817,7 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                                         e.infoDialog(n.conditionValueCanOnly, "");
                                         return
                                     } else
+                                        l.push(null),
                                         a.push(v);
                                 let w = e.getRangeByTxt(k);
                                 if (w.length > 1) {
@@ -2415,6 +2418,18 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                                     , m = e[a].conditionValue[1]
                                     , g = u.textColor
                                     , y = u.cellColor;
+                                // A condition value typed as a cell reference (e.g. "> G1") follows
+                                // that cell: read it now rather than using the value saved when the
+                                // rule was made. conditionRange[i] is the source of conditionValue[i].
+                                let cr = e[a].conditionRange;
+                                if (cr && cr.length && (d == "greaterThan" || d == "lessThan" || d == "equal" || d == "textContains" || d == "betweenness")) {
+                                    let readRef = function (ref, old) {
+                                        if (ref == null || ref.row == null || ref.column == null || n[ref.row[0]] == null) return old;
+                                        return Oe(ref.row[0], ref.column[0], n);
+                                    };
+                                    f = readRef(cr[0], f);
+                                    d == "betweenness" && (m = readRef(cr[1], m));
+                                }
                                 for (let v = 0; v < s.length; v++)
                                     if (d == "greaterThan" || d == "lessThan" || d == "equal" || d == "textContains")
                                         for (let k = s[v].row[0]; k <= s[v].row[1]; k++)
@@ -2685,7 +2700,16 @@ import { typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                 _cfComputeDirty = window.__cfComputeDirty || (window.__cfComputeDirty = {});
             }
             window.markConditionalFormatDirty = function (sheetIndex) {
-                if (sheetIndex == null) sheetIndex = store.currentSheetIndex;
+                // With no sheet named (a cell edit or other data change), formulas on any
+                // sheet may have recalculated, so every sheet's map is stale. Only the sheet
+                // on screen is recomputed now; the others are recomputed when shown.
+                if (sheetIndex == null) {
+                    for (var i = 0; i < store.luckysheetfile.length; i++) {
+                        _cfComputeDirty[i] = true;
+                        _cfComputeCache[i] = null;
+                    }
+                    return;
+                }
  		// Callers pass either a sheet's index or its position; a numeric sheet index
                 // can look like a position, so mark both readings dirty.
                 var num = sheetPosition(sheetIndex);

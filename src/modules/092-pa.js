@@ -2558,6 +2558,7 @@ import { ol, outlineApi } from "./125-outline.js";
                     $e.infoDialog(m.conditionValueCanOnly, "");
                     return
                 } else
+                    g.push(null),
                     y.push(S);
             let A = $e.getRangeByTxt(_);
             if (A.length > 1) {
