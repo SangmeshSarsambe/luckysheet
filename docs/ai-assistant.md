@@ -21,6 +21,10 @@ decisions made while building, session by session.
 
 ## Server side (session 2)
 
+> **Since 2026-12-02 the host app is WFM_Solutions** (`WFM_Solutions-main/WFM_Solutions.Web`,
+> branch `feature/ai-assistant`). The same `Ai/` code was moved there, and ls-server is retired.
+> The provider we use is Claude (Anthropic), not OpenAI. Paths below are as they were in session 2.
+
 ### The host app
 No existing ASP.NET MVC app for the spreadsheet was found, so a new one was created:
 
@@ -70,3 +74,37 @@ dotnet user-secrets set "Ai:Provider" "OpenAI"
 dotnet user-secrets set "Ai:Model" "<a model id from your OpenAI account>"
 ```
 To switch back: `dotnet user-secrets set "Ai:Provider" "Fake"`.
+
+## Session 3: the chat loop (in WFM_Solutions)
+
+Server: `WFM_Solutions.Web`. Our code is in `Ai/` and `Controllers/AiController.cs`. Never change
+the older `AIAssistant/` folder, which other features use.
+
+| File | Purpose |
+|---|---|
+| `Controllers/AiController.cs` | `POST /ai/chat` (contract A4). Maps errors to `{error}`: 400 for bad input, 404 for an unknown or expired chat or another user's, 409 for results when nothing is pending, 429 for the daily limit, 502/503/504 for provider, configuration and timeout. `/ai/ping` was removed. |
+| `Ai/Services/AiChatService.cs` | One model round per request. A message starts a turn; tool results continue it. Results must answer exactly the pending call ids (in any order; they are sent to the model in call order). `Ai:MaxRounds` ends a turn politely. A new message while calls are pending closes them as "stopped". |
+| `Ai/Conversations/*` | An in-memory store (`Ai:ConversationIdleMinutes`, default 120), one gate per conversation, and `HistoryTrimmer`: the system prompt, the last 6 finished turns, then the current turn. Older tool results shrink to one line of 100 characters or less. Only the current user message carries the sheet context. |
+| `Ai/Tools/ToolCatalog.cs`, `Ai/ai-tools.json` | Tool declarations only; the browser runs the tools. One stable list instance keeps the prompt prefix identical on every call (good for caching). Session 4 replaces the stub JSON through `npm run copy:wfm`. |
+| `Ai/Prompts/system.md` | The system prompt, kept short. It is published with the app. |
+| `Ai/Services/UsageTracker.cs` | Tokens per user per UTC day. `Ai:DailyTokenLimitPerUser` (0 = off) is checked before the model is called. |
+| `Ai/AiUser.cs` | `IAiUserAccessor`. For now it always returns the fixed user `"test"`, because the app has no sign-in. |
+
+Browser (`126-ai-assistant.js`): when `ai.mock` is false, `httpTransport` posts
+`{conversationId, message, context}`. It runs each `toolCalls` entry in order and posts all
+results in one request (without a context), repeating until `done`. Stop aborts the fetch, and
+New chat forgets the conversation id. `buildContext()` returns the workbook name (`title`), the
+active sheet, the selection, each sheet's used size, the used range, the header row (the first
+non-empty row) and at most 5 sample rows. Cells are cut to 60 characters, numbers stay numbers,
+and trailing empty cells are dropped; headers and sample rows cover at most 30 columns.
+`get_sheet_overview` returns the same object. An unknown tool returns
+`{ok:false, error:"Unknown tool ..."}`.
+
+Tests:
+- `dotnet test` in WFM: 29
+- `node tools/ai-chat-test.mjs`: 17, against a scripted `/ai/chat`
+- `node tools/ai-panel-test.mjs`: 25
+- `npm test`: 123
+
+On the real plan sheet with Fake, "hello", "demo" and "fail" work end to end. The context is
+about 2.4k characters, and each call is about 950 input tokens (Fake's estimate).

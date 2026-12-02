@@ -1,10 +1,13 @@
 // (custom) AI assistant: the "AI" toolbar button and the chat side panel.
 //
-// Session 1 of prompt.txt: the panel works on its own with mock replies. Later sessions plug
-// in without changing the UI:
-//   - the transport (sendToAi) is replaceable: setTransport(fn) installs the real client loop
-//     (POST /ai/chat, run tool calls, send results back)
-//   - tool activity, errors and the destructive-action confirm card are already rendered here
+// prompt.txt sessions 1 and 3:
+//   - ai.mock true: the panel answers locally with mock replies (no server)
+//   - ai.mock false: httpTransport talks to the server (POST ai.url, contract A4): it sends the
+//     message with a compact sheet context, runs the returned tool calls in order, sends all
+//     results back, and repeats until done. Stop aborts the request and ends the loop.
+//   - setTransport(fn) can still replace the transport (tests)
+//   - tool activity, errors and the destructive-action confirm card are rendered here
+// Session 4 moves the tool runner to src/engine/ai-tools.js; for now only get_sheet_overview.
 //
 // Layout: like the chart panel (modules/075-Io.js) the panel is a child of the container,
 // pinned to its right edge; modules/054-rr.js ($t) subtracts its width from the workbook, so
@@ -16,6 +19,8 @@ import { lazyInit } from "./000-runtime-header.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { $t, rr } from "./054-rr.js";
+import { sheetPosition } from "./013-Et.store-getters.js";
+import { columnIndexToLetters } from "./099-ht.js";
 
     const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true };
     const PANEL_ID = "luckysheet-ai-panel";
@@ -315,11 +320,200 @@ import { $t, rr } from "./054-rr.js";
             onEvent({ type: "done" })
         })()
     }
-    function notConnectedTransport(message, onEvent) {
-        onEvent({ type: "error", message: "The AI service is not connected yet (ai.mock is false and no transport is installed)." });
-        onEvent({ type: "done" });
-        return Promise.resolve()
+    // ------------------------------------------------------------ sheet context (A8.1)
+
+    // Session 3: the context sent once per user message, and the temporary tool
+    // get_sheet_overview (same shape). Compact on purpose: names, used size, the header row and
+    // at most 5 rows, cells cut to 60 characters, numbers as numbers, no trailing empty cells.
+    // The model calls read tools when it needs more (session 4).
+    const CTX_MAX_COLS = 30, CTX_SAMPLE_ROWS = 5, CTX_CELL_CHARS = 60;
+
+    function clip(s) {
+        s = String(s);
+        return s.length > CTX_CELL_CHARS ? s.slice(0, CTX_CELL_CHARS) : s
     }
+
+    // a cell object -> number | boolean | string | null
+    function cellOut(cell) {
+        if (cell == null)
+            return null;
+        if (typeof cell !== "object")
+            return typeof cell === "number" || typeof cell === "boolean" ? cell : clip(cell);
+        let v = cell.v;
+        // rich text keeps its pieces in ct.s
+        if (v == null && cell.ct && Array.isArray(cell.ct.s))
+            v = cell.ct.s.map(p => p && p.v != null ? p.v : "").join("");
+        if (v == null || v === "")
+            return null;
+        if (typeof v === "number" || typeof v === "boolean")
+            return v;
+        return clip(cell.m != null && cell.m !== "" ? cell.m : v)
+    }
+
+    // read access to one sheet's cells, loaded (data) or not yet loaded (celldata)
+    function sheetReader(file) {
+        if (Array.isArray(file.data) && file.data.length) {
+            const d = file.data;
+            let rows = 0, cols = 0;
+            for (let r = d.length - 1; r >= 0 && !rows; r--) {
+                const row = d[r];
+                if (row) for (let c = row.length - 1; c >= 0; c--) if (cellOut(row[c]) != null) { rows = r + 1; break }
+            }
+            for (let r = 0; r < rows; r++) {
+                const row = d[r];
+                if (row) for (let c = row.length - 1; c >= cols; c--) if (cellOut(row[c]) != null) { cols = c + 1; break }
+            }
+            return { rows, cols, get: (r, c) => d[r] ? cellOut(d[r][c]) : null }
+        }
+        const map = new Map();
+        let rows = 0, cols = 0;
+        for (const x of file.celldata || []) {
+            if (!x || cellOut(x.v) == null)
+                continue;
+            map.set(x.r + ":" + x.c, x.v);
+            rows = Math.max(rows, x.r + 1);
+            cols = Math.max(cols, x.c + 1)
+        }
+        return { rows, cols, get: (r, c) => cellOut(map.get(r + ":" + c)) }
+    }
+
+    function a1(r, c) {
+        return columnIndexToLetters(c) + (r + 1)
+    }
+
+    function selectionText() {
+        const sel = store.luckysheet_select_save;
+        const s = Array.isArray(sel) && sel.length ? sel[sel.length - 1] : null;
+        if (!s || !s.row || !s.column)
+            return null;
+        const start = a1(s.row[0], s.column[0]), end = a1(s.row[1], s.column[1]);
+        return start === end ? start : start + ":" + end
+    }
+
+    // values of row r in columns 0..cols-1 (at most CTX_MAX_COLS), trailing empty cells removed
+    function rowValues(reader, r, cols) {
+        const out = [];
+        for (let c = 0; c < Math.min(cols, CTX_MAX_COLS); c++)
+            out.push(reader.get(r, c));
+        while (out.length && out[out.length - 1] == null)
+            out.pop();
+        return out
+    }
+
+    function buildContext() {
+        const files = store.luckysheetfile || [];
+        const activePos = sheetPosition(store.currentSheetIndex);
+        const sheets = [];
+        let active = null, reader = null;
+        files.forEach((f, i) => {
+            if (f.hide == 1)
+                return;
+            const rd = sheetReader(f);
+            sheets.push({ name: f.name, rows: rd.rows, cols: rd.cols, active: i === activePos });
+            i === activePos && (active = f, reader = rd)
+        });
+        const ctx = {
+            workbookName: settings && settings.title ? clip(settings.title) : null,
+            activeSheet: active ? active.name : null,
+            selection: selectionText(),
+            sheets,
+            usedRange: null,
+            headers: [],
+            sample: []
+        };
+        if (reader && reader.rows) {
+            ctx.usedRange = "A1:" + a1(reader.rows - 1, reader.cols - 1);
+            // the header row: the first row with a value
+            let h = 0;
+            while (h < reader.rows && !rowValues(reader, h, reader.cols).length)
+                h++;
+            ctx.headers = rowValues(reader, h, reader.cols);
+            for (let r = h + 1; r < reader.rows && ctx.sample.length < CTX_SAMPLE_ROWS; r++)
+                ctx.sample.push(rowValues(reader, r, reader.cols))
+        }
+        return ctx
+    }
+
+    // ------------------------------------------------------------ tools (temporary, session 3)
+
+    // Session 4 moves this to src/engine/ai-tools.js with the real catalog (ai/tools.json).
+    const TOOLS = {
+        get_sheet_overview: {
+            run: () => buildContext(),
+            start: () => "Looking at the sheet",
+            done: () => "Looked at the sheet"
+        }
+    };
+
+    function toolOf(name) {
+        return typeof name === "string" && Object.prototype.hasOwnProperty.call(TOOLS, name) ? TOOLS[name] : null
+    }
+
+    // never throws: { ok, result } or { ok:false, error }
+    function runTool(name, args) {
+        const t = toolOf(name);
+        if (!t)
+            return { ok: !1, error: "Unknown tool \"" + name + "\"." };
+        try {
+            return { ok: !0, result: t.run(args || {}) }
+        } catch (e) {
+            return { ok: !1, error: e && e.message ? e.message : String(e) }
+        }
+    }
+
+    // ------------------------------------------------------------ server transport (contract A4)
+
+    async function postChat(body, signal) {
+        const res = await fetch(cfg().url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify(body),
+            signal
+        });
+        let data = null;
+        try {
+            data = await res.json()
+        } catch (e) {
+            if (signal && signal.aborted)
+                throw abortError()
+        }
+        if (!res.ok)
+            throw new Error(data && data.error ? data.error : "The AI service answered with an error (HTTP " + res.status + ").");
+        if (!data || !data.conversationId)
+            throw new Error("The AI service sent an answer this panel does not understand.");
+        return data
+    }
+
+    // POST the message and the sheet context; run the tool calls in order; POST all their
+    // results (no context); repeat until done. Stop aborts the fetch and ends the loop.
+    async function httpTransport(message, onEvent, signal) {
+        let context = null;
+        try {
+            context = buildContext()
+        } catch (e) { }
+        let data = await postChat({ conversationId: state.conversationId, message, toolResults: null, context }, signal);
+        for (let round = 0; round < 100; round++) {
+            state.conversationId = data.conversationId;
+            data.text && onEvent({ type: "text", text: data.text });
+            const calls = Array.isArray(data.toolCalls) ? data.toolCalls : [];
+            if (data.done || !calls.length)
+                break;
+            const results = [];
+            for (const call of calls) {
+                if (signal && signal.aborted)
+                    throw abortError();
+                const t = toolOf(call.name);
+                onEvent({ type: "toolStart", id: call.id, name: call.name, summary: t ? t.start(call.args) : "Running " + call.name });
+                const r = runTool(call.name, call.args);
+                onEvent({ type: "toolDone", id: call.id, ok: r.ok, error: r.error, summary: t && r.ok ? t.done(call.args, r.result) : call.name });
+                results.push(r.ok ? { id: call.id, ok: !0, result: r.result } : { id: call.id, ok: !1, error: r.error })
+            }
+            data = await postChat({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal)
+        }
+        onEvent({ type: "done" })
+    }
+
     function abortError() {
         const e = new Error("aborted");
         e.name = "AbortError";
@@ -328,7 +522,7 @@ import { $t, rr } from "./054-rr.js";
 
     let customTransport = null;
     function sendToAi(message, onEvent, signal) {
-        const t = customTransport || (cfg().mock ? mockTransport : notConnectedTransport);
+        const t = customTransport || (cfg().mock ? mockTransport : httpTransport);
         return t(message, onEvent, signal, { confirm: confirmAction, config: cfg() })
     }
 
@@ -445,6 +639,9 @@ import { $t, rr } from "./054-rr.js";
         setTransport(fn) { customTransport = typeof fn === "function" ? fn : null },
         confirm: confirmAction,
         config: cfg,
+        // session 3: the sheet context and the temporary tool runner (for tests and the console)
+        buildContext,
+        runTool,
         get conversationId() { return state.conversationId },
         set conversationId(v) { state.conversationId = v },
     };
