@@ -49,6 +49,7 @@ import { Ky, Zy } from "./121-c1.js";
 import { Io, chartApi } from "./075-Io.js";
 import { chartHooks } from "../engine/chart-hooks.js";
 import { ol, outlineApi } from "./125-outline.js";
+import { ai1, aiAssistant } from "./126-ai-assistant.js";
 
     // (custom) charts: see modules/075-Io.js
     function lsInsertChart(options) { Io(); return chartApi.insertChart(options) }
@@ -58,6 +59,8 @@ import { ol, outlineApi } from "./125-outline.js";
     function lsGetChartImage(chartId) { Io(); return chartApi.getChartImage(chartId) }
     // (custom) row/column grouping (outline): see modules/125-outline.js
     const lsOutline = name => (...args) => { ol(); return outlineApi[name](...args) };
+    // (custom) AI assistant panel: see modules/126-ai-assistant.js
+    const lsAi = name => (...args) => { ai1(); return aiAssistant[name](...args) };
     var Wc = {};
     A1(Wc, {
         cancelFrozen: () => Uo,
@@ -120,6 +123,8 @@ import { ol, outlineApi } from "./125-outline.js";
         getCharts: () => lsGetCharts,
         getChartImage: () => lsGetChartImage,
         groupRows: () => lsOutline("groupRows"),
+        openAiPanel: () => lsAi("open"),
+        closeAiPanel: () => lsAi("close"),
         ungroupRows: () => lsOutline("ungroupRows"),
         groupColumns: () => lsOutline("groupColumns"),
         ungroupColumns: () => lsOutline("ungroupColumns"),

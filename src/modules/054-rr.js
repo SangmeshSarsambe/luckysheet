@@ -26,7 +26,9 @@ import { typeOf, Tn, We, ht } from "./099-ht.js";
             $("#" + store.container).find(".luckysheet-grid-container").css("top", store.toolbarHeight + store.infobarHeight + store.calculatebarHeight),
             Hn = $("#" + store.container).width(),
             settings.showConfigWindowResize && ($("#luckysheet-modal-dialog-slider-pivot").is(":visible") ? Hn -= $("#luckysheet-modal-dialog-slider-pivot").outerWidth() : $(".chartSetting").is(":visible") ? Hn -= $(".chartSetting").outerWidth() : $("#luckysheet-modal-dialog-slider-alternateformat").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-alternateformat").outerWidth()),
-                $("#luckysheet-modal-dialog-slider-protection").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-protection").outerWidth()));
+                $("#luckysheet-modal-dialog-slider-protection").is(":visible") && (Hn -= $("#luckysheet-modal-dialog-slider-protection").outerWidth())),
+            // (custom) the AI panel (modules/126-ai-assistant.js) always takes its width from the workbook
+            $("#luckysheet-ai-panel").is(":visible") && (Hn -= $("#luckysheet-ai-panel").outerWidth());
         let l = getLocale().toolbar
             , a = !1
             , o = 0

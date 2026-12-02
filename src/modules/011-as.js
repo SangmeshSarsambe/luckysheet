@@ -792,6 +792,15 @@ import { typeOf, Tn, ht } from "./099-ht.js";
                     </div>
                 </div>
             </div>
+        </div>`,
+                // (custom) AI assistant: the panel and the click handler are in modules/126-ai-assistant.js
+                ai: `<div class="luckysheet-toolbar-button luckysheet-inline-block" data-tips="${e.ai || "AI assistant"}"
+        id="luckysheet-icon-ai" role="button" style="user-select: none;">
+            <div class="luckysheet-toolbar-button-outer-box luckysheet-inline-block" style="user-select: none;">
+                <div class="luckysheet-toolbar-button-inner-box luckysheet-inline-block" style="user-select: none;">
+                    <span class="lsai-btn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2.5l1.9 5.1 5.1 1.9-5.1 1.9L10 16.5l-1.9-5.1L3 9.5l5.1-1.9z"/><path d="M18 13l.95 2.55L21.5 16.5l-2.55.95L18 20l-.95-2.55L14.5 16.5l2.55-.95z"/></svg>AI</span>
+                </div>
+            </div>
         </div>`
             }
             , a = settings.showtoolbar
@@ -837,7 +846,8 @@ import { typeOf, Tn, ht } from "./099-ht.js";
         vt();
         Sl();
         ht();
-        Mr = ["undo", "redo", "paintFormat", "|", "currencyFormat", "percentageFormat", "excelExport", "numberIncrease", "numberDecrease", "moreFormats", "|", "font", "|", "fontSize", "|", "bold", "italic", "strikethrough", "underline", "textColor", "|", "fillColor", "border", "mergeCell", "|", "horizontalAlignMode", "verticalAlignMode", "textWrapMode", "textRotateMode", "|", "image", "link", "chart", "breakFormula", "postil", "pivotTable", "|", "function", "frozenMode", "sortAndFilter", "outline", "conditionalFormat", "dataVerification", "splitColumn", "screenshot", "findAndReplace", "protection", "print", "exportXlsx"],
+        // (custom) "ai" comes first so it never falls into the "More" overflow menu
+        Mr = ["ai", "|", "undo", "redo", "paintFormat", "|", "currencyFormat", "percentageFormat", "excelExport", "numberIncrease", "numberDecrease", "moreFormats", "|", "font", "|", "fontSize", "|", "bold", "italic", "strikethrough", "underline", "textColor", "|", "fillColor", "border", "mergeCell", "|", "horizontalAlignMode", "verticalAlignMode", "textWrapMode", "textRotateMode", "|", "image", "link", "chart", "breakFormula", "postil", "pivotTable", "|", "function", "frozenMode", "sortAndFilter", "outline", "conditionalFormat", "dataVerification", "splitColumn", "screenshot", "findAndReplace", "protection", "print", "exportXlsx"],
             ns = {
                 undo: "#luckysheet-icon-undo",
                 redo: "#luckysheet-icon-redo",
@@ -879,7 +889,8 @@ import { typeOf, Tn, ht } from "./099-ht.js";
                 findAndReplace: "#luckysheet-icon-seachmore",
                 protection: "#luckysheet-icon-protection",
                 print: "#luckysheet-icon-print",
-                exportXlsx: "#luckysheet-exportXlsx-btn-title"
+                exportXlsx: "#luckysheet-exportXlsx-btn-title",
+                ai: "#luckysheet-icon-ai"
             }
     }
     );

@@ -96,7 +96,10 @@ import { lazyInit } from "./000-runtime-header.js";
             showstatisticBarConfig: {},
             cellRightClickConfig: {},
             sheetRightClickConfig: {},
-            imageUpdateMethodConfig: {}
+            imageUpdateMethodConfig: {},
+            // (custom) AI assistant (modules/126-ai-assistant.js): enabled shows the toolbar
+            // button, url is the server endpoint, mock answers locally without a server
+            ai: { enabled: !0, url: "/ai/chat", mock: !0 }
         }
     }
     );

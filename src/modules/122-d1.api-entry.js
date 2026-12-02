@@ -21,6 +21,7 @@ import { formula } from "./078-Ht.formula-engine.js";
 import { Bo, Lc } from "./087-Lc.js";
 import { Wc, pa } from "./092-pa.js";
 import { ol } from "./125-outline.js";
+import { ai1 } from "./126-ai-assistant.js";
 import { Xt, showSelectionHighlight } from "./093-Xt.js";
 import { Zc, ht } from "./099-ht.js";
 import { bm, lu } from "./105-bm.mouse-handlers.js";
@@ -77,6 +78,7 @@ import { c1, s1 } from "./121-c1.js";
         Pl();
         pa();
         ol();   // (custom) row/column grouping hooks
+        ai1();  // (custom) AI assistant button and panel
         Lc();
         u1 = Ml(n1());
         c1();
@@ -123,6 +125,9 @@ import { c1, s1 } from "./121-c1.js";
                 settings.allowCopy = n.allowCopy,
                 settings.showtoolbar = n.showtoolbar,
                 settings.showtoolbarConfig = n.showtoolbarConfig,
+                // (custom) AI assistant options, merged over the defaults; ai.enabled false hides the button
+                settings.ai = Object.assign({}, du.ai, e.ai),
+                settings.ai.enabled === !1 && !Array.isArray(settings.showtoolbarConfig) && (settings.showtoolbarConfig = Object.assign({}, settings.showtoolbarConfig, { ai: !1 })),
                 settings.showinfobar = n.showinfobar,
                 settings.showsheetbar = n.showsheetbar,
                 settings.showsheetbarConfig = n.showsheetbarConfig,
