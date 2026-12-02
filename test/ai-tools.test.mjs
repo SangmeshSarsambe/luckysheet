@@ -1,0 +1,81 @@
+// AI tool runner, the pure parts (src/engine/ai-args.js) and the catalog (ai/tools.json).
+// The tools themselves (writes, formats, undo) run in a real browser: tools/ai-tools-test.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { validateArgs, parseA1, splitSheet, rangeText, columnLetters, columnNumber, isColor } from '../src/engine/ai-args.js';
+
+const catalog = JSON.parse(fs.readFileSync('ai/tools.json', 'utf8'));
+const schema = name => catalog.find(t => t.name === name).input_schema;
+
+test('catalog: snake_case unique names, A3 fields, only the allowed schema keywords', () => {
+  const allowed = new Set(['type', 'properties', 'required', 'enum', 'items', 'minimum', 'maximum', 'additionalProperties', 'description']);
+  const walk = (s, at) => {
+    for (const k of Object.keys(s)) assert.ok(allowed.has(k), `${at}: keyword ${k}`);
+    for (const [k, v] of Object.entries(s.properties || {})) walk(v, at + '.' + k);
+    s.items && walk(s.items, at + '[]');
+  };
+  const names = new Set();
+  for (const t of catalog) {
+    assert.match(t.name, /^[a-z][a-z0-9_]*$/);
+    assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
+    assert.ok(['read', 'write'].includes(t.kind));
+    assert.equal(t.group, 'core');
+    assert.equal(typeof t.description, 'string');
+    assert.ok(t.description.length < 400, t.name + ' description too long');
+    assert.equal(t.input_schema.type, 'object');
+    assert.equal(t.input_schema.additionalProperties, false);
+    walk(t.input_schema, t.name);
+  }
+  assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range']);
+});
+
+test('validateArgs: good arguments pass', () => {
+  assert.equal(validateArgs(schema('write_range'), { range: 'A1', values: [['Name', 1, true, null, '=A1']] }), null);
+  assert.equal(validateArgs(schema('format_range'), { range: 'A1:C1', bold: true, bgColor: null, fontSize: 12, hAlign: 'center' }), null);
+  assert.equal(validateArgs(schema('read_range'), { sheet: 'Data', range: 'C:C', include: ['values', 'formulas'], maxCells: 2000 }), null);
+  assert.equal(validateArgs(schema('get_sheet_overview'), {}), null);
+});
+
+test('validateArgs: one clear message per problem', () => {
+  assert.equal(validateArgs(schema('write_range'), { values: [[1]] }), 'Missing "range".');
+  assert.equal(validateArgs(schema('format_range'), { range: 'A1', colour: '#fff' }),
+    'Unknown argument "colour". Allowed: sheet, range, bold, italic, underline, strikethrough, fontColor, bgColor, fontSize, fontFamily, hAlign, vAlign, wrap, numberFormat.');
+  assert.equal(validateArgs(schema('format_range'), { range: 'A1', hAlign: 'middle' }), 'hAlign must be one of "left", "center", "right", not "middle".');
+  assert.equal(validateArgs(schema('format_range'), { range: 'A1', bold: 'yes' }), 'bold must be boolean, not string.');
+  assert.equal(validateArgs(schema('format_range'), { range: 'A1', fontSize: 400 }), 'fontSize must be at most 72.');
+  assert.equal(validateArgs(schema('read_range'), { range: 'A1', maxCells: 2.5 }), 'maxCells must be integer, not number.');
+  assert.equal(validateArgs(schema('read_range'), { range: 'A1', maxCells: 0 }), 'maxCells must be at least 1.');
+  assert.equal(validateArgs(schema('write_range'), { range: 'A1', values: [[{ x: 1 }]] }), 'values[0][0] must be string or number or boolean or null, not object.');
+  assert.equal(validateArgs(schema('write_range'), { range: 'A1', values: 'abc' }), 'values must be array, not string.');
+  assert.equal(validateArgs(schema('read_range'), { range: 'A1', include: ['all'] }), 'include[0] must be one of "values", "formulas", "formats", not "all".');
+  assert.equal(validateArgs(schema('read_range'), 'A1'), 'arguments must be object, not string.');
+});
+
+test('parseA1: cells, ranges, whole rows and columns, $ signs, sorted corners', () => {
+  assert.deepEqual(parseA1('A1'), { row: [0, 0], column: [0, 0] });
+  assert.deepEqual(parseA1('B2:D20'), { row: [1, 19], column: [1, 3] });
+  assert.deepEqual(parseA1('$b$2:$d$20'), { row: [1, 19], column: [1, 3] });
+  assert.deepEqual(parseA1('D20:B2'), { row: [1, 19], column: [1, 3] });
+  assert.deepEqual(parseA1('C:C'), { row: null, column: [2, 2] });
+  assert.deepEqual(parseA1('AA:AB'), { row: null, column: [26, 27] });
+  assert.deepEqual(parseA1('3:5'), { row: [2, 4], column: null });
+  assert.deepEqual(parseA1(' A1 '), { row: [0, 0], column: [0, 0] });
+  for (const bad of ['', 'A0', 'A', '3', 'A1:B2:C3', 'A1:3', 'ZZZZ1', '1A', 'A1-B2', null, 5])
+    assert.equal(parseA1(bad), null, String(bad));
+});
+
+test('splitSheet / rangeText / column letters / colours', () => {
+  assert.deepEqual(splitSheet("'My sheet'!A1:B2"), { sheet: 'My sheet', range: 'A1:B2' });
+  assert.deepEqual(splitSheet("'Bob''s'!C3"), { sheet: "Bob's", range: 'C3' });
+  assert.deepEqual(splitSheet('Data!A1'), { sheet: 'Data', range: 'A1' });
+  assert.deepEqual(splitSheet('A1'), { sheet: null, range: 'A1' });
+  assert.equal(rangeText({ row: [0, 0], column: [0, 0] }), 'A1');
+  assert.equal(rangeText({ row: [1, 19], column: [1, 27] }), 'B2:AB20');
+  for (const [n, s] of [[0, 'A'], [25, 'Z'], [26, 'AA'], [701, 'ZZ'], [702, 'AAA']]) {
+    assert.equal(columnLetters(n), s);
+    assert.equal(columnNumber(s), n);
+  }
+  assert.ok(isColor('#ff0000') && isColor('#FFF'));
+  assert.ok(!isColor('red') && !isColor('#ff00') && !isColor(null));
+});

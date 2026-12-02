@@ -108,3 +108,48 @@ Tests:
 
 On the real plan sheet with Fake, "hello", "demo" and "fail" work end to end. The context is
 about 2.4k characters, and each call is about 950 input tokens (Fake's estimate).
+
+## Session 4: tools framework, batch undo, 4 core tools
+
+| File | Purpose |
+|---|---|
+| `ai/tools.json` | The tool catalog (contract A3), the single source. The bundle imports it, and `npm run build` copies it to `dist/ai-tools.json`. `npm run copy:wfm` then puts it in `WFM_Solutions.Web/Ai/ai-tools.json`, which the server sends to the model. |
+| `src/engine/ai-args.js` | Pure helpers with no imports: `validateArgs` (the A3 schema subset; `type` may be a list), `parseA1` (`A1`, `B2:D20`, `C:C`, `3:3`, `$` signs, reversed corners), `splitSheet` (`'My sheet'!A1`) and `isColor`. Unit tests are in `test/ai-tools.test.mjs`. |
+| `src/engine/ai-tools.js` | `runTool(name, args)` returns `{ok, result}` or `{ok:false, error}` and never throws. It also holds `toolSummary` (the panel's tool lines), `buildContext()` (moved from the panel) and `beginAiBatch()` / `endAiBatch(label)`. |
+| `modules/079-Fo.js` | Undo and redo of `{type:"batch", items}`. Undo replays the items newest first and redo oldest first, using the normal per-entry code, and the history keeps ONE entry. |
+| `modules/126-ai-assistant.js` | Each user message is one batch, closed in `finally` (so also on errors and Stop). In mock mode: `/run <tool> <json>` and `/demo`. |
+| `modules/092-pa.js` | `luckysheet.aiRunTool(name, args)` for the console. |
+
+Tools:
+- **read_range** `{sheet?, range, include?, maxCells?}` returns `{sheet, range, rows, formulas?, formats?, truncated?, requested?}`.
+  - Rows are compact arrays with trailing empty cells dropped.
+  - Whole rows or columns stop at the used part of the sheet.
+  - It returns 500 cells by default and at most 2000, cut by whole rows. `range` is what was actually returned.
+  - `formats` uses format_range's names (bold, fontColor, ...).
+  - Date cells come back as the text the user sees (`2026-12-02`), not the serial number. Other numbers stay numbers.
+  - format_range's `numberFormat` marks date formats (`yyyy-MM-dd`) as dates and `@` as text.
+- **write_range** `{sheet?, range, values}`:
+  - `range` can be the top-left cell or a range of the same size.
+  - `"=..."` is a formula, `null` clears a cell, and booleans become TRUE/FALSE.
+  - At most 10 000 cells. Whole rows or columns are refused.
+- **format_range** `{sheet?, range, bold, italic, underline, strikethrough, fontColor, bgColor (null removes the fill), fontSize, fontFamily, hAlign, vAlign, wrap, numberFormat}`:
+  - Whole rows or columns use the sheet's full width or height.
+  - At most 20 000 cells.
+- Every write checks, silently: read-only (`allowEdit: false`); sheet protection (locked cells for values, `formatCells` for formats); and the sheet size. Adding rows or columns comes in session 5.
+- Writes go through the public API (`setRangeValue`, `setRangeFormat`). That API records undo and recalculates only on the active sheet, so a tool aimed at another sheet switches to it, writes, and switches back. Undoing such a change shows that sheet.
+- Each write tool call is at least one undo step, even outside a turn: a format_range with 3 properties is one undo.
+
+Engine fix found here (`092-pa.js`, `setCellValue` / `Ka`): without a refresh it updated the sheet's data but not `store.flowdata`. `formula.updatecell` copies `store.flowdata`, so `setRangeValue` with two formulas lost the first one. It now keeps them in step for the active sheet.
+
+Limitations:
+- `cellUpdateBefore` hooks that refuse a change are not reported as an error.
+- Font size and wrap do not resize row heights.
+- Protection allow-ranges with passwords are treated as locked.
+
+Tests:
+- `npm test`: 128, of which 5 are new (`test/ai-tools.test.mjs`)
+- `node tools/ai-tools-test.mjs`: 41, covering:
+  - each tool, formulas calculating, truncation
+  - 11 kinds of argument error
+  - protection, and writing to another sheet
+  - one undo and one redo for a 3-tool turn, and normal undo around it

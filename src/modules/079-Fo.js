@@ -81,12 +81,42 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
         Xt();
         Pl();
         Fp = {
+            // "redo" undoes the newest entry of store.jfredo (the undo history); "undo" redoes
+            // the newest entry of store.jfundo. Both understand the (custom) "batch" entry that
+            // the AI assistant records for one turn (engine/ai-tools.js endAiBatch).
             redo: function (e) {
                 lsState.noPrune++;
                 try {
-                    return this._redoImpl(e)
+                    let top = store.jfredo[store.jfredo.length - 1];
+                    return top && top.type == "batch" ? this._batchReplay(top, store.jfredo, store.jfundo, () => this._redoImpl(e)) : this._redoImpl(e)
                 } finally {
                     lsState.noPrune--
+                }
+            },
+            // (custom) replay the items of a batch entry: move it off `from`, put its items there
+            // (so they are replayed newest first for undo, oldest first for redo), replay each
+            // with the normal code (which moves it to `to` and never records new entries), then
+            // put the batch back in place of its items on `to`.
+            _batchReplay: function (batch, from, to, step) {
+                from.pop();
+                let items = batch.items || [];
+                if (from === store.jfredo)
+                    for (let i = 0; i < items.length; i++) from.push(items[i]);
+                else
+                    for (let i = items.length - 1; i >= 0; i--) from.push(items[i]);
+                let moved = 0;
+                try {
+                    for (let i = 0; i < items.length; i++) {
+                        let before = to.length;
+                        step();
+                        to.length > before && moved++
+                    }
+                } finally {
+                    // whatever happened, the history keeps ONE entry for the batch
+                    to.splice(to.length - moved, moved);
+                    from.length -= items.length - moved;
+                    to.push(batch);
+                    store.clearjfundo = !0
                 }
             },
             _redoImpl: function (e) {
@@ -388,6 +418,9 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
             undo: function () {
                 lsState.noPrune++;
                 try {
+                    let top = store.jfundo[store.jfundo.length - 1];
+                    if (top && top.type == "batch")
+                        return this._batchReplay(top, store.jfundo, store.jfredo, () => this._undoImpl());
                     return this._undoImpl()
                 } finally {
                     lsState.noPrune--

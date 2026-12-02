@@ -25,6 +25,10 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('
 fs.mkdirSync('dist', { recursive: true });
 await build({ ...common, entryPoints: ['src/index.js'], outfile: 'dist/luckysheet.umd.js' });
 console.log('dist/luckysheet.umd.js', fs.statSync('dist/luckysheet.umd.js').size, 'bytes', sha('dist/luckysheet.umd.js'));
+// the AI tool catalog (prompt.txt A3): the bundle imports ai/tools.json; the server loads this
+// copy (npm run copy:wfm puts it in WFM_Solutions.Web/Ai/ai-tools.json)
+fs.copyFileSync('ai/tools.json', 'dist/ai-tools.json');
+console.log('dist/ai-tools.json', JSON.parse(fs.readFileSync('dist/ai-tools.json', 'utf8')).map(t => t.name).join(', '));
 
 if (process.argv.includes('--hooks')) {
   await build({ ...common, entryPoints: ['src/index.hooks.js'], outfile: 'dist/luckysheet.umd.hooks.js' });

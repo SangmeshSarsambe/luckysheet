@@ -125,6 +125,8 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
         groupRows: () => lsOutline("groupRows"),
         openAiPanel: () => lsAi("open"),
         closeAiPanel: () => lsAi("close"),
+        // (custom) run one AI tool by name, e.g. aiRunTool("format_range", { range: "A1:C1", bold: true })
+        aiRunTool: () => lsAi("runTool"),
         ungroupRows: () => lsOutline("ungroupRows"),
         groupColumns: () => lsOutline("groupColumns"),
         ungroupColumns: () => lsOutline("ungroupColumns"),
@@ -282,10 +284,13 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
                 u && methods.createHookFunction("cellUpdated", e, n, v, store.flowdata[e][n], o)
         }
             , 0),
+            // (custom fix) without a refresh, keep store.flowdata in step with the active sheet's
+            // data: formula.updatecell copies store.flowdata, so with a stale one the next
+            // formula written by setRangeValue dropped the cells written before it
             f.index == store.currentSheetIndex && o ? refreshGrid(m, [{
                 row: [e, e],
                 column: [n, n]
-            }]) : f.data = m,
+            }]) : (f.data = m, f.index == store.currentSheetIndex && (store.flowdata = m)),
             d && typeof d == "function" && d(m)
     }
     function Vcv(sheetObj, row, col, value, triggerUpdate = true, applyformat = false) {

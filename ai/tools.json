@@ -1,0 +1,77 @@
+[
+  {
+    "name": "get_sheet_overview",
+    "group": "core",
+    "kind": "read",
+    "destructive": false,
+    "description": "Get the workbook's sheets with their used sizes, the active sheet's used range, header row and first 5 data rows, and the selection. Use it only when the context in the message is missing or out of date.",
+    "input_schema": { "type": "object", "properties": {}, "additionalProperties": false }
+  },
+  {
+    "name": "read_range",
+    "group": "core",
+    "kind": "read",
+    "destructive": false,
+    "description": "Read cells as rows of values (top-left first). Ask for \"formulas\" or \"formats\" in include only when you need them. At most maxCells cells are returned (default 500, up to 2000); truncated:true means there is more.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
+        "range": { "type": "string", "description": "A1 range such as \"B2:D20\", \"C:C\" or \"3:3\"." },
+        "include": { "type": "array", "items": { "type": "string", "enum": ["values", "formulas", "formats"] }, "description": "Default [\"values\"]." },
+        "maxCells": { "type": "integer", "minimum": 1, "maximum": 2000 }
+      },
+      "required": ["range"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "write_range",
+    "group": "core",
+    "kind": "write",
+    "destructive": false,
+    "description": "Write values into cells, row by row. Strings starting with = are formulas (e.g. \"=SUM(E2:E20)\"), null clears a cell. range may be just the top-left cell; a full range must match the size of values.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
+        "range": { "type": "string", "description": "Top-left cell (\"A1\") or the full A1 range." },
+        "values": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": ["string", "number", "boolean", "null"] } },
+          "description": "Rows of cell values, e.g. [[\"Name\",\"Email\"],[\"Ann\",\"ann@x.com\"]]."
+        }
+      },
+      "required": ["range", "values"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "format_range",
+    "group": "core",
+    "kind": "write",
+    "destructive": false,
+    "description": "Change the look of cells: font style, colours, size, alignment, wrap and number format. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\" or \"yyyy-MM-dd\".",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
+        "range": { "type": "string", "description": "A1 range such as \"A1:F1\", \"C:C\" or \"1:1\"." },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "underline": { "type": "boolean" },
+        "strikethrough": { "type": "boolean" },
+        "fontColor": { "type": "string" },
+        "bgColor": { "type": ["string", "null"], "description": "#rrggbb, or null to remove the fill." },
+        "fontSize": { "type": "number", "minimum": 6, "maximum": 72 },
+        "fontFamily": { "type": "string" },
+        "hAlign": { "type": "string", "enum": ["left", "center", "right"] },
+        "vAlign": { "type": "string", "enum": ["top", "middle", "bottom"] },
+        "wrap": { "type": "boolean" },
+        "numberFormat": { "type": "string" }
+      },
+      "required": ["range"],
+      "additionalProperties": false
+    }
+  }
+]
