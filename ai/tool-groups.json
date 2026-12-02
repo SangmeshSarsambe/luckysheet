@@ -1,0 +1,10 @@
+[
+  {
+    "name": "core",
+    "description": "Read and write cells, format cells, and look at the sheet. Always available."
+  },
+  {
+    "name": "structure",
+    "description": "Insert, delete, hide/show, resize, freeze and group (outline) rows and columns."
+  }
+]

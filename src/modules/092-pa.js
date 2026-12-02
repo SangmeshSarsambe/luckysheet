@@ -1256,7 +1256,9 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
                     store.jfundo.length = 0,
                     store.jfredo.push(g)
             }
-            store.luckysheetfile[o].config = store.config,
+            // (custom fix) the sheet keeps the new config; it was given the active sheet's
+            // config, so shown rows/columns came back hidden (and another sheet got this one's)
+            store.luckysheetfile[o].config = m,
                 s && server.saveParam("cg", d.index, m[f], {
                     k: f
                 }),

@@ -23,6 +23,7 @@ const files = [
   // [source, target inside WFM_Solutions.Web, required]
   ['dist/luckysheet.umd.js', 'wwwroot/lib/luckysheet/js/luckysheet.umd.js', true],
   ['dist/ai-tools.json', 'Ai/ai-tools.json', false],   // the AI tool catalog (from session 4 on)
+  ['dist/ai-tool-groups.json', 'Ai/ai-tool-groups.json', false],   // its group descriptions (session 5)
 ];
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
 

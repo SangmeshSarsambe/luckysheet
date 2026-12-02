@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validateArgs, parseA1, splitSheet, rangeText, columnLetters, columnNumber, isColor } from '../src/engine/ai-args.js';
+import { validateArgs, parseA1, splitSheet, rangeText, columnLetters, columnNumber, isColor, parseLines, linesText } from '../src/engine/ai-args.js';
 
 const catalog = JSON.parse(fs.readFileSync('ai/tools.json', 'utf8'));
 const schema = name => catalog.find(t => t.name === name).input_schema;
@@ -20,14 +20,18 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     assert.match(t.name, /^[a-z][a-z0-9_]*$/);
     assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
     assert.ok(['read', 'write'].includes(t.kind));
-    assert.equal(t.group, 'core');
+    assert.ok(['core', 'structure'].includes(t.group), t.name + ' group');
+    assert.equal(typeof t.destructive, 'boolean');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length < 400, t.name + ' description too long');
     assert.equal(t.input_schema.type, 'object');
     assert.equal(t.input_schema.additionalProperties, false);
     walk(t.input_schema, t.name);
   }
-  assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range']);
+  assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range',
+    'insert_rows_columns', 'delete_rows_columns', 'hide_show_rows_columns', 'set_size', 'freeze', 'group_rows_columns']);
+  // only deleting is destructive (the panel asks first)
+  assert.deepEqual(catalog.filter(t => t.destructive).map(t => t.name), ['delete_rows_columns']);
 });
 
 test('validateArgs: good arguments pass', () => {
@@ -78,4 +82,18 @@ test('splitSheet / rangeText / column letters / colours', () => {
   }
   assert.ok(isColor('#ff0000') && isColor('#FFF'));
   assert.ok(!isColor('red') && !isColor('#ff00') && !isColor(null));
+});
+
+test('parseLines / linesText: rows and columns for the structure tools', () => {
+  assert.deepEqual(parseLines('rows', '5'), [4, 4]);
+  assert.deepEqual(parseLines('rows', '7:5'), [4, 6]);
+  assert.deepEqual(parseLines('rows', 'A5:D7'), [4, 6]);
+  assert.deepEqual(parseLines('columns', 'c'), [2, 2]);
+  assert.deepEqual(parseLines('columns', 'C:E'), [2, 4]);
+  assert.deepEqual(parseLines('columns', 'B2:D9'), [1, 3]);
+  for (const [type, bad] of [['rows', 'C'], ['rows', 'C:E'], ['columns', '5'], ['columns', '3:4'], ['rows', '0'], ['rows', ''], ['cols', '5'], ['rows', null]])
+    assert.equal(parseLines(type, bad), null, type + ' ' + bad);
+  assert.equal(linesText('rows', [4, 6]), '5:7');
+  assert.equal(linesText('rows', [4, 4]), '5');
+  assert.equal(linesText('columns', [2, 27]), 'C:AB');
 });

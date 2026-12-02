@@ -5,7 +5,11 @@
     "kind": "read",
     "destructive": false,
     "description": "Get the workbook's sheets with their used sizes, the active sheet's used range, header row and first 5 data rows, and the selection. Use it only when the context in the message is missing or out of date.",
-    "input_schema": { "type": "object", "properties": {}, "additionalProperties": false }
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
   },
   {
     "name": "read_range",
@@ -16,12 +20,35 @@
     "input_schema": {
       "type": "object",
       "properties": {
-        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
-        "range": { "type": "string", "description": "A1 range such as \"B2:D20\", \"C:C\" or \"3:3\"." },
-        "include": { "type": "array", "items": { "type": "string", "enum": ["values", "formulas", "formats"] }, "description": "Default [\"values\"]." },
-        "maxCells": { "type": "integer", "minimum": 1, "maximum": 2000 }
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"B2:D20\", \"C:C\" or \"3:3\"."
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "values",
+              "formulas",
+              "formats"
+            ]
+          },
+          "description": "Default [\"values\"]."
+        },
+        "maxCells": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        }
       },
-      "required": ["range"],
+      "required": [
+        "range"
+      ],
       "additionalProperties": false
     }
   },
@@ -34,15 +61,34 @@
     "input_schema": {
       "type": "object",
       "properties": {
-        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
-        "range": { "type": "string", "description": "Top-left cell (\"A1\") or the full A1 range." },
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "Top-left cell (\"A1\") or the full A1 range."
+        },
         "values": {
           "type": "array",
-          "items": { "type": "array", "items": { "type": ["string", "number", "boolean", "null"] } },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          },
           "description": "Rows of cell values, e.g. [[\"Name\",\"Email\"],[\"Ann\",\"ann@x.com\"]]."
         }
       },
-      "required": ["range", "values"],
+      "required": [
+        "range",
+        "values"
+      ],
       "additionalProperties": false
     }
   },
@@ -55,22 +101,309 @@
     "input_schema": {
       "type": "object",
       "properties": {
-        "sheet": { "type": "string", "description": "Sheet name. Default: the active sheet." },
-        "range": { "type": "string", "description": "A1 range such as \"A1:F1\", \"C:C\" or \"1:1\"." },
-        "bold": { "type": "boolean" },
-        "italic": { "type": "boolean" },
-        "underline": { "type": "boolean" },
-        "strikethrough": { "type": "boolean" },
-        "fontColor": { "type": "string" },
-        "bgColor": { "type": ["string", "null"], "description": "#rrggbb, or null to remove the fill." },
-        "fontSize": { "type": "number", "minimum": 6, "maximum": 72 },
-        "fontFamily": { "type": "string" },
-        "hAlign": { "type": "string", "enum": ["left", "center", "right"] },
-        "vAlign": { "type": "string", "enum": ["top", "middle", "bottom"] },
-        "wrap": { "type": "boolean" },
-        "numberFormat": { "type": "string" }
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"A1:F1\", \"C:C\" or \"1:1\"."
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "italic": {
+          "type": "boolean"
+        },
+        "underline": {
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "type": "boolean"
+        },
+        "fontColor": {
+          "type": "string"
+        },
+        "bgColor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "#rrggbb, or null to remove the fill."
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 72
+        },
+        "fontFamily": {
+          "type": "string"
+        },
+        "hAlign": {
+          "type": "string",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "vAlign": {
+          "type": "string",
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        "wrap": {
+          "type": "boolean"
+        },
+        "numberFormat": {
+          "type": "string"
+        }
       },
-      "required": ["range"],
+      "required": [
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "insert_rows_columns",
+    "group": "structure",
+    "kind": "write",
+    "destructive": false,
+    "description": "Insert empty rows or columns before or after a row number or column letter. Formulas and formats around them adjust. At most 100 per call.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "description": "A row number (\"5\") for rows, a column letter (\"C\") for columns."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Default 1."
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ],
+          "description": "Default before (above / left of at)."
+        }
+      },
+      "required": [
+        "type",
+        "at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_rows_columns",
+    "group": "structure",
+    "kind": "write",
+    "destructive": true,
+    "description": "Delete whole rows or columns and everything in them; the rest moves up or left. The user is asked to confirm first.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "range": {
+          "type": "string",
+          "description": "Rows \"5\" or \"5:7\", or columns \"C\" or \"C:E\"."
+        }
+      },
+      "required": [
+        "type",
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hide_show_rows_columns",
+    "group": "structure",
+    "kind": "write",
+    "destructive": false,
+    "description": "Hide or show (unhide) rows or columns.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "range": {
+          "type": "string",
+          "description": "Rows \"5\" or \"5:7\", or columns \"C\" or \"C:E\"."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "hide",
+            "show"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "range",
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_size",
+    "group": "structure",
+    "kind": "write",
+    "destructive": false,
+    "description": "Set row height or column width in pixels, or auto: true to fit the content. Default sizes: rows 19 px, columns 73 px.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "range": {
+          "type": "string",
+          "description": "Rows \"5\" or \"5:7\", or columns \"C\" or \"C:E\"."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        },
+        "auto": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "freeze",
+    "group": "structure",
+    "kind": "write",
+    "destructive": false,
+    "description": "Freeze panes so rows at the top and/or columns at the left stay visible. Either mode (none unfreezes) with rows/columns counts (default 1), or at: a cell such as \"B3\" to freeze the rows above it and the columns left of it.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "none",
+            "rows",
+            "columns",
+            "both"
+          ]
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "group_rows_columns",
+    "group": "structure",
+    "kind": "write",
+    "destructive": false,
+    "description": "Group (outline) rows or columns, ungroup them, or collapse/expand an existing group. For collapse/expand, range can be any row or column inside the group.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns"
+          ]
+        },
+        "range": {
+          "type": "string",
+          "description": "Rows \"10:20\" or columns \"C:E\"."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "group",
+            "ungroup",
+            "collapse",
+            "expand"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "range",
+        "action"
+      ],
       "additionalProperties": false
     }
   }

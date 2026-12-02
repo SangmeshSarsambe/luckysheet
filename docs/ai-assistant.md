@@ -153,3 +153,46 @@ Tests:
   - 11 kinds of argument error
   - protection, and writing to another sheet
   - one undo and one redo for a 3-tool turn, and normal undo around it
+
+## Session 5: tool groups, rows and columns tools
+
+### Tool groups (server, WFM `Ai/Tools/ToolCatalog.cs`, `Ai/Services/AiChatService.cs`)
+- Only the `core` tools are sent at first. Two more tools are answered by the SERVER, with no browser round trip:
+  - `list_tool_groups` returns `{groups:[{name, description, loaded}]}`.
+  - `load_tool_group {group}` returns `{loaded, tools}`. From then on that group's tools are sent for the rest of the chat.
+- The order is: core tools, the two group tools, then each loaded group in load order. So the beginning of every request stays the same, and one list instance is reused per combination of groups (prompt caching).
+- The system prompt ends with one line per group, generated from `ai/tool-groups.json` (copied by `npm run copy:wfm` to `Ai/ai-tool-groups.json`). The build fails if a tool names a group that file lacks.
+- A response that calls only group tools is answered at once, and the model is called again in the same HTTP request. If a response mixes group and browser calls, the browser gets only its own. The server's answers wait, and all results go back in the model's call order.
+- Calls to a tool whose group isn't loaded still go to the browser, which runs any catalog tool.
+- Estimate from character counts:
+  - With all 10 tools, the tool text is about 1,450 tokens on every call.
+  - With only core loaded, it's about 790. That's about 45% less whenever the structure tools aren't needed.
+  - When they are needed, it costs one extra model round inside the same request.
+  - Real numbers wait for the Claude provider.
+
+### Rows and columns tools (group `structure`, `src/engine/ai-tools-structure.js`)
+| Tool | Notes |
+|---|---|
+| `insert_rows_columns {sheet?, type, at, count?, position?}` | `at` is "5" or "C"; 1-100 per call; before = above / left of. |
+| `delete_rows_columns {sheet?, type, range}` | **destructive**: the panel shows a confirm card (Delete / Cancel). Cancel, or Stop while the card is open, tells the model "The user cancelled". Deleting every row or column is refused. |
+| `hide_show_rows_columns {sheet?, type, range, action}` | |
+| `set_size {sheet?, type, range, size? \| auto?}` | A size marks the rows or columns as custom-sized. `auto` measures with the engine's own functions (`yl` for rows, `Xd` for columns), so it never stores `"auto"`. Records a `resize` undo entry, because the API records none. |
+| `freeze {sheet?, mode?, rows?, columns?, at?}` | `at: "B3"` freezes rows 1-2 and column A. It scrolls to the top-left first. **Not on the undo stack** (as in Excel). |
+| `group_rows_columns {sheet?, type, range, action}` | group / ungroup / collapse / expand, through `outlineApi.aiRun`, which returns the error text instead of showing a tooltip. |
+
+- Ranges accept "5", "5:7", "C", "C:E", or any A1 range (`parseLines` in `ai-args.js`).
+- Protection follows Excel's flags (insertRows, deleteColumns, formatRows, ...).
+- Engine fix (`092-pa.js`, `showRow` / `showColumn`): the sheet was given the ACTIVE sheet's config. Shown rows came back hidden, and on another sheet it got the wrong config.
+- Panel: `/run [["tool",{args}], ...]` runs several tools in one turn (mock mode).
+- Fake model: "insert" loads the structure group (on the server), inserts row 1 (in the browser), then answers.
+
+Tests:
+- `npm test`: 129, including `parseLines`
+- `tools/ai-structure-test.mjs`: 50
+  - every tool and its undo
+  - 13 kinds of argument error
+  - protection
+  - the confirm card (Apply, Cancel, Stop)
+  - one undo and one redo for a mixed 5-tool turn
+- WFM `dotnet test`: 35, of which 6 are tool-group tests
+- WFM end to end, "insert a row at the top": the server loaded the group, the browser inserted, and one undo removed the row

@@ -691,6 +691,18 @@ import {
         expandAllGroups: (type, opts) => bothAxes(type).map(n => commit(sheetArg(opts), n, ops.expandAll())).every(r => r.ok),
         collapseAllGroups: (type, opts) => bothAxes(type).map(n => commit(sheetArg(opts), n, ops.collapseAll())).every(r => r.ok),
         clearOutline: (type, opts) => bothAxes(type).map(n => commit(sheetArg(opts), n, ops.clear())).every(r => r.ok),
+        // (custom) for the AI tools (engine/ai-tools-structure.js): no tooltip on failure.
+        // action group|ungroup|collapse|expand; start/end: 0-based rows or columns.
+        // -> { ok:true } | { error: message }
+        aiRun(action, type, start, end, opts) {
+            const name = axisArg(type), sheet = sheetArg(opts);
+            if (!name) return { error: "type must be rows or columns." };
+            const r = action === "group" ? commit(sheet, name, ops.group(+start, +end))
+                : action === "ungroup" ? commit(sheet, name, ops.ungroup(+start, +end))
+                : action === "collapse" || action === "expand" ? toggleGroup(name, +start, action === "collapse", void 0, sheet)
+                : { error: "action" };
+            return r && r.ok ? { ok: true } : { error: r && r.error && TEXT[r.error] ? T(r.error) : "The " + action + " did not work (" + (r && r.error) + ")." }
+        },
         getOutline(opts) {
             const file = fileOf(sheetArg(opts));
             const out = {};

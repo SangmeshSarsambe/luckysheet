@@ -29,6 +29,13 @@ console.log('dist/luckysheet.umd.js', fs.statSync('dist/luckysheet.umd.js').size
 // copy (npm run copy:wfm puts it in WFM_Solutions.Web/Ai/ai-tools.json)
 fs.copyFileSync('ai/tools.json', 'dist/ai-tools.json');
 console.log('dist/ai-tools.json', JSON.parse(fs.readFileSync('dist/ai-tools.json', 'utf8')).map(t => t.name).join(', '));
+// tool groups (A8.3): one line each for the model; the server sends a group's tools once loaded
+fs.copyFileSync('ai/tool-groups.json', 'dist/ai-tool-groups.json');
+{
+  const groups = JSON.parse(fs.readFileSync('ai/tool-groups.json', 'utf8')).map(g => g.name);
+  const missing = [...new Set(JSON.parse(fs.readFileSync('ai/tools.json', 'utf8')).map(t => t.group))].filter(g => !groups.includes(g));
+  if (missing.length) throw new Error('ai/tool-groups.json has no entry for group(s): ' + missing.join(', '));
+}
 
 if (process.argv.includes('--hooks')) {
   await build({ ...common, entryPoints: ['src/index.hooks.js'], outfile: 'dist/luckysheet.umd.hooks.js' });

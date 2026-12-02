@@ -141,3 +141,36 @@ export function parseA1(text) {
 export function isColor(v) {
     return typeof v === "string" && /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(v)
 }
+
+// Rows or columns named in text, for the structure tools.
+// type "rows": "5", "5:7", or any A1 range ("A5:D7" -> its rows)
+// type "columns": "C", "C:E", or any A1 range ("C1:E9" -> its columns)
+// -> [first, last] (0-based) or null
+export function parseLines(type, text) {
+    if (typeof text !== "string")
+        return null;
+    const t = text.trim();
+    if (type === "rows") {
+        if (ROW.test(t)) {
+            const r = +ROW.exec(t)[1] - 1;
+            return r >= 0 && r < MAX_ROWS ? [r, r] : null
+        }
+        const rg = parseA1(t);
+        return rg && rg.row ? rg.row : null
+    }
+    if (type === "columns") {
+        if (COL.test(t)) {
+            const c = columnNumber(COL.exec(t)[1]);
+            return c < MAX_COLS ? [c, c] : null
+        }
+        const rg = parseA1(t);
+        return rg && rg.column ? rg.column : null
+    }
+    return null
+}
+
+// text for [first, last]: rows "5:7" / "5", columns "C:E" / "C"
+export function linesText(type, span) {
+    const f = type === "rows" ? i => String(i + 1) : columnLetters;
+    return span[0] === span[1] ? f(span[0]) : f(span[0]) + ":" + f(span[1])
+}

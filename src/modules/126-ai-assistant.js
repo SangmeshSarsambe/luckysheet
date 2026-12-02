@@ -19,7 +19,7 @@ import { lazyInit } from "./000-runtime-header.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { $t, rr } from "./054-rr.js";
-import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCatalog } from "../engine/ai-tools.js";
+import { runTool, toolSummary, toolEntry, toolConfirm, buildContext, beginAiBatch, endAiBatch, aiToolCatalog } from "../engine/ai-tools.js";
 
     const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true };
     const PANEL_ID = "luckysheet-ai-panel";
@@ -260,18 +260,27 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
             card.querySelector(".lsai-confirm-title").textContent = opts.title || "Apply this change?";
             renderText(card.querySelector(".lsai-confirm-detail"), opts.detail || "");
             card.querySelector('[data-c="1"]').textContent = opts.applyLabel || "Apply";
+            let settled = false;
+            const finish = (ok, text) => {
+                if (settled)
+                    return;
+                settled = true;
+                card.querySelectorAll("button").forEach(x => x.disabled = true);
+                const d = document.createElement("div");
+                d.className = "lsai-confirm-done";
+                d.textContent = text;
+                card.appendChild(d);
+                resolve(ok)
+            };
             card.addEventListener("click", ev => {
                 const b = ev.target.closest("[data-c]");
                 if (!b)
                     return;
                 const ok = b.getAttribute("data-c") === "1";
-                card.querySelectorAll("button").forEach(x => x.disabled = true);
-                const d = document.createElement("div");
-                d.className = "lsai-confirm-done";
-                d.textContent = ok ? "Applied." : "Cancelled.";
-                card.appendChild(d);
-                resolve(ok)
+                finish(ok, ok ? "Applied." : "Cancelled.")
             });
+            // Stop (or New chat) while the card is open counts as Cancel
+            opts.signal && (opts.signal.aborted ? finish(!1, "Cancelled.") : opts.signal.addEventListener("abort", () => finish(!1, "Cancelled."), { once: true }));
             append(card)
         })
     }
@@ -305,9 +314,21 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
     //   { type: "error", message }                     shown as an error line
     //   { type: "done" }                               the turn is over
     // and may call ctx.confirm({ title, detail }) -> Promise<boolean> before destructive tools.
-    // run one tool call with its panel line; returns the result for the server
-    function runCall(id, name, args, onEvent) {
+    // run one tool call with its panel line; returns the result for the server.
+    // Destructive tools (catalog "destructive": true) ask the user first; Cancel is reported
+    // to the model as a failed call, so it can explain or try something else.
+    async function runCall(id, name, args, onEvent, signal) {
         onEvent({ type: "toolStart", id, name, summary: toolSummary(name, args) });
+        const entry = toolEntry(name);
+        if (entry && entry.destructive && !(await confirmAction({ ...toolConfirm(name, args), signal }))) {
+            if (signal && signal.aborted)
+                throw abortError();
+            const error = "The user cancelled this action; nothing was changed.";
+            onEvent({ type: "toolDone", id, ok: !1, error: "cancelled", summary: toolSummary(name, args) });
+            return { id, ok: !1, error }
+        }
+        if (signal && signal.aborted)
+            throw abortError();
         const r = runTool(name, args);
         onEvent({ type: "toolDone", id, ok: r.ok, error: r.error, summary: toolSummary(name, args, r) });
         return r.ok ? { id, ok: !0, result: r.result } : { id, ok: !1, error: r.error }
@@ -315,16 +336,34 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
 
     // Mock-mode developer commands (no server):
     //   /run <tool> <json args>   run one tool, show its result
+    //   /run [["tool",{args}],...] run several tools in one turn (one undo step)
     //   /demo                     write a small table, make its header bold, put a SUM under it
     const DEMO = [
         ["write_range", { range: "A1", values: [["Item", "Units"], ["Apples", 3], ["Pears", 5], ["Plums", 7]] }],
         ["format_range", { range: "A1:B1", bold: true, bgColor: "#fff2cc" }],
         ["write_range", { range: "A5", values: [["Total", "=SUM(B2:B4)"]] }]
     ];
-    function mockCommand(message, onEvent) {
+    async function mockCommand(message, onEvent, signal) {
         if (message === "/demo") {
-            const out = DEMO.map(([name, args], i) => runCall("demo_" + i, name, args, onEvent));
+            const out = [];
+            for (let i = 0; i < DEMO.length; i++)
+                out.push(await runCall("demo_" + i, DEMO[i][0], DEMO[i][1], onEvent, signal));
             onEvent({ type: "text", text: out.every(r => r.ok) ? "Demo done: a table in A1:B5. One Ctrl+Z undoes all of it." : "Demo stopped: " + out.find(r => !r.ok).error });
+            return true
+        }
+        const list = /^\/run\s*(\[[\s\S]*\])\s*$/.exec(message);
+        if (list) {
+            let calls;
+            try {
+                calls = JSON.parse(list[1])
+            } catch (e) {
+                onEvent({ type: "error", message: "The list is not valid JSON: " + e.message });
+                return true
+            }
+            const out = [];
+            for (let i = 0; i < calls.length; i++)
+                out.push(await runCall("run_" + (i + 1), calls[i][0], calls[i][1] || {}, onEvent, signal));
+            onEvent({ type: "text", text: out.map(r => r.ok ? "ok" : "Error: " + r.error).join("\n") });
             return true
         }
         const m = /^\/run\s+([a-z_]+)\s*([\s\S]*)$/.exec(message);
@@ -337,7 +376,7 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
             onEvent({ type: "error", message: "The arguments are not valid JSON: " + e.message });
             return true
         }
-        const r = runCall("run_1", m[1], args, onEvent);
+        const r = await runCall("run_1", m[1], args, onEvent, signal);
         onEvent({ type: "text", text: r.ok ? JSON.stringify(r.result).slice(0, 1500) : "Error: " + r.error });
         return true
     }
@@ -347,11 +386,11 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
             const t = setTimeout(res, ms);
             signal && signal.addEventListener("abort", () => { clearTimeout(t); rej(abortError()) }, { once: true })
         });
-        if (mockCommand(message, onEvent)) {
-            onEvent({ type: "done" });
-            return Promise.resolve()
-        }
         return (async () => {
+            if (await mockCommand(message, onEvent, signal)) {
+                onEvent({ type: "done" });
+                return
+            }
             await wait(600);
             onEvent({ type: "toolStart", id: "mock_1", summary: "Looking at the sheet (mock)" });
             await wait(300);
@@ -402,7 +441,7 @@ import { runTool, toolSummary, buildContext, beginAiBatch, endAiBatch, aiToolCat
             for (const call of calls) {
                 if (signal && signal.aborted)
                     throw abortError();
-                results.push(runCall(call.id, call.name, call.args, onEvent))
+                results.push(await runCall(call.id, call.name, call.args, onEvent, signal))
             }
             data = await postChat({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal)
         }
