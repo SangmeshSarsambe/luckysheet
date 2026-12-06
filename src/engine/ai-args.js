@@ -174,3 +174,17 @@ export function linesText(type, span) {
     const f = type === "rows" ? i => String(i + 1) : columnLetters;
     return span[0] === span[1] ? f(span[0]) : f(span[0]) + ":" + f(span[1])
 }
+
+// Row or column indices (any order, 0-based) as spans: [2,3,4,9] -> ["C:E", "J"] (columns).
+// At most `limit` spans; a last entry "+N more" says how many were left out.
+export function spansText(type, indices, limit = 20) {
+    const sorted = [...new Set(indices.map(Number).filter(i => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
+    const spans = [];
+    for (const i of sorted) {
+        const last = spans[spans.length - 1];
+        last && i === last[1] + 1 ? last[1] = i : spans.push([i, i])
+    }
+    const out = spans.slice(0, limit).map(s => linesText(type, s));
+    spans.length > limit && out.push("+" + (spans.length - limit) + " more");
+    return out
+}

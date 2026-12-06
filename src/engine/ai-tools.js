@@ -18,7 +18,7 @@ import { store } from "../modules/002-Ze.store.js";
 import { sheetPosition } from "../modules/013-Et.store-getters.js";
 import { sheetManage } from "../modules/077-gl.sheet-manage.js";
 import { Wc as api } from "../modules/092-pa.js";
-import { validateArgs, parseA1, splitSheet, rangeText, a1Of, isColor } from "./ai-args.js";
+import { validateArgs, parseA1, splitSheet, rangeText, a1Of, isColor, spansText } from "./ai-args.js";
 import { structureTools } from "./ai-tools-structure.js";
 
 export const aiToolCatalog = catalog;
@@ -143,6 +143,12 @@ export function buildContext() {
         for (let r = h + 1; r < reader.rows && ctx.sample.length < CTX_SAMPLE_ROWS; r++)
             ctx.sample.push(rowValues(reader, r, reader.cols))
     }
+    // hidden rows / columns of the active sheet (only when there are any), e.g. ["C:CK"]
+    const cfg = active && active.config || {};
+    const hiddenRows = spansText("rows", Object.keys(cfg.rowhidden || {}));
+    const hiddenColumns = spansText("columns", Object.keys(cfg.colhidden || {}));
+    hiddenRows.length && (ctx.hiddenRows = hiddenRows);
+    hiddenColumns.length && (ctx.hiddenColumns = hiddenColumns);
     return ctx
 }
 

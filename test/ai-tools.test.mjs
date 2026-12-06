@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { validateArgs, parseA1, splitSheet, rangeText, columnLetters, columnNumber, isColor, parseLines, linesText } from '../src/engine/ai-args.js';
+import { validateArgs, parseA1, splitSheet, rangeText, columnLetters, columnNumber, isColor, parseLines, linesText, spansText } from '../src/engine/ai-args.js';
 
 const catalog = JSON.parse(fs.readFileSync('ai/tools.json', 'utf8'));
 const schema = name => catalog.find(t => t.name === name).input_schema;
@@ -96,4 +96,11 @@ test('parseLines / linesText: rows and columns for the structure tools', () => {
   assert.equal(linesText('rows', [4, 6]), '5:7');
   assert.equal(linesText('rows', [4, 4]), '5');
   assert.equal(linesText('columns', [2, 27]), 'C:AB');
+});
+
+test('spansText: hidden rows / columns as spans, capped', () => {
+  assert.deepEqual(spansText('columns', ['2', '3', '4', '9']), ['C:E', 'J']);
+  assert.deepEqual(spansText('rows', [9, 4, 5, 6, 5]), ['5:7', '10']);
+  assert.deepEqual(spansText('rows', []), []);
+  assert.deepEqual(spansText('rows', [0, 2, 4, 6], 2), ['1', '3', '+2 more']);
 });

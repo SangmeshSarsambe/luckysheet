@@ -1,0 +1,12 @@
+[
+ "What is this sheet about?",
+ "What is the total client forecast across all the months shown?",
+ "Make the month header row bold with a light yellow fill",
+ "Write Checked by AI in cell B1",
+ "Insert 2 empty rows above row 5",
+ "Freeze the header rows and the first three columns",
+ "Hide columns D to F",
+ "Group rows 10 to 20",
+ "Delete row 7",
+ "Make columns D to O 90 pixels wide"
+]

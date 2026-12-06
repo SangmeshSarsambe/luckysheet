@@ -14,7 +14,7 @@ import { Ct, redrawGrid } from "../modules/063-Gt.refresh-undo.js";
 import { server } from "../modules/065-Jt.server-sync.js";
 import { Wc as api } from "../modules/092-pa.js";
 import { ol, outlineApi } from "../modules/125-outline.js";
-import { parseLines, linesText, parseA1 } from "./ai-args.js";
+import { parseLines, linesText, spansText, parseA1 } from "./ai-args.js";
 
 const NOUN = { rows: ["row", "rows"], columns: ["column", "columns"] };
 
@@ -97,13 +97,22 @@ export function structureTools(kit) {
         const { file, span } = target(args);
         checkAllowed(file, flagOf(args.type, "format"), (args.action === "hide" ? "hiding " : "showing ") + args.type);
         const hide = args.action === "hide";
-        onSheet(file, () => {
+        // which lines are hidden now: the model cannot see that, so the result says what changed
+        const now = (file.config || {})[args.type === "rows" ? "rowhidden" : "colhidden"] || {};
+        const todo = [], already = [];
+        for (let i = span[0]; i <= span[1]; i++)
+            ((now[i] != null) === hide ? already : todo).push(i);
+        todo.length && onSheet(file, () => {
             const o = { order: order(file) };
             args.type === "rows"
                 ? (hide ? api.hideRow(span[0], span[1], o) : api.showRow(span[0], span[1], o))
                 : (hide ? api.hideColumn(span[0], span[1], o) : api.showColumn(span[0], span[1], o))
         });
-        return { sheet: file.name, [hide ? "hidden" : "shown"]: linesText(args.type, span) }
+        const r = { sheet: file.name };
+        todo.length && (r[hide ? "hidden" : "shown"] = spansText(args.type, todo).join(", "));
+        already.length && (r[hide ? "alreadyHidden" : "alreadyShown"] = spansText(args.type, already).join(", "));
+        todo.length || (r.changed = false);
+        return r
     }
 
     function setSize(args) {
@@ -223,8 +232,12 @@ export function structureTools(kit) {
             case "delete_rows_columns":
                 return (res ? "Deleted " : done ? "Delete " : "Deleting ") + p + what;
             case "hide_show_rows_columns": {
-                const hide = args.action === "hide";
+                const hide = args.action === "hide", word = hide ? "hidden" : "shown";
+                if (res && res.changed === false)
+                    return "Already " + word + ": " + p + what;
+                const already = res && (res.alreadyHidden || res.alreadyShown);
                 return (res ? (hide ? "Hid " : "Showed ") : done ? (hide ? "Hide " : "Show ") : (hide ? "Hiding " : "Showing ")) + p + what
+                    + (already ? " (" + already + " already " + word + ")" : "")
             }
             case "set_size":
                 return res ? (res.size === "auto" ? "Auto-fit " + p + what : `Set ${p}${what} to ${res.size} px`) : (done ? "Resize " : "Resizing ") + what;

@@ -97,6 +97,19 @@ try {
   await undo();
   s = await state();
   check('... undo again: nothing hidden', !s.config.colhidden || Object.keys(s.config.colhidden).length === 0, JSON.stringify(s.config.colhidden));
+  // the result says what was already hidden; a request that changes nothing records no undo
+  await run('hide_show_rows_columns', { type: 'columns', range: 'C:D', action: 'hide' });
+  r = await run('hide_show_rows_columns', { type: 'columns', range: 'B:D', action: 'hide' });
+  check('hide B:D with C:D hidden: says only B changed', r.ok && r.result.hidden === 'B' && r.result.alreadyHidden === 'C:D' && r.result.changed === undefined, JSON.stringify(r));
+  r = await run('hide_show_rows_columns', { type: 'columns', range: 'C', action: 'hide' });
+  check('hide C again: changed false', r.ok && r.result.changed === false && r.result.alreadyHidden === 'C' && !('hidden' in r.result), JSON.stringify(r));
+  r = await run('get_sheet_overview', {});
+  check('the context lists hidden columns', r.ok && JSON.stringify(r.result.hiddenColumns) === '["B:D"]' && !('hiddenRows' in r.result), JSON.stringify([r.result.hiddenColumns, r.result.hiddenRows]));
+  r = await run('hide_show_rows_columns', { type: 'columns', range: 'E', action: 'show' });
+  check('show a column that is not hidden: changed false', r.ok && r.result.changed === false && r.result.alreadyShown === 'E', JSON.stringify(r));
+  await undo(); await undo();
+  s = await state();
+  check('... two undos clear both real hides (no-ops added no undo entries)', !s.config.colhidden || Object.keys(s.config.colhidden).length === 0, JSON.stringify(s.config.colhidden));
 
   // ---- size
   r = await run('set_size', { type: 'rows', range: '1:2', size: 40 });
@@ -219,12 +232,12 @@ try {
   check('Stop while the card is open: cancelled, nothing deleted, the panel is free again', s.rows === 40 && cardText === 'Cancelled.', cardText);
 
   const before = await state();
-  await send('/run [["insert_rows_columns",{"type":"rows","at":"1"}],["write_range",{"range":"A1","values":[["Report"]]}],["format_range",{"range":"A1","bold":true}],["set_size",{"type":"rows","range":"1","size":30}],["hide_show_rows_columns",{"type":"columns","range":"C","action":"hide"}]]');
+  await send('/run [["insert_rows_columns",{"type":"rows","at":"1"}],["write_range",{"range":"A1","values":[["Report"]]}],["format_range",{"range":"A1","bold":true}],["set_size",{"type":"rows","range":"1","size":30}],["hide_show_rows_columns",{"type":"columns","range":"C","action":"hide"}],["hide_show_rows_columns",{"type":"columns","range":"C","action":"hide"}]]');
   await idle();
   s = await state();
-  const tools = await page.evaluate(() => [...document.querySelectorAll('#luckysheet-ai-panel .lsai-tool')].slice(-5).map(e => e.textContent));
-  check('a mixed turn of 5 tools ran', s.rows === 41 && s.a[0] === 'Report' && s.config.rowlen[0] === 30 && s.config.colhidden[2] === 0, JSON.stringify(tools));
-  check('panel lines', JSON.stringify(tools) === JSON.stringify(['✓Inserted 1 row above 1', '✓Wrote A1', '✓Made A1 bold', '✓Set row 1 to 30 px', '✓Hid column C']), JSON.stringify(tools));
+  const tools = await page.evaluate(() => [...document.querySelectorAll('#luckysheet-ai-panel .lsai-tool')].slice(-6).map(e => e.textContent));
+  check('a mixed turn of 6 tools ran', s.rows === 41 && s.a[0] === 'Report' && s.config.rowlen[0] === 30 && s.config.colhidden[2] === 0, JSON.stringify(tools));
+  check('panel lines', JSON.stringify(tools) === JSON.stringify(['✓Inserted 1 row above 1', '✓Wrote A1', '✓Made A1 bold', '✓Set row 1 to 30 px', '✓Hid column C', '✓Already hidden: column C']), JSON.stringify(tools));
   await undo();
   s = await state();
   check('ONE undo reverts the whole mixed turn', s.rows === 40 && s.a[0] === 'Label' && JSON.stringify(s.a) === JSON.stringify(before.a) && (!s.config.colhidden || s.config.colhidden[2] == null) && (!s.config.rowlen || s.config.rowlen[0] === before.config.rowlen?.[0]), JSON.stringify([s.rows, s.a[0], s.config.colhidden, s.config.rowlen]));

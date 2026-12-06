@@ -4,7 +4,7 @@
     "group": "core",
     "kind": "read",
     "destructive": false,
-    "description": "Get the workbook's sheets with their used sizes, the active sheet's used range, header row and first 5 data rows, and the selection. Use it only when the context in the message is missing or out of date.",
+    "description": "Get the workbook's sheets with their used sizes, the active sheet's used range, header row and first 5 data rows, hidden rows/columns, and the selection. Use it only when the context in the message is missing or out of date.",
     "input_schema": {
       "type": "object",
       "properties": {},
@@ -251,7 +251,7 @@
     "group": "structure",
     "kind": "write",
     "destructive": false,
-    "description": "Hide or show (unhide) rows or columns.",
+    "description": "Hide or show (unhide) rows or columns. The result lists what changed and what was already hidden/shown (changed: false when nothing changed).",
     "input_schema": {
       "type": "object",
       "properties": {

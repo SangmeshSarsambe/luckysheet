@@ -23,7 +23,7 @@ decisions made while building, session by session.
 
 > **Since 2026-12-02 the host app is WFM_Solutions** (`WFM_Solutions-main/WFM_Solutions.Web`,
 > branch `feature/ai-assistant`). The same `Ai/` code was moved there, and ls-server is retired.
-> The provider we use is Claude (Anthropic), not OpenAI. Paths below are as they were in session 2.
+> The provider we use is OpenAI (decided 2026-12-06; there is no Claude API). Until the key is set, Fake and Local are used. Paths below are as they were in session 2.
 
 ### The host app
 No existing ASP.NET MVC app for the spreadsheet was found, so a new one was created:
@@ -52,7 +52,7 @@ It can be merged into the real host app later. Everything AI-related is in `Ai/`
 | File | Purpose |
 |---|---|
 | `Ai/AiOptions.cs` | The `Ai` section: Provider, Model, Endpoint, ApiKey (secret), MaxOutputTokens, TimeoutSeconds, ToolsPath, MaxRounds, MaxMessageChars |
-| `Ai/Providers/ChatClientFactory.cs` | Builds the `IChatClient` for the provider: Fake, OpenAI, and later AzureOpenAI/Anthropic (which give a clear "not implemented" error for now). The client is created on first use, so the site starts even without a key. A missing setting gives an `AiConfigurationException` that names the setting. |
+| `Ai/Providers/ChatClientFactory.cs` | Builds the `IChatClient` for the provider: Fake, Local and OpenAI. AzureOpenAI and Anthropic are only reserved names that give a clear "not implemented" error; neither is planned. The client is created on first use, so the site starts even without a key. A missing setting gives an `AiConfigurationException` that names the setting. |
 | `Ai/Providers/FakeChatClient.cs` | Echoes `(fake) You said: …`. Its constructor accepts a scripted responder (for session 3's scripted tool calls and for tests). |
 | `Ai/Providers/InstrumentedChatClient.cs` | Wraps every provider: the default `MaxOutputTokens`, the per-call timeout (which becomes a `TimeoutException`), and one log line per call (provider, model, input/output tokens, ms). It never logs keys or content. |
 | `Ai/Services/AiPingService.cs`, `Ai/Dtos/PingDtos.cs`, `Controllers/AiController.cs` | **Temporary** `POST /ai/ping {text}` → `{reply, provider, model}`, Development only. Errors are `{error}` with 400, 503 (configuration), 504 (timeout) or 502 (provider: 401 key, 404 model, 429 rate/credit). **Remove in session 3.** |
@@ -168,7 +168,7 @@ Tests:
   - With all 10 tools, the tool text is about 1,450 tokens on every call.
   - With only core loaded, it's about 790. That's about 45% less whenever the structure tools aren't needed.
   - When they are needed, it costs one extra model round inside the same request.
-  - Real numbers wait for the Claude provider.
+  - Real numbers wait for the OpenAI key.
 
 ### Rows and columns tools (group `structure`, `src/engine/ai-tools-structure.js`)
 | Tool | Notes |
@@ -196,3 +196,20 @@ Tests:
   - one undo and one redo for a mixed 5-tool turn
 - WFM `dotnet test`: 35, of which 6 are tool-group tests
 - WFM end to end, "insert a row at the top": the server loaded the group, the browser inserted, and one undo removed the row
+
+## Local provider (testing without an API key) and hidden rows/columns
+
+- **WFM `Ai:Provider = Local`** (`Ai/Providers/LocalReceiverClient.cs`) is for testing without an API key.
+  - It sends the same OpenAI Chat Completions requests as the OpenAI provider to `Ai:LocalEndpoint` (default `http://localhost:8787/v1`).
+  - It needs no key, has its own timeout (`Ai:LocalTimeoutSeconds`, default 900) and makes no retries.
+  - The OpenAI provider is unchanged. To switch to OpenAI, set `Ai:Provider = OpenAI`, `Ai:ApiKey` and `Ai:Model`.
+- **`tools/local-llm-receiver.mjs`** is the receiver the `Local` provider talks to. Its answers are written by hand.
+  - `serve --dir D` saves each request and holds it open.
+  - `next --dir D` prints a compact digest of the next waiting request.
+  - Answer it by writing `D/responses/<id>.json` as `{"text": ...}` or `{"calls": [["tool", {args}], ...]}`.
+  - Token counts from this receiver are estimates.
+- **Hidden rows and columns:**
+  - The sheet context and `get_sheet_overview` list `hiddenRows` / `hiddenColumns` of the active sheet as spans, at most 20 plus "+N more". The keys are left out when nothing is hidden.
+  - `hide_show_rows_columns` reports `hidden`/`shown` (what changed) and `alreadyHidden`/`alreadyShown`.
+  - If nothing changes, the result has `changed: false`, no undo entry is recorded, and the panel shows "Already hidden: ...".
+  - Found with the Local test on plan 3, where C:CK are hidden: "hide D:F" claimed success while changing nothing.
