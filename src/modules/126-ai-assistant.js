@@ -19,7 +19,7 @@ import { lazyInit } from "./000-runtime-header.js";
 import { Sl, settings } from "./001-Sl.config.js";
 import { Ze, store } from "./002-Ze.store.js";
 import { $t, rr } from "./054-rr.js";
-import { runTool, toolSummary, toolEntry, toolConfirm, buildContext, beginAiBatch, endAiBatch, aiToolCatalog } from "../engine/ai-tools.js";
+import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBatch, aiToolCatalog } from "../engine/ai-tools.js";
 
     const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true };
     const PANEL_ID = "luckysheet-ai-panel";
@@ -315,12 +315,13 @@ import { runTool, toolSummary, toolEntry, toolConfirm, buildContext, beginAiBatc
     //   { type: "done" }                               the turn is over
     // and may call ctx.confirm({ title, detail }) -> Promise<boolean> before destructive tools.
     // run one tool call with its panel line; returns the result for the server.
-    // Destructive tools (catalog "destructive": true) ask the user first; Cancel is reported
-    // to the model as a failed call, so it can explain or try something else.
+    // Destructive tools (catalog "destructive": true) and some risky calls (toolConfirm) ask
+    // the user first; Cancel is reported to the model as a failed call, so it can explain or
+    // try something else.
     async function runCall(id, name, args, onEvent, signal) {
         onEvent({ type: "toolStart", id, name, summary: toolSummary(name, args) });
-        const entry = toolEntry(name);
-        if (entry && entry.destructive && !(await confirmAction({ ...toolConfirm(name, args), signal }))) {
+        const ask = toolConfirm(name, args);
+        if (ask && !(await confirmAction({ ...ask, signal }))) {
             if (signal && signal.aborted)
                 throw abortError();
             const error = "The user cancelled this action; nothing was changed.";

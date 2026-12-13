@@ -20,6 +20,7 @@ import { sheetManage } from "../modules/077-gl.sheet-manage.js";
 import { Wc as api } from "../modules/092-pa.js";
 import { validateArgs, parseA1, splitSheet, rangeText, a1Of, isColor, spansText } from "./ai-args.js";
 import { structureTools } from "./ai-tools-structure.js";
+import { dataTools } from "./ai-tools-data.js";
 
 export const aiToolCatalog = catalog;
 
@@ -379,13 +380,15 @@ function formatRange(args) {
 
 // tools of the other groups get the shared helpers (no circular import)
 const structure = structureTools({ fail, findSheet, sheetSize, onSheet });
+const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 
 const HANDLERS = {
     get_sheet_overview: () => buildContext(),
     read_range: readRange,
     write_range: writeRange,
     format_range: formatRange,
-    ...structure.handlers
+    ...structure.handlers,
+    ...data.handlers
 };
 
 // the catalog entry (null for an unknown name)
@@ -393,9 +396,15 @@ export function toolEntry(name) {
     return entryOf(name)
 }
 
-// { title, detail, applyLabel } for the panel's confirm card before a destructive tool
+// { title, detail, applyLabel } for the panel's confirm card, or null when the call needs no
+// confirmation: tools marked destructive always ask; some others ask depending on the
+// arguments (clear_range of 500+ values, a merge that deletes values)
 export function toolConfirm(name, args) {
-    return structure.confirmText(name, args || {}) || { title: "Run " + name + "?", detail: "" }
+    args = args || {};
+    const entry = entryOf(name);
+    if (entry && entry.destructive)
+        return structure.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
+    return entry ? data.confirmText(name, args) : null
 }
 
 function entryOf(name) {
@@ -466,7 +475,8 @@ export function toolSummary(name, args, done) {
             return "Made " + sheetPrefix(findSafe(res.sheet)) + res.formatted + " " + words.join(", ")
         }
         default:
-            return structure.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet))) || (done ? "" : "Running ") + name
+            return structure.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
+                || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet))) || (done ? "" : "Running ") + name
     }
 }
 

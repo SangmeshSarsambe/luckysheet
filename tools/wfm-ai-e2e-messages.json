@@ -8,5 +8,11 @@
  "Hide columns D to F",
  "Group rows 10 to 20",
  "Delete row 7",
- "Make columns D to O 90 pixels wide"
+ "Make columns D to O 90 pixels wide",
+ "Replace Locked with Unlocked in row 1",
+ "How many cells say Client Forecast across all sheets?",
+ "Turn on the filter with row 4 as the header row",
+ "Clear the formats in column G",
+ "Merge A1:B1",
+ "Sort rows 7 to 12 by column A, Z to A"
 ]

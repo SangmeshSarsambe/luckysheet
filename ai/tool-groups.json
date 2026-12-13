@@ -6,5 +6,9 @@
   {
     "name": "structure",
     "description": "Insert, delete, hide/show, resize, freeze and group (outline) rows and columns."
+  },
+  {
+    "name": "data",
+    "description": "Clear, merge/unmerge, find and replace, sort and filter cells."
   }
 ]

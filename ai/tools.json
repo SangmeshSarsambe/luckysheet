@@ -406,5 +406,199 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "clear_range",
+    "group": "data",
+    "kind": "write",
+    "destructive": false,
+    "description": "Clear cells: what \"values\" keeps formatting, \"formats\" keeps values, \"all\" clears both. Whole columns/rows (\"G:G\", \"3:5\") work. The user is asked first when 500+ values would be cleared.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"B2:D20\", \"G:G\" or \"3:5\"."
+        },
+        "what": {
+          "type": "string",
+          "enum": [
+            "all",
+            "values",
+            "formats"
+          ]
+        }
+      },
+      "required": [
+        "range",
+        "what"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merge_cells",
+    "group": "data",
+    "kind": "write",
+    "destructive": false,
+    "description": "Merge or unmerge cells. merge = one cell for the whole range, merge_rows = each row separately, merge_columns = each column separately. Only the first value of each merged area is kept (the user is asked first).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"A1:D1\"."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "merge",
+            "merge_rows",
+            "merge_columns",
+            "unmerge"
+          ]
+        }
+      },
+      "required": [
+        "range",
+        "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "find_replace",
+    "group": "data",
+    "kind": "write",
+    "destructive": false,
+    "description": "Find cells containing text, or replace it when replace is given (\"\" deletes the text). Searches the active sheet, a sheet, a range, or allSheets. * and ? are wildcards (~* for a literal *). Formulas are only searched and changed with inFormulas:true.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "Optional A1 range to limit the search."
+        },
+        "allSheets": {
+          "type": "boolean"
+        },
+        "find": {
+          "type": "string"
+        },
+        "replace": {
+          "type": "string"
+        },
+        "matchCase": {
+          "type": "boolean"
+        },
+        "wholeCell": {
+          "type": "boolean",
+          "description": "Match the whole cell text only."
+        },
+        "inFormulas": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "find"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "sort_range",
+    "group": "data",
+    "kind": "write",
+    "destructive": false,
+    "description": "Sort the rows of a table by one or more columns (first key first). Give the whole table range; hasHeader:true keeps its first row in place.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "The table, e.g. \"A1:F200\" or \"A:F\"."
+        },
+        "hasHeader": {
+          "type": "boolean"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string",
+                "description": "Column letter inside the range."
+              },
+              "order": {
+                "type": "string",
+                "enum": [
+                  "asc",
+                  "desc"
+                ]
+              }
+            },
+            "required": [
+              "column",
+              "order"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "range",
+        "hasHeader",
+        "keys"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "filter_range",
+    "group": "data",
+    "kind": "write",
+    "destructive": false,
+    "description": "Turn the filter (dropdowns in the header row) on for a table, or off. range is the table with its header row; a header row alone extends to the last used row.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "For on: the table, e.g. \"A1:F200\" or \"A1:F1\"."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off"
+          ]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

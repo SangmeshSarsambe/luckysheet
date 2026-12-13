@@ -213,3 +213,39 @@ Tests:
   - `hide_show_rows_columns` reports `hidden`/`shown` (what changed) and `alreadyHidden`/`alreadyShown`.
   - If nothing changes, the result has `changed: false`, no undo entry is recorded, and the panel shows "Already hidden: ...".
   - Found with the Local test on plan 3, where C:CK are hidden: "hide D:F" claimed success while changing nothing.
+
+## Session 6: data editing tools
+
+Group `data`, `src/engine/ai-tools-data.js` (registered like the structure tools, through the kit in `ai-tools.js`).
+
+| Tool | Notes |
+|---|---|
+| `clear_range {sheet?, range, what}` | `what` is required: `values` (keeps formatting; `clearRange` API, recalculates dependents), `formats` (keeps values: style attributes removed, number format back to General with the shown text recomputed, rich text made plain, borders covered by a `border-none` entry), or `all`. Whole rows/columns work. A cleared area with nothing in it returns `changed: false`. |
+| `merge_cells {sheet?, range, action}` | `merge` / `merge_rows` / `merge_columns` / `unmerge` (API `all` / `horizontal` / `vertical`, `cancelRangeMerge`). Merged cells already inside the range are unmerged first (the API would otherwise toggle them off). A merge that only partly overlaps the range is refused. `valuesRemoved` says how many values the merge deleted. |
+| `find_replace {sheet? \| range? \| allSheets, find, replace?, matchCase?, wholeCell?, inFormulas?}` | Uses the Find & Replace dialog's own matching (`engine/find-replace.js`: Excel wildcards `* ? ~`) through a new dialog-free `aiRun` in `091-Vo.search-replace.js`. Without `replace` it only finds: `found`, up to 20 example cells (10 with allSheets) and, with allSheets, `bySheet` counts. With `replace` it changes constant cells only, unless `inFormulas: true`; `skippedFormulas` and `unchanged` (locked cells, or matches only in the shown text) are reported. Hidden sheets are skipped. |
+| `sort_range {sheet?, range, hasHeader, keys}` | `setRangeSortMulti`. That API applies the keys one after another with a stable sort, so the keys are passed in reverse (the first key wins). Whole columns stop at the used rows. Refused when the sort area holds merged cells, or with sheet protection flag `sort`. Formulas inside the sorted rows move as they are (like the toolbar sort). |
+| `filter_range {sheet?, range?, action}` | `on`: a header row alone extends down to the last used row; whole columns start at the first used row. An existing filter is replaced. Records the engine's `filtershow` undo. `off`: `clearFilterExec` (extracted from the filter menu's "Clear filter" in `044-kn.js`) with `keepHidden`: only the rows the filter hid are shown again, rows the user hid stay hidden. Column conditions are not supported (the engine has no API for them; the UI keeps them in DOM data attributes). |
+
+- Confirmation (`toolConfirm` in `ai-tools.js` now returns `null` when no card is needed; the panel asks whenever it returns a card):
+  - catalog `destructive: true` tools, as before
+  - `clear_range` of 500 or more values (not for `formats`)
+  - `merge_cells` that would delete values
+  - a call that is going to fail (a partly covered merge) does not ask
+- Engine changes:
+  - `079-Fo.js` (fix): undoing "filter on" removed the dropdowns but left the sheet's `filter_select`, so the filter came back on the next sheet switch.
+  - `044-kn.js`: the "Clear filter" handler became `clearFilterExec(check, keepHidden)`; the menu item behaves as before (it still shows **every** hidden row, unlike Excel).
+  - `091-Vo.search-replace.js`: `Ar.aiRun(o)` (no dialog, no tooltips, the active sheet and selection are kept).
+- Panel lines: "Cleared formats in G1:G246", "Merged each row of A13:C14", `Replaced "USA" → "US" in 4 cells`, `Found 3 cells with "Mexico"`, "Sorted A2:D11 by D desc", "Turned on the filter for A1:D11".
+
+Tests:
+- `npm test`: 131 (catalog: every tool's group has a line in `ai/tool-groups.json`; nested sort-key validation)
+- `node tools/ai-data-test.mjs`: 77 (every tool and its undo, 17 argument errors, protection, both confirm cards with Apply/Cancel, a mixed 6-tool turn with one undo and one redo)
+- WFM `dotnet test`: 37 (group tests now expect `structure, data`)
+- `tools/wfm-ai-e2e.mjs` now also hashes the filter, and when one undo does not restore the sheet exactly it reports whether everything but formula results was restored (see the note below).
+
+Local run on plan 3 (Rider_IND), answered by hand through `tools/local-llm-receiver.mjs`: replace in row 1 (94 cells, mostly in the hidden C:CK), count "Client Forecast" across sheets (47), filter with row 4 as header, clear formats in column G, merge A1:B1 (refused: A1 is inside the merged A1:A5; the model asks), sort rows 7-12. One undo each, nothing saved, no page errors. About 2.1k input tokens for the first call of a chat, 3.0-3.9k once the data group is loaded (estimates). It found:
+- the filter refused a header row crossing a merged cell; Excel allows it, so filters no longer check merges
+- the merge confirm card appeared for a call that then failed
+- "how many ... across all sheets" needed counts per sheet (`bySheet`)
+
+Note: on plan 3, inserting a row recalculates 28 formulas whose saved values were stale (for example `=EA150/EA149` saved as 1.0646, recalculated as 1). One undo restores every cell's content; the e2e marks such cases "all but formula results: true". The same happens with the session 5 bundle.

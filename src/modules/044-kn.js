@@ -139,6 +139,62 @@ import { En, ht, sn } from "./099-ht.js";
                 filter_save: store.luckysheet_filter_save
             })
     }
+    // the active sheet's hidden rows without the ones its filter hid
+    function lsUnfilteredRows(hidden) {
+        let out = Object.assign({}, hidden || {}), f = store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter || {};
+        for (let k in f)
+            f[k] && f[k].rowhidden && Object.keys(f[k].rowhidden).forEach(r => delete out[r]);
+        return out
+    }
+    // (custom) "Clear filter" (the filter menu item), also used by the AI tool filter_range
+    // (engine/ai-tools-data.js) with check = false: it checks protection itself, silently.
+    // Removes the filter of the active sheet, shows its filtered rows, records undo.
+    // keepHidden: show only the rows the filter hid (Excel); the menu item shows every row.
+    function clearFilterExec(check = !0, keepHidden = !1) {
+        if (check && !It(store.currentSheetIndex, "filter"))
+            return;
+        $("#luckysheet-filter-menu .luckysheet-filter-selected-input").hide().find("input").val(),
+            $("#luckysheet-filter-selected span").data("type", "0").data("type", null).text(getLocale().filter.conditionNone);
+        let s = {};
+        s.type = "datachangeAll_filter_clear",
+            s.sheetIndex = store.currentSheetIndex,
+            s.config = lsDeepCopyObject(store.config),
+            store.config.rowhidden = keepHidden ? lsUnfilteredRows(store.config.rowhidden) : {},
+            // (custom) clearing the filter must not show rows of collapsed groups
+            outlineHooks.reapply(store.config),
+            s.curconfig = lsDeepCopyObject(store.config),
+            s.filter_save = lsDeepCopyObject(store.luckysheet_filter_save);
+        let u = [];
+        $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function () {
+            let d = $(this)
+                , f = d.hasClass("luckysheet-filter-options-active")
+                , m = Ln.parseJsonParm(d.data("rowhidden"))
+                , g = Ln.parseJsonParm(d.data("caljs"));
+            u.push({
+                optionstate: f,
+                rowhidden: m,
+                caljs: g,
+                str: d.data("str"),
+                edr: d.data("edr"),
+                cindex: d.data("cindex"),
+                stc: d.data("stc"),
+                edc: d.data("edc")
+            })
+        }),
+            s.optiongroups = u,
+            store.jfundo.length = 0,
+            store.jfredo.push(s),
+            $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
+            $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter = null,
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select = null,
+            server.saveParam("fsc", store.currentSheetIndex, null),
+            store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
+            server.saveParam("cg", store.currentSheetIndex, store.config.rowhidden || {}, {
+                k: "rowhidden"
+            }),
+            Ct(store.flowdata.length, store.flowdata[0].length)
+    }
     function Dl(e, n) {
         if ($("#luckysheet-filter-selected-sheet" + store.currentSheetIndex).remove(),
             $("#luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
@@ -662,49 +718,7 @@ import { En, ht, sn } from "./099-ht.js";
                     })
             }),
             $("#luckysheet-filter-initial").click(function () {
-                if (!It(store.currentSheetIndex, "filter"))
-                    return;
-                $("#luckysheet-filter-menu .luckysheet-filter-selected-input").hide().find("input").val(),
-                    $("#luckysheet-filter-selected span").data("type", "0").data("type", null).text(t.conditionNone);
-                let s = {};
-                s.type = "datachangeAll_filter_clear",
-                    s.sheetIndex = store.currentSheetIndex,
-                    s.config = lsDeepCopyObject(store.config),
-                    store.config.rowhidden = {},
-                    // (custom) clearing the filter must not show rows of collapsed groups
-                    outlineHooks.reapply(store.config),
-                    s.curconfig = lsDeepCopyObject(store.config),
-                    s.filter_save = lsDeepCopyObject(store.luckysheet_filter_save);
-                let u = [];
-                $("#luckysheet-filter-options-sheet" + store.currentSheetIndex + " .luckysheet-filter-options").each(function () {
-                    let d = $(this)
-                        , f = d.hasClass("luckysheet-filter-options-active")
-                        , m = Ln.parseJsonParm(d.data("rowhidden"))
-                        , g = Ln.parseJsonParm(d.data("caljs"));
-                    u.push({
-                        optionstate: f,
-                        rowhidden: m,
-                        caljs: g,
-                        str: d.data("str"),
-                        edr: d.data("edr"),
-                        cindex: d.data("cindex"),
-                        stc: d.data("stc"),
-                        edc: d.data("edc")
-                    })
-                }),
-                    s.optiongroups = u,
-                    store.jfundo.length = 0,
-                    store.jfredo.push(s),
-                    $("#luckysheet-filter-selected-sheet" + store.currentSheetIndex + ", #luckysheet-filter-options-sheet" + store.currentSheetIndex).remove(),
-                    $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide(),
-                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter = null,
-                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].filter_select = null,
-                    server.saveParam("fsc", store.currentSheetIndex, null),
-                    store.luckysheetfile[sheetPosition(store.currentSheetIndex)].config = store.config,
-                    server.saveParam("cg", store.currentSheetIndex, store.config.rowhidden || {}, {
-                        k: "rowhidden"
-                    }),
-                    Ct(store.flowdata.length, store.flowdata[0].length)
+                clearFilterExec()
             }),
             $("#luckysheet-filter-byvalue-input").on("input propertychange", function () {
                 let s = $(this).val().toString();
@@ -919,4 +933,4 @@ import { En, ht, sn } from "./099-ht.js";
     }
     );
 
-export { Dl, Qd, Si, kn, zn };
+export { Dl, Qd, Si, kn, zn, clearFilterExec };

@@ -417,6 +417,38 @@ import { buildMatcher, cellSearchText, rawText, sortByRows, nextIndex } from "..
                     $d("#searchAllbox").is(":visible") && $d("#searchAllbox").hide();
                     say(total ? xe(L("replaceDoneTip"), { xlength: total }) : L("noReplceTip"));
                     return total
+                },
+                // (custom) for the AI tool find_replace (engine/ai-tools-data.js): no dialog, no
+                // tooltips, no selection change.
+                //   o: { text, replacement (null = find only), matchCase, wholeCell,
+                //        inFormulas (false: formula cells are matched by their shown value and
+                //        never changed), files: [sheet file], range: {row, column} | null }
+                //   -> { error } | { sheets: [{ file, found: [{ r, c }], replaced, skippedFormulas }] }
+                // Replacing is one undo step per sheet (the caller batches them).
+                aiRun: function (o) {
+                    const m = buildMatcher(o.text, { matchCase: !!o.matchCase, wholeCell: !!o.wholeCell });
+                    if (m.error) return { error: m.error };
+                    const lookIn = o.inFormulas ? "formulas" : "values";
+                    const start = store.currentSheetIndex;
+                    const out = [];
+                    try {
+                        for (const f of o.files) {
+                            let found = matchesIn(f, m, { lookIn }, o.range ? [o.range] : null), all = found.length;
+                            if (o.replacement != null && !o.inFormulas) {
+                                const g = gridOf(f);
+                                found = found.filter(({ r, c }) => { const cell = g[r][c]; return !(cell && typeof cell === "object" && cell.f) })
+                            }
+                            let replaced = 0;
+                            if (o.replacement != null && found.length) {
+                                f.index != store.currentSheetIndex && sheetManage.changeSheetExec(f.index);
+                                replaced = replaceInCurrentSheet(found, m, o.replacement)
+                            }
+                            out.push({ file: f, found, replaced, skippedFormulas: all - found.length })
+                        }
+                    } finally {
+                        store.currentSheetIndex != start && sheetManage.hasSheet(start) && sheetManage.changeSheetExec(start)
+                    }
+                    return { sheets: out }
                 }
             },
             Ar = Bp

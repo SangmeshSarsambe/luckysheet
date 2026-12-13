@@ -303,6 +303,9 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         $("#luckysheet-filter-menu, #luckysheet-filter-submenu").hide()
                 } else if (n.type == "filtershow")
                     $("#luckysheet-filter-selected-sheet" + n.sheetIndex + ", #luckysheet-filter-options-sheet" + n.sheetIndex).remove(),
+                        // (custom fix) the sheet kept its filter range, so the filter came back
+                        // on the next sheet switch
+                        store.luckysheetfile[sheetPosition(n.sheetIndex)] && (store.luckysheetfile[sheetPosition(n.sheetIndex)].filter_select = null),
                         server.allowUpdate && server.saveParam("all", n.sheetIndex, null, {
                             k: "filter_select"
                         });

@@ -20,7 +20,7 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     assert.match(t.name, /^[a-z][a-z0-9_]*$/);
     assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
     assert.ok(['read', 'write'].includes(t.kind));
-    assert.ok(['core', 'structure'].includes(t.group), t.name + ' group');
+    assert.ok(['core', 'structure', 'data'].includes(t.group), t.name + ' group');
     assert.equal(typeof t.destructive, 'boolean');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length < 400, t.name + ' description too long');
@@ -29,8 +29,12 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     walk(t.input_schema, t.name);
   }
   assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range',
-    'insert_rows_columns', 'delete_rows_columns', 'hide_show_rows_columns', 'set_size', 'freeze', 'group_rows_columns']);
-  // only deleting is destructive (the panel asks first)
+    'insert_rows_columns', 'delete_rows_columns', 'hide_show_rows_columns', 'set_size', 'freeze', 'group_rows_columns',
+    'clear_range', 'merge_cells', 'find_replace', 'sort_range', 'filter_range']);
+  // every group has a line in ai/tool-groups.json
+  const groups = JSON.parse(fs.readFileSync('ai/tool-groups.json', 'utf8')).map(g => g.name);
+  for (const t of catalog) assert.ok(groups.includes(t.group), t.name + ' group line');
+  // only deleting is always destructive (clear_range / merge_cells ask depending on the call)
   assert.deepEqual(catalog.filter(t => t.destructive).map(t => t.name), ['delete_rows_columns']);
 });
 
@@ -103,4 +107,13 @@ test('spansText: hidden rows / columns as spans, capped', () => {
   assert.deepEqual(spansText('rows', [9, 4, 5, 6, 5]), ['5:7', '10']);
   assert.deepEqual(spansText('rows', []), []);
   assert.deepEqual(spansText('rows', [0, 2, 4, 6], 2), ['1', '3', '+2 more']);
+});
+
+test('validateArgs: sort keys are checked item by item', () => {
+  const sort = schema('sort_range');
+  assert.equal(validateArgs(sort, { range: 'A1:D9', hasHeader: true, keys: [{ column: 'D', order: 'desc' }, { column: 'A', order: 'asc' }] }), null);
+  assert.match(validateArgs(sort, { range: 'A1:D9', hasHeader: true, keys: [{ column: 'D' }] }), /Missing "keys\[0\]\.order"/);
+  assert.match(validateArgs(sort, { range: 'A1:D9', hasHeader: true, keys: [{ column: 'D', order: 'down' }] }), /keys\[0\]\.order must be one of/);
+  assert.match(validateArgs(sort, { range: 'A1:D9', keys: [] }), /Missing "hasHeader"/);
+  assert.match(validateArgs(schema('clear_range'), { range: 'A1', what: 'everything' }), /what must be one of/);
 });
