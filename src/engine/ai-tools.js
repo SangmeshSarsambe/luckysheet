@@ -126,7 +126,10 @@ export function buildContext() {
         if (f.hide == 1)
             return void hiddenSheets.push(f.name);
         const rd = sheetReader(f);
-        sheets.push({ name: f.name, rows: rd.rows, cols: rd.cols, active: i === activePos });
+        const s = { name: f.name, rows: rd.rows, cols: rd.cols, active: i === activePos };
+        // protected sheets say so, so the model can tell the user before trying to change them
+        f.config && f.config.authority && f.config.authority.sheet == 1 && (s.protected = true);
+        sheets.push(s);
         i === activePos && (active = f, reader = rd)
     });
     const ctx = {

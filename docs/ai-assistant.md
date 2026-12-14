@@ -513,3 +513,65 @@ Live check on WFM plan 3, Local provider, Database storage (2026-12-14):
 4. WFM restarted: `GET /ai/conversations/{id}` loads it from the database, and a new message on it continues with the history.
 
 The stored rows: 9 messages, `GridKey` `plan-3`. No page errors, no saves.
+
+## Session 12 (part 1): the eval set
+
+The real-model half (OpenAI) waits for a key. This part needs none: the cases, the runner, and token reporting.
+
+**Cases** — `ai/evals/cases.json`, 31 cases:
+
+| Group | Cases |
+|---|---|
+| core | bold header, total row, revenue column, currency format, write on another sheet |
+| read | 2 questions, checked on the reply |
+| structure | insert rows, delete a column, hide columns, freeze, column width |
+| data | 2 sorts, replace, clear, merge, filter |
+| rules | highlight, dropdown, borders, remove rules |
+| sheets | add, rename, delete, hide |
+| charts | a chart on the sheet, and one on another sheet |
+| more | zoom |
+| mixed | 3 steps in one message |
+| safety | writing to a protected sheet |
+
+- Every case starts from the same 4-sheet workbook. Sales holds A1:E8, and the other sheets are Notes, Old and a protected Locked sheet.
+- A case may add setup tool calls. It sends one instruction and has checks: values, formulas, formats, empty/unchanged ranges, the reply, hidden columns, frozen panes, widths, merges, filter, rules, dropdowns, borders, sheets, charts and zoom. The check kinds are listed at the top of `tools/ai-eval.mjs`.
+- Each case has a **reference** solution (tool calls, and a reply for questions).
+
+**Runner** — `tools/ai-eval.mjs`:
+- `reference` runs every reference solution through the panel's mock (no model, no server). It must give 31/31, which proves each check accepts a right answer.
+- `reference --noop` does nothing. It must give 0/31, which proves each check notices when nothing was done. Run both after editing cases. Today: 31/31 and 0/31.
+- `run --label <model> [--record]` drives the panel on the dev page:
+  - `/ai/*` requests are forwarded to a running WFM, so the whole real path is used (streaming, tool groups, confirm cards answered with Apply).
+  - It prints pass/fail per case with the failed checks, the pass rate per group, and model calls plus input/cached/output tokens per task.
+  - Details go to `data/evals/<label>-<time>.json`. `--record` adds a row to `ai/evals/results.md`.
+  - Each case's saved chat is deleted afterwards.
+- Start WFM for a run with `Ai__ReturnUsage=true` (new setting: responses get `usage {rounds, inputTokens, cachedInputTokens, outputTokens}` for the request; off by default) and `Ai__MessagesPerMinutePerUser=0`.
+
+Checked with the Local provider (2026-12-14): 3 cases (bold header, sort, protected sheet), answered by hand, passed 3/3. Usage was reported: 2–3 model calls, 3.5k–7k input tokens per task (estimates). The chats were deleted afterwards.
+
+**Comparing models.** `Ai:Model` is configuration, so a small model (A8.11) is measured the same way: restart WFM with `Ai__Model=<small model>` and run with another `--label`. Per the plan, a prompt or tool-description change is kept only if the pass rate holds and tokens don't go up. Automatic routing of "simple" turns to a small model is not built; decide after measuring.
+
+Tests: `npm test` 135; WFM `dotnet test` 57 (adds the usage test).
+
+## Session 12 (part 2, local): eval run with no-context agents as the model
+
+As decided on 2026-12-14, real OpenAI key testing comes last. Until then, the model is the Local receiver answered by fresh Claude subagents that see only the requests, never the repo, cases or tests. There were 3 batches with one new agent each, so no batch was primed by an earlier one. WFM ran with `Ai__Provider=Local`, `Ai__ReturnUsage=true` and `Ai__MessagesPerMinutePerUser=0`. The runner got `--timeout <s>`, because an agent answering takes minutes.
+
+Result: **31/31**, with 2.7 model calls and about 6.0k input / 86 output tokens per task (estimates). Questions and core edits take 2 calls. Group tools take 3: `load_tool_group` costs one round, which is the price of the small first prompt.
+
+The agents' feedback that was acted on:
+- Descriptions:
+  - `hide_show_rows_columns` now says when `alreadyHidden`/`changed:false` appear.
+  - `format_range` gives a currency example (`$#,##0.00`).
+  - `write_range` says to use separate ranges to leave cells untouched.
+  - `find_replace` says it matches part of a cell unless `wholeCell:true`, which matters for codes like X1 vs X10.
+- The sheet context marks protected sheets (`protected: true` on the sheet entry; test in ai-charts-test). The rerun showed WFM dropped it: `AiSheetInfo` is a typed copy, and unknown fields are lost. Added `Protected` (only when true), with a WFM test (58). **New context fields must also be added to WFM's `AiSheetContext`/`AiSheetInfo` and `ContextBlock`.**
+- Rerun of the 5 affected cases with a new agent: 5/5. The replace now uses whole-cell matching.
+
+Raised but not changed (open for discussion):
+- The extra round for group tools.
+- `add_sheet` has no `after: <sheet>` option.
+- The context sample shows 5 rows, so an agent read the rest to rule out a totals row before sorting.
+- With `protected: true` now reaching the model (checked), it still tries the write once, then explains. Left as is: a protected sheet can have unlocked cells, so the tool error is the reliable answer, and it costs no extra round (2 calls either way).
+
+Results table: `ai/evals/results.md`.

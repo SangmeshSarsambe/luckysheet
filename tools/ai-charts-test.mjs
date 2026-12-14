@@ -64,6 +64,7 @@ try {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   // ---- insert_chart
+  { const c = await run('get_sheet_overview', {}); check('context marks the protected sheet (and only it)', c.ok && c.result.sheets.find(s => s.name === 'Locked')?.protected === true && c.result.sheets.filter(s => s.protected).length === 1, JSON.stringify(c.result && c.result.sheets)); }
   let r = await run('insert_chart', { range: 'A1:C13', title: 'Sales and costs' });
   const id1 = r.ok && r.result.chartId;
   check('insert column chart of A1:C13: series found, right of the data', r.ok && r.result.type === 'column' && same(r.result.series, ['Sales', 'Costs']) && r.result.categories === 12 && r.result.data === 'A1:C13' && r.result.anchor === 'D1' && !r.result.warning, JSON.stringify(r));

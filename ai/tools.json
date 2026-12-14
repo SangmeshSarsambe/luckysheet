@@ -57,7 +57,7 @@
     "group": "core",
     "kind": "write",
     "destructive": false,
-    "description": "Write values into cells, row by row. Strings starting with = are formulas (e.g. \"=SUM(E2:E20)\"), null clears a cell. range may be just the top-left cell; a full range must match the size of values.",
+    "description": "Write values into cells, row by row. Strings starting with = are formulas (e.g. \"=SUM(E2:E20)\"), null clears a cell (to leave cells as they are, write separate ranges). range may be just the top-left cell; a full range must match the size of values.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -97,7 +97,7 @@
     "group": "core",
     "kind": "write",
     "destructive": false,
-    "description": "Change the look of cells: font style, colours, size, alignment, wrap, number format and borders. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\" or \"yyyy-MM-dd\".",
+    "description": "Change the look of cells: font style, colours, size, alignment, wrap, number format and borders. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\", \"$#,##0.00\" (currency) or \"yyyy-MM-dd\".",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -288,7 +288,7 @@
     "group": "structure",
     "kind": "write",
     "destructive": false,
-    "description": "Hide or show (unhide) rows or columns. The result lists what changed and what was already hidden/shown (changed: false when nothing changed).",
+    "description": "Hide or show (unhide) rows or columns. The result names what was hidden/shown; alreadyHidden/alreadyShown appear only when some lines were already so, and changed: false only when nothing changed.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -516,7 +516,7 @@
     "group": "data",
     "kind": "write",
     "destructive": false,
-    "description": "Find cells containing text, or replace it when replace is given (\"\" deletes the text). Searches the active sheet, a sheet, a range, or allSheets. * and ? are wildcards (~* for a literal *). Formulas are only searched and changed with inFormulas:true.",
+    "description": "Find cells containing text, or replace it when replace is given (\"\" deletes the text). Matches part of a cell unless wholeCell:true (use it for codes like X1, which would also match X10). Searches the active sheet, a sheet, a range, or allSheets. * and ? are wildcards (~* for a literal *). Formulas are only searched and changed with inFormulas:true.",
     "input_schema": {
       "type": "object",
       "properties": {
