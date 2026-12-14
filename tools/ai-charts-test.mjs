@@ -94,9 +94,10 @@ try {
   r = await run('insert_chart', { range: 'A1:C13', type: 'bar', seriesIn: 'rows' });
   check('seriesIn rows: 12 series, 2 categories', r.ok && r.result.seriesCount === 12 && r.result.categories === 2 && r.result.series.length === 10, JSON.stringify(r));
   await undo();
-  r = await run('insert_chart', { range: 'E1:E5' });
-  check('a range with no numbers: warning', r.ok && /no numbers/.test(r.result.warning || ''), JSON.stringify(r));
-  await undo();
+  { const n0 = await page.evaluate(() => (luckysheet.getluckysheetfile()[0].chart || []).length);
+    r = await run('insert_chart', { range: 'E1:E5' });
+    const n1 = await page.evaluate(() => (luckysheet.getluckysheetfile()[0].chart || []).length);
+    check('a range with no numbers: refused, no empty chart added', !r.ok && /no numbers/.test(r.error || '') && n1 === n0, JSON.stringify([r, n0, n1])); }
 
   // a sheet name with a space at the end (plan 3 has "Monthly Summary HC ")
   r = await run('insert_chart', { range: 'Sum HC!A1:B3' });
@@ -105,8 +106,7 @@ try {
   await undo();
 
   r = await run('insert_chart', { range: 'Hid!A1:B3' });
-  check('numbers only in hidden columns: the warning says so', r.ok && r.result.hidden === 'columns B' && /numbers are in hidden columns B/.test(r.result.warning || ''), JSON.stringify(r));
-  await undo();
+  check('numbers only in hidden columns: refused, and the reason says so', !r.ok && /numbers are in hidden columns B/.test(r.error || ''), JSON.stringify(r));
   r = await run('insert_chart', { range: 'Hid!A1:D3' });
   check('some columns hidden: 2 series, and the hidden one is named', r.ok && r.result.seriesCount === 2 && r.result.warning === 'Hidden columns B are left out of the chart.', JSON.stringify(r));
   await undo();

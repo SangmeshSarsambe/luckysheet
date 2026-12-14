@@ -24,7 +24,7 @@ const STYLE_KEYS = ["bl", "it", "un", "cl", "fc", "bg", "fs", "ff", "ht", "vt", 
 const MERGE_TYPE = { merge: "all", merge_rows: "horizontal", merge_columns: "vertical" };
 
 export function dataTools(kit) {
-    const { fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount } = kit;
+    const { fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount, growFor } = kit;
 
     const order = file => sheetPosition(file.index);
     const plain = rg => ({ row: rg.row.slice(), column: rg.column.slice() });
@@ -201,16 +201,35 @@ export function dataTools(kit) {
         return lost
     }
 
-    function mergeTarget(args) {
+    // run: a merge past the last row/column adds what is missing (as write_range does).
+    // preview (the confirm card): nothing changes yet; the part outside the sheet is empty anyway
+    function mergeTarget(args, run) {
         const { file, rg } = target(args);
         if (!rg.row || !rg.column)
             fail(`merge_cells needs a cell range such as "A1:D1", not whole rows or columns ("${args.range}").`);
+        if (!run) {
+            const { rows, cols } = sheetSize(file);
+            const inside = { row: [rg.row[0], Math.min(rg.row[1], rows - 1)], column: [rg.column[0], Math.min(rg.column[1], cols - 1)] };
+            if (inside.row[0] > inside.row[1] || inside.column[0] > inside.column[1])
+                fail(`${rangeText(rg)} is outside sheet "${file.name}".`);
+            return { file, rg: inside, added: {} }
+        }
+        const rows = rg.row[1] - rg.row[0] + 1, cols = rg.column[1] - rg.column[0] + 1, a = args.action;
+        if (a !== "unmerge") {
+            if (rows * cols === 1)
+                fail(`${rangeText(rg)} is one cell; give a range such as "A1:D1".`);
+            if (a === "merge_rows" && cols === 1)
+                fail(`merge_rows merges each row across its columns, but ${rangeText(rg)} has one column. Use merge or merge_columns.`);
+            if (a === "merge_columns" && rows === 1)
+                fail(`merge_columns merges each column down its rows, but ${rangeText(rg)} has one row. Use merge or merge_rows.`);
+        }
+        const added = a === "unmerge" ? {} : growFor(file, rg);
         checkInside(file, rg);
-        return { file, rg }
+        return { file, rg, added }
     }
 
     function mergeCells(args) {
-        const { file, rg } = mergeTarget(args);
+        const { file, rg, added } = mergeTarget(args, true);
         checkWritable(file, rg, "format");
         const { inside, partial } = mergesIn(file, rg);
         if (partial.length)
@@ -222,13 +241,6 @@ export function dataTools(kit) {
             onSheet(file, () => api.cancelRangeMerge({ range: plain(rg), order: order(file) }));
             return { sheet: file.name, unmerged: inside.map(rangeText) }
         }
-        const rows = rg.row[1] - rg.row[0] + 1, cols = rg.column[1] - rg.column[0] + 1;
-        if (rows * cols === 1)
-            fail(`${rangeText(rg)} is one cell; give a range such as "A1:D1".`);
-        if (a === "merge_rows" && cols === 1)
-            fail(`merge_rows merges each row across its columns, but ${rangeText(rg)} has one column. Use merge or merge_columns.`);
-        if (a === "merge_columns" && rows === 1)
-            fail(`merge_columns merges each column down its rows, but ${rangeText(rg)} has one row. Use merge or merge_rows.`);
         const lost = mergeLosses(file, rg, a);
         onSheet(file, () => {
             // the engine's merge toggles (unmerges) a range that already holds merged cells
@@ -238,7 +250,7 @@ export function dataTools(kit) {
         const key = rg.row[0] + "_" + rg.column[0], m = file.config && file.config.merge && file.config.merge[key];
         if (!m)
             fail(`${rangeText(rg)} was not merged.`);
-        const r = { sheet: file.name, merged: rangeText(rg), mode: a };
+        const r = { sheet: file.name, merged: rangeText(rg), mode: a, ...added };
         lost && (r.valuesRemoved = lost);
         return r
     }

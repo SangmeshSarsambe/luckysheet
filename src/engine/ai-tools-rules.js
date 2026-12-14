@@ -33,21 +33,23 @@ const BAR_DEFAULT = "#638ec6";
 const CONDITION = { greater_than: "greaterThan", less_than: "lessThan", equal: "equal", between: "betweenness", text_contains: "textContains", duplicate: "duplicateValue", top_n: "top10", bottom_n: "last10", formula: "formula" };
 
 export function rulesTools(kit) {
-    const { fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount } = kit;
+    const { fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount, growFor } = kit;
 
     const plain = rg => ({ row: rg.row.slice(), column: rg.column.slice() });
     const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
     const overlaps = (a, b) => !(a.row[1] < b.row[0] || a.row[0] > b.row[1] || a.column[1] < b.column[0] || a.column[0] > b.column[1]);
 
     // whole rows/columns -> the sheet's full extent; checked against the sheet size and MAX_CELLS
-    function fullTarget(args) {
+    // grow: cell ranges past the last row/column add what is missing (as write_range does)
+    function fullTarget(args, grow) {
         const { file, rg: parsed } = target(args);
         const size = sheetSize(file);
         const rg = { row: parsed.row || [0, Math.max(size.rows - 1, 0)], column: parsed.column || [0, Math.max(size.cols - 1, 0)] };
-        checkInside(file, rg);
         if (cellCount(rg) > MAX_CELLS)
             fail(`${rangeText(rg)} has ${cellCount(rg)} cells; use a range of at most ${MAX_CELLS} cells (only the rows in use).`);
-        return { file, rg }
+        const added = grow && parsed.row && parsed.column ? growFor(file, rg) : {};
+        checkInside(file, rg);
+        return { file, rg, added }
     }
 
     const hex = c => /^#[0-9a-f]{3}$/i.test(c) ? "#" + c.slice(1).split("").map(x => x + x).join("") : c;
@@ -169,10 +171,11 @@ export function rulesTools(kit) {
 
     function conditionalFormat(args) {
         initCF();
-        const { file, rg } = fullTarget(args);
+        buildRule(args, { row: [0, 0], column: [0, 0] });   // bad arguments fail before any row is added
+        const { file, rg, added } = fullTarget(args, true);
         checkWritable(file, rg, "format");
         const rule = buildRule(args, rg);
-        const result = { sheet: file.name, range: rangeText(rg), rule: args.rule };
+        const result = { sheet: file.name, range: rangeText(rg), rule: args.rule, ...added };
         // a formula that errors in the top-left cell colours nothing: say so
         if (rule.conditionName === "formula") {
             let v;
@@ -182,7 +185,7 @@ export function rulesTools(kit) {
         setRules(file, (file.luckysheet_conditionformat_save || []).concat([rule]));
         const n = matches(file, rule);
         n != null && (result.cells = n);
-        result.rules = file.luckysheet_conditionformat_save.length;
+        result.rulesOnSheet = file.luckysheet_conditionformat_save.length;
         return result
     }
 
@@ -197,16 +200,73 @@ export function rulesTools(kit) {
         else
             file = findSheet(args.sheet);
         const all = file.luckysheet_conditionformat_save || [];
-        const hit = r => !rg || (r.cellrange || []).some(x => x && x.row && x.column && overlaps(x, rg));
-        const removed = all.filter(hit);
-        if (!removed.length)
+        const valid = x => x && x.row && x.column;
+        const hit = r => !rg || (r.cellrange || []).some(x => valid(x) && overlaps(x, rg));
+        const touched = all.filter(hit);
+        if (!touched.length)
             return { sheet: file.name, changed: false, note: rg ? `No conditional formatting applies to ${rangeText(rg)}.` : "The sheet has no conditional formatting." };
         checkWritable(file, rg || { row: [0, 0], column: [0, 0] }, "format");
-        setRules(file, all.filter(r => !hit(r)));
-        return {
-            sheet: file.name, removed: removed.length,
-            rules: removed.slice(0, 10).map(r => (KIND[r.type] || NAME[r.conditionName] || r.conditionName || r.type) + " " + (r.cellrange || []).map(rangeText).join(","))
+        // like Excel's "clear rules from selected cells": a rule that also covers other cells keeps them
+        const next = [], lines = [];
+        let removed = 0, trimmed = 0;
+        for (const r of all) {
+            if (!hit(r)) { next.push(r); continue }
+            const kept = rg ? trimRule(file, r, rg) : [];
+            next.push(...kept);
+            const name = (KIND[r.type] || NAME[r.conditionName] || r.conditionName || r.type) + " " + (r.cellrange || []).filter(valid).map(rangeText).join(",");
+            if (kept.length) {
+                trimmed++;
+                lines.push(name + " (kept on " + kept.flatMap(k => k.cellrange.map(rangeText)).join(",") + ")")
+            } else {
+                removed++;
+                lines.push(name)
+            }
         }
+        setRules(file, next);
+        const out = { sheet: file.name, removed, rules: lines.slice(0, 10) };
+        trimmed && (out.trimmed = trimmed);
+        return out
+    }
+
+    // area x without the cells of rg (x overlaps rg): up to 4 rectangles
+    function minus(x, rg) {
+        const out = [];
+        x.row[0] < rg.row[0] && out.push({ row: [x.row[0], rg.row[0] - 1], column: x.column.slice() });
+        x.row[1] > rg.row[1] && out.push({ row: [rg.row[1] + 1, x.row[1]], column: x.column.slice() });
+        const r0 = Math.max(x.row[0], rg.row[0]), r1 = Math.min(x.row[1], rg.row[1]);
+        x.column[0] < rg.column[0] && out.push({ row: [r0, r1], column: [x.column[0], rg.column[0] - 1] });
+        x.column[1] > rg.column[1] && out.push({ row: [r0, r1], column: [rg.column[1] + 1, x.column[1]] });
+        return out
+    }
+
+    // the formula of a rule, moved from one area's top-left cell by dr rows and dc columns
+    function shiftFormula(file, f, dr, dc) {
+        const eq = String(f)[0] === "=";
+        let t = eq ? String(f) : "=" + f;
+        onSheet(file, () => {
+            dr > 0 && (t = "=" + formula.functionCopy(t, "down", dr));
+            dc > 0 && (t = "=" + formula.functionCopy(t, "right", dc))
+        });
+        return eq ? t : t.slice(1)
+    }
+
+    // what is left of rule r outside rg (0 or more rules). The engine applies a formula rule
+    // from the top-left cell of each area, so each cut piece gets its own, shifted formula.
+    function trimRule(file, r, rg) {
+        const areas = (r.cellrange || []).filter(x => x && x.row && x.column);
+        const keep = areas.filter(x => !overlaps(x, rg));
+        if (r.conditionName !== "formula") {
+            const left = areas.flatMap(x => overlaps(x, rg) ? minus(x, rg) : [plain(x)]);
+            return left.length ? [{ ...clone(r), cellrange: left }] : []
+        }
+        const out = keep.length ? [{ ...clone(r), cellrange: keep.map(plain) }] : [];
+        for (const x of areas.filter(x => overlaps(x, rg)))
+            for (const p of minus(x, rg)) {
+                const cv = clone(r.conditionValue) || [];
+                cv[0] = shiftFormula(file, cv[0], p.row[0] - x.row[0], p.column[0] - x.column[0]);
+                out.push({ ...clone(r), cellrange: [p], conditionValue: cv })
+            }
+        return out
     }
 
     // ------------------------------------------------------------------ data_validation
@@ -298,8 +358,10 @@ export function rulesTools(kit) {
     function dataValidation(args) {
         initVerification();
         checkExtra(args);
-        const { file, rg } = fullTarget(args);
-        checkProtected(file);
+        const file0 = target(args).file;
+        checkProtected(file0);
+        args.type !== "none" && args.type !== "checkbox" && buildItem(args, file0);   // bad arguments fail before any row is added
+        const { file, rg, added } = fullTarget(args, args.type !== "none");
         const old = file.dataVerification || {};
         const next = lsDeepCopyObject(old);
         const keys = [];
@@ -307,7 +369,7 @@ export function rulesTools(kit) {
             for (let c = rg.column[0]; c <= rg.column[1]; c++)
                 keys.push(r + "_" + c);
         const replaced = keys.filter(k => old[k] != null).length;
-        const result = { sheet: file.name, range: rangeText(rg), type: args.type };
+        const result = { sheet: file.name, range: rangeText(rg), type: args.type, ...added };
         if (args.type === "none") {
             if (!replaced)
                 return { ...result, changed: false, note: "Those cells have no data validation." };
@@ -412,7 +474,9 @@ export function rulesTools(kit) {
                     return (done ? "Remove" : "Removing") + " conditional formatting" + (r ? " from " + r : "");
                 if (res.changed === false)
                     return "No conditional formatting" + (r ? " in " + p + r : "");
-                return `Removed ${res.removed} conditional format${res.removed === 1 ? "" : "s"}` + (r ? " from " + p + r : p ? " on " + res.sheet : "");
+                if (res.trimmed && !res.removed)
+                    return "Cleared conditional formatting from " + p + r;
+                return `Removed ${res.removed} conditional format${res.removed === 1 ? "" : "s"}` + (r ? " from " + p + r : p ? " on " + res.sheet : "") + (res.trimmed ? ` (${res.trimmed} kept on other cells)` : "");
             case "data_validation": {
                 if (!res)
                     return (done ? "Set validation on " : "Setting validation on ") + r;

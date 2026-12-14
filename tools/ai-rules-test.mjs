@@ -68,7 +68,7 @@ try {
   let r = await run('conditional_format', { range: 'E2:E11', rule: 'greater_than', value: 50 });
   await settle();
   s = await state();
-  check('greater_than 50: 6 cells, default red style', r.ok && r.result.cells === 6 && r.result.rules === 1 && s.cf[0].conditionName === 'greaterThan' && s.cf[0].conditionValue[0] === 50 && s.cf[0].format.cellColor === '#ffc7ce' && JSON.stringify(s.cf[0].cellrange) === '[{"row":[1,10],"column":[4,4]}]', JSON.stringify([r, s.cf[0]]));
+  check('greater_than 50: 6 cells, default red style', r.ok && r.result.cells === 6 && r.result.rulesOnSheet === 1 && s.cf[0].conditionName === 'greaterThan' && s.cf[0].conditionValue[0] === 50 && s.cf[0].format.cellColor === '#ffc7ce' && JSON.stringify(s.cf[0].cellrange) === '[{"row":[1,10],"column":[4,4]}]', JSON.stringify([r, s.cf[0]]));
   await undo();
   check('... ONE undo removes it', (await state()).cf.length === 0);
   await redo();
@@ -111,7 +111,12 @@ try {
   r = await run('remove_conditional_format', { range: 'C5' });
   await settle();
   s = await state();
-  check('remove from C5: the formula rule and the 2 C rules (whole rules)', r.ok && r.result.removed === 3 && s.cf.length === 9 && r.result.rules[0] === 'formula A2:E11', JSON.stringify(r));
+  check('remove from C5: 3 rules trimmed, none removed, their other cells kept', r.ok && r.result.removed === 0 && r.result.trimmed === 3 && s.cf.length === 15 && r.result.rules[0] === 'formula A2:E11 (kept on A2:E4,A6:E11,A5:B5,D5:E5)' && r.result.rules[1] === 'equal C2:C11 (kept on C2:C4,C6:C11)', JSON.stringify(r));
+  {
+    const f = s.cf.filter(x => x.conditionName === 'formula' && !/NOPE/.test(x.conditionValue[0]));
+    const at = t => (f.find(x => JSON.stringify(x.cellrange) === t) || { conditionValue: [] }).conditionValue[0];
+    check('... each formula piece is shifted to its own top-left cell', f.length === 4 && at('[{"row":[1,3],"column":[0,4]}]') === '=$C2="Late"' && at('[{"row":[5,10],"column":[0,4]}]') === '=$C6="Late"' && at('[{"row":[4,4],"column":[0,1]}]') === '=$C5="Late"' && at('[{"row":[4,4],"column":[3,4]}]') === '=$C5="Late"', JSON.stringify(f.map(x => [x.cellrange, x.conditionValue])));
+  }
   await undo();
   check('... undone', (await state()).cf.length === 12);
   r = await run('remove_conditional_format', {});

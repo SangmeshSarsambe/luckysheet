@@ -108,8 +108,8 @@ export function chartsTools(kit) {
         const hidden = [hc.length ? "columns " + hc.join(", ") : "", hr.length ? "rows " + hr.join(", ") : ""].filter(Boolean).join(" and ");
         hidden && (out.hidden = hidden);
         if (!numbers)
-            out.warning = hidden ? `The chart is empty: the numbers are in hidden ${hidden}, and charts leave hidden cells out. Show them, or chart a visible range.`
-                : "The range has no numbers, so the chart is empty. Include the value columns.";
+            out.empty = true, out.warning = hidden ? `The chart would be empty: the numbers are in hidden ${hidden}, and charts leave hidden cells out. Show them, or chart a visible range.`
+                : "The range has no numbers, so the chart would be empty. Include the value columns.";
         else if (hidden)
             out.warning = `Hidden ${hidden} are left out of the chart.`;
         return out
@@ -157,6 +157,8 @@ export function chartsTools(kit) {
         const { file: dataFile, rg, reader } = dataRange(args.range, file.name);
         const spec = specOf(args);
         const info = describeData(dataFile, rg, reader, spec);
+        // an empty chart is no use: say why instead of adding one
+        info.empty && fail(info.warning);
         // next to the data (same sheet) or at the top left, unless an anchor cell is given
         const box = args.anchor != null ? anchorBox(file, args.anchor)
             : dataFile === file ? { left: cellLeft(file, rg.column[1] + 1) + 24, top: cellTop(file, rg.row[0]) } : { left: 40, top: 40 };

@@ -114,7 +114,7 @@ try {
     ['unknown sheet', 'read_range', { sheet: 'Nope', range: 'A1' }, /Sheet "Nope" not found\. Sheets: Sales, Notes, Big/],
     ['unknown tool', 'delete_everything', {}, /Unknown tool "delete_everything"/],
     ['bad range', 'read_range', { range: 'A0:B' }, /is not an A1 range/],
-    ['outside the sheet', 'write_range', { range: 'A100', values: [[1]] }, /outside sheet "Sales" \(40 rows, 12 columns/],
+    ['too far outside the sheet', 'write_range', { range: 'A2000', values: [[1]] }, /outside sheet "Sales" \(40 rows, 12 columns.*insert_rows_columns/],
     ['whole column write', 'write_range', { range: 'C:C', values: [[1]] }, /not whole rows or columns/],
     ['nothing to format', 'format_range', { range: 'A1' }, /Nothing to change/],
     ['unknown argument', 'format_range', { range: 'A1', colour: '#ffffff' }, /Unknown argument "colour"/],
@@ -125,10 +125,44 @@ try {
   }
   check('errors changed nothing', (await cell(0, 0)).v === 'Region' && (await cell(0, 1)).v === 'Rep');
 
+  // ---- writing past the end grows the sheet (one undo step takes it back)
+  let r2;
+  const size = () => page.evaluate(() => { const f = luckysheet.getluckysheetfile()[0]; return [f.data.length, f.data[0].length]; });
+  const s0 = await size();
+  r = await run('write_range', { range: 'L44', values: [['x', 'y'], [1, 2]] });
+  const s1 = await size();
+  check('write past the end adds rows and columns', r.ok && r.result.addedRows === 5 && r.result.addedColumns === 1 && s1[0] === s0[0] + 5 && s1[1] === s0[1] + 1 && (await cell(43, 11)).v === 'x' && (await cell(44, 12)).v === 2, JSON.stringify([r, s0, s1]));
+  await page.evaluate(() => { luckysheet.undo(); luckysheet.undo(); luckysheet.undo(); });
+  const s2 = await size();
+  check('... undo takes the rows, columns and values back', s2[0] === s0[0] && s2[1] === s0[1], JSON.stringify([s0, s2]));
+  await page.evaluate(() => { const f = luckysheet.getluckysheetfile()[1]; f.config = f.config || {}; f.config.authority = { sheet: 1 }; });
+  r = await run('write_range', { sheet: 'Notes', range: 'A500', values: [['z']] });
+  check('... not on a protected sheet', !r.ok && /outside sheet/.test(r.error), r.error);
+  await page.evaluate(() => { delete luckysheet.getluckysheetfile()[1].config.authority; });
+
+  // the other tools that put something into given cells grow the sheet the same way
+  const back = async () => { for (let i = 0; i < 6 && (await size())[0] !== s0[0]; i++) await page.evaluate(() => luckysheet.undo()); return (await size())[0] === s0[0]; };
+  const n = s0[0];
+  for (const [label, name, args, rows] of [
+    ['dropdown', 'data_validation', { range: 'A' + (n + 2), type: 'list', values: ['a', 'b'] }, 2],
+    ['conditional format', 'conditional_format', { range: 'B' + (n + 1), rule: 'greater_than', value: 1 }, 1],
+    ['merge', 'merge_cells', { range: `A${n + 1}:B${n + 1}`, action: 'merge' }, 1],
+    ['format', 'format_range', { range: 'A' + (n + 3), bold: true }, 3],
+  ]) {
+    r = await run(name, args);
+    check(`${label} past the end adds ${rows} row(s)`, r.ok && r.result.addedRows === rows && (await size())[0] === n + rows, JSON.stringify(r));
+    check('... undo takes them back', await back());
+  }
+  r = await run('format_range', { range: `${n + 3}:${n + 3}`, bold: true });
+  check('whole rows past the end: refused, nothing added', !r.ok && /outside sheet/.test(r.error) && (await size())[0] === n, r.error);
+  r = await run('data_validation', { range: 'A' + (n + 2), type: 'number' });
+  r2 = await run('merge_cells', { range: 'A' + (n + 2), action: 'merge' });
+  check('bad arguments past the end: refused before any row is added', !r.ok && !r2.ok && (await size())[0] === n, r.error + ' | ' + r2.error);
+
   // ---- protection
   await page.evaluate(() => { const f = luckysheet.getluckysheetfile()[1]; f.config = f.config || {}; f.config.authority = { sheet: 1, formatCells: 0 }; });
   r = await run('write_range', { sheet: 'Notes', range: 'A1', values: [['z']] });
-  const r2 = await run('format_range', { sheet: 'Notes', range: 'A1', bold: true });
+  r2 = await run('format_range', { sheet: 'Notes', range: 'A1', bold: true });
   check('protected sheet: write and format refused with the reason', !r.ok && /protected and A1 is locked/.test(r.error) && !r2.ok && /formatting cells is not allowed/.test(r2.error), r.error + ' | ' + r2.error);
   await page.evaluate(() => { delete luckysheet.getluckysheetfile()[1].config.authority; });
 

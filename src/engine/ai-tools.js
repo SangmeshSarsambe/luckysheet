@@ -203,7 +203,7 @@ function fullRange(rg, rows, cols) {
 function checkInside(file, rg) {
     const { rows, cols } = sheetSize(file);
     if (rg.row[1] >= rows || rg.column[1] >= cols)
-        fail(`${rangeText(rg)} is outside sheet "${file.name}" (${rows} rows, ${cols} columns; the last cell is ${a1Of(rows - 1, cols - 1)}). Adding rows or columns is not available yet.`)
+        fail(`${rangeText(rg)} is outside sheet "${file.name}" (${rows} rows, ${cols} columns; the last cell is ${a1Of(rows - 1, cols - 1)}). Add rows or columns at the end first (insert_rows_columns, structure group).`)
 }
 
 function cellCount(rg) {
@@ -352,12 +352,37 @@ function writeRange(args) {
     const values = args.values, w = values[0].length;
     if (cellCount(rg) > WRITE_MAX_CELLS)
         fail(`Too many cells (${cellCount(rg)}); write at most ${WRITE_MAX_CELLS} per call.`);
+    const added = growFor(file, rg);
     checkInside(file, rg);
     checkWritable(file, rg, "write");
     const data = values.map(row => row.map(v => typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : v === "" ? null : v));
     onSheet(file, () => api.setRangeValue(data, { range: { row: rg.row.slice(), column: rg.column.slice() }, order: sheetPosition(file.index) }));
     const formulas = data.reduce((n, row) => n + row.filter(v => typeof v === "string" && v[0] === "=").length, 0);
-    return { sheet: file.name, changed: rangeText(rg), cells: cellCount(rg), ...(formulas ? { formulas } : {}) }
+    return { sheet: file.name, changed: rangeText(rg), cells: cellCount(rg), ...(formulas ? { formulas } : {}), ...added }
+}
+
+// write_range past the last row/column adds what is missing at the end (as Excel has room there),
+// within the turn's undo step. Not on protected sheets, and at most GROW_MAX_* at once.
+const GROW_MAX_ROWS = 1000, GROW_MAX_COLS = 100;
+function growFor(file, rg) {
+    const { rows, cols } = sheetSize(file);
+    const addRows = Math.max(0, rg.row[1] + 1 - rows), addCols = Math.max(0, rg.column[1] + 1 - cols);
+    if (!addRows && !addCols)
+        return {};
+    const auth = file.config && file.config.authority;
+    if (settings.allowEdit === false || (auth && auth.sheet == 1) || addRows > GROW_MAX_ROWS || addCols > GROW_MAX_COLS)
+        return {};   // checkInside reports it
+    const order = sheetPosition(file.index), out = {};
+    onSheet(file, () => {
+        addRows && api.insertRowBottom(rows - 1, { number: addRows, order });
+        addCols && api.insertColumnRight(cols - 1, { number: addCols, order })
+    });
+    const now = sheetSize(file);
+    if (now.rows < rows + addRows || now.cols < cols + addCols)
+        fail('Could not add rows or columns to "' + file.name + '".');
+    addRows && (out.addedRows = addRows);
+    addCols && (out.addedColumns = addCols);
+    return out
 }
 
 // format_range argument -> [cell attribute, value]
@@ -409,6 +434,7 @@ function formatRange(args) {
     const rg = fullRange(parsed, size.rows, size.cols);
     if (cellCount(rg) > FORMAT_MAX_CELLS)
         fail(`Too many cells (${cellCount(rg)}); format at most ${FORMAT_MAX_CELLS} per call.`);
+    const added = parsed.row && parsed.column ? growFor(file, rg) : {};
     checkInside(file, rg);
     checkWritable(file, rg, "format");
     onSheet(file, () => {
@@ -421,13 +447,13 @@ function formatRange(args) {
                 fail(`Could not set ${k}.`)
         }
     });
-    return { sheet: file.name, formatted: rangeText(rg), changed: changes }
+    return { sheet: file.name, formatted: rangeText(rg), changed: changes, ...added }
 }
 
 // tools of the other groups get the shared helpers (no circular import)
 const structure = structureTools({ fail, findSheet, sheetSize, onSheet });
-const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
-const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
+const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount, growFor });
+const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount, growFor });
 const sheetOps = sheetsTools({ fail, findSheet });
 const charts = chartsTools({ fail, findSheet, sheetReader });
 const apiOps = apiTools({ fail, findSheet, onSheet, checkInside, checkWritable });

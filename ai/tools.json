@@ -57,7 +57,7 @@
     "group": "core",
     "kind": "write",
     "destructive": false,
-    "description": "Write values into cells, row by row. Strings starting with = are formulas (e.g. \"=SUM(E2:E20)\"), null clears a cell (to leave cells as they are, write separate ranges). range may be just the top-left cell; a full range must match the size of values.",
+    "description": "Write values into cells, row by row. Strings starting with = are formulas (e.g. \"=SUM(E2:E20)\"), null clears a cell (to leave cells as they are, write separate ranges). range may be just the top-left cell; a full range must match the size of values. Writing past the last row or column adds the missing ones.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -97,7 +97,7 @@
     "group": "core",
     "kind": "write",
     "destructive": false,
-    "description": "Change the look of cells: font style, colours, size, alignment, wrap, number format and borders. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\", \"$#,##0.00\" (currency) or \"yyyy-MM-dd\".",
+    "description": "Change the look of cells: font style, colours, size, alignment, wrap, number format and borders. Give only the properties to change. Whole rows or columns (\"9:9\") include hidden cells. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\", \"$#,##0.00\" (currency) or \"yyyy-MM-dd\".",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -720,7 +720,7 @@
     "group": "rules",
     "kind": "write",
     "destructive": false,
-    "description": "Remove the conditional formatting rules that apply to any cell of range (each whole rule), or every rule on the sheet when range is left out.",
+    "description": "Remove conditional formatting from the cells of range: a rule that also covers other cells keeps them (the result lists what was kept). Leave range out to remove every rule on the sheet.",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -1011,7 +1011,7 @@
     "group": "charts",
     "kind": "write",
     "destructive": false,
-    "description": "Insert a chart of a data range. Include the header row and the label column: the first row/column become series names and categories. The result lists the series found; check them.",
+    "description": "Insert a chart of one block of cells (one A1 range, no commas). Include the header row and the label column: the first row/column become series names and categories. The result lists the series found; check them. For rows or columns that are not next to each other, first write a small table that links to them with formulas (e.g. on a new sheet) and chart that.",
     "input_schema": {
       "type": "object",
       "properties": {
