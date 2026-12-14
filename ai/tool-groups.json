@@ -14,5 +14,9 @@
   {
     "name": "rules",
     "description": "Conditional formatting (highlight cells by value or formula, colour scales, data bars) and data validation (dropdown lists, checkboxes, number/date/length limits)."
+  },
+  {
+    "name": "sheets",
+    "description": "Add, rename, delete, copy, move, activate, colour and hide/show sheets."
   }
 ]

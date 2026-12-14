@@ -348,7 +348,12 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         server.saveParam("all", n.sheetIndex, n.oldcolor, {
                             k: "color"
                         })
-                } else if (n.type == "mergeChange") {
+                } else if (n.type == "aiSheetOrder")
+                    // (custom) AI assistant move_sheet / hide_show_sheet
+                    sheetManage.applySheetOrder(n.order);
+                else if (n.type == "aiSheetHide")
+                    n.hide ? sheetManage.setSheetShow(n.index) : sheetManage.setSheetHide(n.index, !0);
+                else if (n.type == "mergeChange") {
                     let l = {
                         cfg: n.config,
                         calc: n.calc,
@@ -617,7 +622,11 @@ import { _shiftCrossSheetReference, fixCrossSheetReferencesAfterRename } from ".
                         server.saveParam("all", e.sheetIndex, e.color, {
                             k: "color"
                         })
-                } else if (e.type == "mergeChange") {
+                } else if (e.type == "aiSheetOrder")
+                    sheetManage.applySheetOrder(e.curOrder);
+                else if (e.type == "aiSheetHide")
+                    e.hide ? sheetManage.setSheetHide(e.index, !0) : sheetManage.setSheetShow(e.index);
+                else if (e.type == "mergeChange") {
                     let n = {
                         cfg: e.curConfig,
                         calc: e.curCalc,

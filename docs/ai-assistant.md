@@ -287,3 +287,56 @@ WFM runs on plan 3 (2026-12-14):
   - No saves, no page errors. Columns C:CK are hidden on Rider_IND, and the replies said so.
   - `wfm-ai-e2e` compares cell values only, so it shows `changed=false` for rules and validation. Their undo is covered by `ai-rules-test`.
 - Tokens (char/4 estimate): about 2.3k for the first call (core tools about 1.0k). With `rules` loaded it was 3.1–3.6k per call, of which tools are about 1.7k.
+
+## Session 8: sheet tools
+
+Group `sheets` (`ai/tool-groups.json`), `src/engine/ai-tools-sheets.js`.
+
+| Tool | Notes |
+|---|---|
+| `add_sheet {name, position?}` | An empty sheet. It becomes active, as in Excel and the sheet bar. `position` is the visible tab number (1 = first, default last). Later tools in the same reply use it by name. |
+| `rename_sheet {sheet, newName}` | Goes through `setSheetName`, which also updates formulas on other sheets (they come out quoted, `'Sales'!A2`). Changing only the case is allowed. The same name returns `changed:false`. |
+| `delete_sheet {sheet}` | Destructive, so the panel shows a confirm card. The card and the result count formulas on other sheets that name the sheet (`brokenFormulas`). The only visible sheet can't be deleted. Deleting a sheet that isn't active keeps the active sheet. |
+| `copy_sheet {sheet, newName?, position?}` | `sheetManage.copySheet`, which copies cells, formats, rules and charts. The copy goes right after the original by default, is named `<name>(Copy)` by default, and becomes active. |
+| `move_sheet {sheet, position}` | Positions past the end mean last. A hidden sheet is refused. |
+| `activate_sheet {sheet}` | Not an edit, so it records no undo entry. A hidden sheet is refused (show it instead). |
+| `set_sheet_color {sheet, color}` | `#rrggbb`, or `null` to remove it. Written here, because `setSheetColor` can't remove a colour. |
+| `hide_show_sheet {sheet, action}` | Hiding the active sheet activates its neighbour; hiding another sheet keeps the active one. Showing a sheet also activates it, as in Excel. The only visible sheet can't be hidden. |
+
+Names follow Excel's rules: 1–31 characters, none of `: \ / ? * [ ]`, no apostrophe at either end, and unique ignoring case (hidden sheets too). The errors say which rule failed.
+
+Context: hidden sheets are now listed as `hiddenSheets`; the `sheets` list leaves them out. WFM rebuilds the context from a typed class (`AiSheetContext`), so it needed the field as well, otherwise it was dropped silently.
+
+Undo: a panel turn is still one undo step, including turns that create a sheet and then write to it.
+- `add_sheet`: the engine's `addSheet` entry. Redo re-creates the sheet with the same index, so later entries of the turn still find it.
+- `copy_sheet`: the engine's `copySheet` entry is replaced by an `addSheet` entry holding the finished copy. Redoing `copySheet` would make a new index and the default name, so a write to the copy in the same turn would miss it on redo.
+- `rename_sheet` uses `sheetName`, `delete_sheet` uses `deleteSheet` and `set_sheet_color` uses `sheetColor`, all engine entries.
+- `move_sheet` uses the new `aiSheetOrder {order, curOrder}` and `hide_show_sheet` the new `aiSheetHide {index, hide}`. Both are in `079-Fo.js`; the engine records none for these. The order is applied by the new `sheetManage.applySheetOrder` (`077-gl`).
+
+Known, from the engine (also when a user deletes a sheet by hand and undoes it):
+- Undoing a delete makes the restored sheet the active one.
+- The restored sheet keeps a stray `type: "deleteSheet"` field.
+
+WFM (outside the AI code, unchanged): saving matches sheets by name (`currentSheets` in `view-plan-sheet.js`). So a renamed or added sheet is saved as a new "Custom" sheet, the same as a rename made by hand on the tab.
+
+Panel lines: `Added sheet Summary`, `Renamed Other to Notes`, `Deleted sheet Bug Validation`, `Copied Rider_IND to Rider_IND backup`, `Moved Assumptions to tab 1`, `Switched to Calc`, `Coloured the Rider_IND tab #00b050`, `Hid sheet Other` / `Showed sheet Ride_XP_IND`.
+
+Tool text (char/4 estimate): the `sheets` group adds about 780 tokens when loaded.
+
+Tests:
+- `npm test`: 133 (catalog, sheet tool schemas)
+- `node tools/ai-sheets-test.mjs`: 67 checks. Every tool with undo/redo, 14 argument errors, the last visible sheet, `hiddenSheets` in the context, the delete confirm card (with the broken-formula count) and Cancel, and two panel turns: add + write + format + colour + move + rename, and copy + write. Each is one undo and one redo.
+- The earlier browser suites still pass (ai-tools 41, ai-structure 55, ai-data 77, ai-rules 72, ai-chat 17, ai-panel 25). WFM `dotnet test` 38 (groups now `structure, data, rules, sheets`; `hiddenSheets` in the context block).
+
+WFM runs on plan 3 (2026-12-14):
+- Fake: `hello` and `insert a row at the top` ok.
+- Local (`Ai__Provider=Local`), 6 instructions, now in `tools/wfm-ai-e2e-messages.json`:
+  - "Add a sheet called Notes right after Rider_IND and write Reviewed by AI in A1": `add_sheet` (position 11) and `write_range` on Notes in one response.
+  - "Make a copy of Rider_IND called Rider_IND backup" (246×174 cells).
+  - "Move the Assumptions sheet to the front".
+  - "Colour the Rider_IND tab green".
+  - "Delete the Bug Validation sheet": confirm card, then Apply. `brokenFormulas: 36`.
+  - "Show the hidden Ride_XP_IND sheet": found through `hiddenSheets`.
+  - One undo restores each of them. After the undo of the delete, Bug Validation is the active sheet (both sheets compared cell by cell: no differences). No saves, no page errors.
+- Tokens (estimates): about 2.3k for the first call; 3.2–3.7k per call with `sheets` loaded (tools about 1.8k).
+- `wfm-ai-e2e.mjs` now compares the sheet that was active before each message, by name, and logs when undo leaves another sheet active. Before, it compared whichever sheet was active afterwards, so sheet switches looked like changes.

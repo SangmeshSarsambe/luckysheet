@@ -22,6 +22,7 @@ import { validateArgs, parseA1, splitSheet, rangeText, a1Of, isColor, spansText 
 import { structureTools } from "./ai-tools-structure.js";
 import { dataTools } from "./ai-tools-data.js";
 import { rulesTools } from "./ai-tools-rules.js";
+import { sheetsTools } from "./ai-tools-sheets.js";
 
 export const aiToolCatalog = catalog;
 
@@ -117,11 +118,11 @@ function selectionText() {
 export function buildContext() {
     const files = store.luckysheetfile || [];
     const activePos = sheetPosition(store.currentSheetIndex);
-    const sheets = [];
+    const sheets = [], hiddenSheets = [];
     let active = null, reader = null;
     files.forEach((f, i) => {
         if (f.hide == 1)
-            return;
+            return void hiddenSheets.push(f.name);
         const rd = sheetReader(f);
         sheets.push({ name: f.name, rows: rd.rows, cols: rd.cols, active: i === activePos });
         i === activePos && (active = f, reader = rd)
@@ -151,6 +152,8 @@ export function buildContext() {
     const hiddenColumns = spansText("columns", Object.keys(cfg.colhidden || {}));
     hiddenRows.length && (ctx.hiddenRows = hiddenRows);
     hiddenColumns.length && (ctx.hiddenColumns = hiddenColumns);
+    // hidden sheets (only when there are any), so the model can show them again
+    hiddenSheets.length && (ctx.hiddenSheets = hiddenSheets);
     return ctx
 }
 
@@ -393,6 +396,7 @@ function formatRange(args) {
 const structure = structureTools({ fail, findSheet, sheetSize, onSheet });
 const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
+const sheetOps = sheetsTools({ fail, findSheet });
 
 const HANDLERS = {
     get_sheet_overview: () => buildContext(),
@@ -401,7 +405,8 @@ const HANDLERS = {
     format_range: formatRange,
     ...structure.handlers,
     ...data.handlers,
-    ...rules.handlers
+    ...rules.handlers,
+    ...sheetOps.handlers
 };
 
 // the catalog entry (null for an unknown name)
@@ -416,7 +421,7 @@ export function toolConfirm(name, args) {
     args = args || {};
     const entry = entryOf(name);
     if (entry && entry.destructive)
-        return structure.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
+        return structure.confirmText(name, args) || sheetOps.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
     return entry ? data.confirmText(name, args) : null
 }
 
@@ -491,7 +496,8 @@ export function toolSummary(name, args, done) {
         default:
             return structure.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
                 || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
-                || rules.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet))) || (done ? "" : "Running ") + name
+                || rules.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
+                || sheetOps.summary(name, args, done) || (done ? "" : "Running ") + name
     }
 }
 

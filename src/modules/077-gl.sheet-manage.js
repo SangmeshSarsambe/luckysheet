@@ -315,6 +315,23 @@ import { Do, typeOf, ht, columnIndexToLetters, xe } from "./099-ht.js";
                     }
                     )
             },
+            // (custom) put the sheets in the order of the given sheet indexes (the AI assistant's
+            // move_sheet and its undo/redo); sheets missing from the list go to the end
+            applySheetOrder: function (list) {
+                let pos = {};
+                list.forEach((ix, i) => pos[String(ix)] = i);
+                let at = f => pos[String(f.index)] != null ? pos[String(f.index)] : 1e9;
+                store.luckysheetfile.sort((a, b) => at(a) - at(b));
+                let e = {};
+                store.luckysheetfile.forEach((f, i, all) => {
+                    f.order = i,
+                        e[f.index.toString()] = i;
+                    let tab = $("#luckysheet-sheets-item" + f.index);
+                    i == 0 ? tab.parent().prepend(tab) : tab.insertAfter($("#luckysheet-sheets-item" + all[i - 1].index))
+                }),
+                    server.saveParam("shr", null, e),
+                    this.locationSheet()
+            },
             createSheet: function () {
                 let e = this
                     , n = [];

@@ -20,7 +20,7 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     assert.match(t.name, /^[a-z][a-z0-9_]*$/);
     assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
     assert.ok(['read', 'write'].includes(t.kind));
-    assert.ok(['core', 'structure', 'data', 'rules'].includes(t.group), t.name + ' group');
+    assert.ok(['core', 'structure', 'data', 'rules', 'sheets'].includes(t.group), t.name + ' group');
     assert.equal(typeof t.destructive, 'boolean');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length < 400, t.name + ' description too long');
@@ -31,12 +31,13 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
   assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range',
     'insert_rows_columns', 'delete_rows_columns', 'hide_show_rows_columns', 'set_size', 'freeze', 'group_rows_columns',
     'clear_range', 'merge_cells', 'find_replace', 'sort_range', 'filter_range',
-    'conditional_format', 'remove_conditional_format', 'data_validation']);
+    'conditional_format', 'remove_conditional_format', 'data_validation',
+    'add_sheet', 'rename_sheet', 'delete_sheet', 'copy_sheet', 'move_sheet', 'activate_sheet', 'set_sheet_color', 'hide_show_sheet']);
   // every group has a line in ai/tool-groups.json
   const groups = JSON.parse(fs.readFileSync('ai/tool-groups.json', 'utf8')).map(g => g.name);
   for (const t of catalog) assert.ok(groups.includes(t.group), t.name + ' group line');
   // only deleting is always destructive (clear_range / merge_cells ask depending on the call)
-  assert.deepEqual(catalog.filter(t => t.destructive).map(t => t.name), ['delete_rows_columns']);
+  assert.deepEqual(catalog.filter(t => t.destructive).map(t => t.name), ['delete_rows_columns', 'delete_sheet']);
 });
 
 test('validateArgs: good arguments pass', () => {
@@ -134,4 +135,15 @@ test('validateArgs: nested border, style and the rules tools', () => {
   assert.equal(validateArgs(dv, { range: 'D2:D9', type: 'date', min: '2026-01-01' }), null);
   assert.match(validateArgs(dv, { range: 'D2', type: 'dropdown' }), /type must be one of/);
   assert.match(validateArgs(dv, { range: 'D2', type: 'list', values: [1] }), /values\[0\] must be string/);
+});
+
+test('validateArgs: the sheets tools', () => {
+  assert.equal(validateArgs(schema('add_sheet'), { name: 'Summary', position: 1 }), null);
+  assert.match(validateArgs(schema('add_sheet'), {}), /Missing "name"/);
+  assert.match(validateArgs(schema('add_sheet'), { name: 'S', position: 0 }), /position/);
+  assert.match(validateArgs(schema('add_sheet'), { name: 'S', position: 1.5 }), /position/);
+  assert.equal(validateArgs(schema('set_sheet_color'), { sheet: 'Data', color: null }), null);
+  assert.match(validateArgs(schema('set_sheet_color'), { sheet: 'Data' }), /Missing "color"/);
+  assert.match(validateArgs(schema('hide_show_sheet'), { sheet: 'Data', action: 'toggle' }), /action must be one of/);
+  assert.match(validateArgs(schema('rename_sheet'), { sheet: 'Data', name: 'X' }), /Missing "newName"|Unknown argument "name"/);
 });

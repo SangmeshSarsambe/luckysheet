@@ -18,5 +18,11 @@
  "Highlight the cells in row 1 that say Locked with a light red fill",
  "Add a dropdown with Locked and Unlocked to C1:N1",
  "Put a thin border around A3:N5",
- "Remove the conditional formatting from row 1"
+ "Remove the conditional formatting from row 1",
+ "Add a sheet called Notes right after Rider_IND and write Reviewed by AI in A1",
+ "Make a copy of Rider_IND called Rider_IND backup",
+ "Move the Assumptions sheet to the front",
+ "Colour the Rider_IND tab green",
+ "Delete the Bug Validation sheet",
+ "Show the hidden Ride_XP_IND sheet"
 ]

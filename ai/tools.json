@@ -804,5 +804,206 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "add_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Add an empty sheet and make it the active sheet. Later tools in the same reply can use it by name.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Up to 31 characters, none of : \\ / ? * [ ]."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tab position, 1 = first. Default: last."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "rename_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Rename a sheet. Formulas that refer to it are updated.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        },
+        "newName": {
+          "type": "string",
+          "description": "Up to 31 characters, none of : \\ / ? * [ ]."
+        }
+      },
+      "required": [
+        "sheet",
+        "newName"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": true,
+    "description": "Delete a sheet and everything on it. The user is asked to confirm first. The result counts formulas on other sheets that referred to it (brokenFormulas).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "copy_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Copy a sheet (cells, formats, rules) and make the copy active. Default name: \"<name>(Copy)\".",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        },
+        "newName": {
+          "type": "string",
+          "description": "Name for the copy."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tab position, 1 = first. Default: right after the original."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "move_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Move a sheet tab to another position.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tab position, 1 = first; past the end = last."
+        }
+      },
+      "required": [
+        "sheet",
+        "position"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "activate_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Switch to a sheet so the user sees it.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        }
+      },
+      "required": [
+        "sheet"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_sheet_color",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Set the colour of a sheet tab, or remove it with null.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "#rrggbb, or null to remove."
+        }
+      },
+      "required": [
+        "sheet",
+        "color"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "hide_show_sheet",
+    "group": "sheets",
+    "kind": "write",
+    "destructive": false,
+    "description": "Hide a sheet or show a hidden one (showing also makes it active). Hidden sheets are listed in the context as hiddenSheets.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "hide",
+            "show"
+          ]
+        }
+      },
+      "required": [
+        "sheet",
+        "action"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

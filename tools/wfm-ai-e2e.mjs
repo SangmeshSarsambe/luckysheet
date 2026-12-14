@@ -44,14 +44,17 @@ if (mode === 'inspect') {
 }
 
 const messages = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const snap = () => page.evaluate(() => {
-  const f = luckysheet.getluckysheetfile().find(x => x.status == 1);
+// the sheet with the given name (default: the active one); sheet tools switch sheets, so before/after
+// compare the sheet that was active before the message
+const snap = name => page.evaluate(name => {
+  const files = luckysheet.getluckysheetfile();
+  const f = (name && files.find(x => x.name === name)) || files.find(x => x.index == luckysheet.getSheet().index);
   const fsel = f.filter_select && f.filter_select.row ? f.filter_select : null;
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h };
   // content: the same without formula results (a change can recalculate stale saved values)
   const content = f.data.map(r => (r || []).map(c => c && c.f ? { ...c, v: undefined, m: undefined } : c));
-  return { sheet: f.name, rows: f.data.length, cols: f.data[0]?.length, hash: hash(JSON.stringify([f.data, f.config, f.name, fsel])), content: hash(JSON.stringify([content, f.config, f.name, fsel])), frozen: JSON.stringify(f.frozen || null), all: luckysheet.getluckysheetfile().map(x => x.name).join('|') };
-});
+  return { sheet: f.name, rows: f.data.length, cols: f.data[0]?.length, hash: hash(JSON.stringify([f.data, f.config, f.name, fsel])), content: hash(JSON.stringify([content, f.config, f.name, fsel])), frozen: JSON.stringify(f.frozen || null), all: files.map(x => x.name).join('|'), active: luckysheet.getSheet().name };
+}, name);
 const panel = () => page.evaluate(() => {
   const p = document.getElementById('luckysheet-ai-panel');
   return { msgs: [...p.querySelectorAll('.lsai-msg')].map(e => e.className.replace('lsai-msg lsai-', '') + ': ' + e.textContent), tools: [...p.querySelectorAll('.lsai-tool')].map(e => e.textContent), busy: p.classList.contains('lsai-busy') };
@@ -84,21 +87,22 @@ for (const text of messages) {
     await new Promise(r => setTimeout(r, 700));
   }
   const p1 = await panel();
-  const after = await snap();
+  const after = await snap(before.sheet);
   const r = { text, sheetBefore: before.sheet, tools: p1.tools.slice(p0.tools.length), msgs: p1.msgs.slice(p0.msgs.length + 1), confirms,
     changed: after.hash !== before.hash || after.all !== before.all, size: `${before.rows}x${before.cols} -> ${after.rows}x${after.cols}`, frozen: after.frozen !== before.frozen ? after.frozen : undefined };
   if (r.changed) {
     await page.evaluate(() => luckysheet.undo());
     await new Promise(res => setTimeout(res, 800));
-    const u = await snap();
+    const u = await snap(before.sheet);
     r.oneUndoRestores = u.hash === before.hash && u.all === before.all;
     if (!r.oneUndoRestores) r.oneUndoRestoresContent = u.content === before.content && u.all === before.all;
-    if (!r.oneUndoRestores && u.sheet !== before.sheet) r.note = 'active sheet after undo: ' + u.sheet;
+    if (u.active !== before.sheet) r.note = 'active sheet after undo: ' + u.active;
   }
   if (r.frozen) { await page.evaluate(() => luckysheet.cancelFrozen()); r.frozenReset = true; }
   results.push(r);
   log('  tools: ' + JSON.stringify(r.tools));
   log('  reply: ' + JSON.stringify(r.msgs).slice(0, 400));
+  r.note && log('  note: ' + r.note);
   log(`  changed=${r.changed} ${r.size}${r.changed ? ' oneUndoRestores=' + r.oneUndoRestores + (r.oneUndoRestoresContent != null ? ' (all but formula results: ' + r.oneUndoRestoresContent + ')' : '') : ''}${r.frozen ? ' frozen=' + r.frozen : ''}`);
   fs.writeFileSync(out, JSON.stringify({ results, blocked, pageErrors }, null, 1));
 }
