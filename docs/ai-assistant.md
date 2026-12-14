@@ -340,3 +340,49 @@ WFM runs on plan 3 (2026-12-14):
   - One undo restores each of them. After the undo of the delete, Bug Validation is the active sheet (both sheets compared cell by cell: no differences). No saves, no page errors.
 - Tokens (estimates): about 2.3k for the first call; 3.2–3.7k per call with `sheets` loaded (tools about 1.8k).
 - `wfm-ai-e2e.mjs` now compares the sheet that was active before each message, by name, and logs when undo leaves another sheet active. Before, it compared whichever sheet was active afterwards, so sheet switches looked like changes.
+
+## Session 9: chart tools
+
+Group `charts` (`ai/tool-groups.json`), `src/engine/ai-tools-charts.js`. The plan called the group "objects"; "charts" tells the model more. WFM's test that used "charts" as its unknown group now uses "pivots".
+
+| Tool | Notes |
+|---|---|
+| `insert_chart {sheet?, range, type?, title?, xTitle?, yTitle?, legend?, dataLabels?, seriesIn?, anchor?, width?, height?}` | `type` takes the engine's 17 chart types (column, bar, line, area, each with stacked/percent variants; pie, doughnut, rose, scatter, radar). `range` may be on another sheet (`Data!A1:D13`); whole columns stop at the used rows. `sheet` is where the chart goes. By default it goes right of the data, or at the top left when the data is on another sheet; `anchor` puts its top-left corner on a cell. The result gives the engine's own reading of the data (`series` names, `seriesCount`, `categories`), so the model can check it. It also warns when the chart is empty, and names the hidden rows/columns it leaves out. |
+| `update_chart {chartId, …}` | The same options plus `range`. Only what is given changes; the result says what changed. |
+| `delete_chart {chartId}` | Destructive: the panel's confirm card names the chart title. |
+| `list_charts {sheet?}` | Id, sheet, type, title, data range and top-left cell. |
+
+- Through the engine's API (`insertChart` / `updateChart` / `deleteChart` / `getCharts`). Its `chartChange` undo entry holds the whole chart list of the sheet, so chart ids survive undo/redo and a chart made in a turn can be changed later in the same turn.
+- A new chart is deselected after insert. The engine selects it, and a Delete key in the grid would then remove the chart instead of clearing cells.
+- Protection: a protected sheet without "edit objects" refuses chart changes.
+- Context: the active sheet's charts (at most 10: `chartId, type, title, data`), so "change the chart title" needs no lookup. WFM got `AiSheetContext.Charts` for it, since its typed context would drop the field otherwise.
+- Charts leave hidden rows/columns out, as Excel does by default. Plan 3's Monthly Summary HC hides B:R, so a chart of A2:N6 is empty. The result now says so (`hidden: "columns B:N"` and a warning), so the model can tell the user instead of reporting success.
+- Data ranges on another sheet come back quoted when the name needs it (`'Monthly Summary HC '!A2:N6`).
+
+Fixed along the way (core, `findSheet`): a sheet whose name ends in a space (plan 3: `"Monthly Summary HC "`) could not be found, because the name given was trimmed and compared exactly. Lookup is now exact first, then ignoring spaces at either end and case.
+
+Panel lines: `Added a line chart of A2:N6 on Monthly Summary HC` (the sheet is named when it isn't the active one), `Changed "Weekly requirements": title, legend`, `Deleted chart "Weekly requirements"`, `Found 2 charts`.
+
+Tool text (char/4 estimate): the `charts` group adds about 880 tokens when loaded.
+
+Tests:
+- `npm test`: 134
+- `node tools/ai-charts-test.mjs`: 41 checks. Insert:
+  - series and categories found, what ECharts drew, the anchor, not left selected;
+  - data on another sheet, whole columns, `seriesIn`, a range with no numbers;
+  - hidden columns, and a sheet name ending in a space.
+
+  Also update (title/type/legend, range, anchor/size), list, delete, each with undo/redo; 10 argument errors; protection; the delete confirm card and Cancel; and a turn that writes data, formats it, charts it and retitles another chart, with one undo and one redo.
+- `node tools/chart-test.mjs` (the chart feature itself): 33. The earlier AI browser suites still pass. WFM `dotnet test` 39.
+
+WFM runs on plan 3 (2026-12-14):
+- Fake: ok.
+- Local, 4 instructions (in `tools/wfm-ai-e2e-messages.json`; `[keep] ` marks a message whose change the next one builds on):
+  1. "On the Monthly Summary HC sheet, make a line chart of Forecasted Hours to HC Available by month": read, then insert. The chart is empty because of hidden B:N; the result says so and the reply explains it.
+  2. "[keep] Make a column chart of Chat, Phone and Email for the first 6 weeks of Weekly Requirements, next to the table": 3 series, 6 categories, at H2.
+  3. "[keep] Change that chart title to Weekly requirements and move the legend to the top": `update_chart` with the id from the previous result.
+  4. "Delete the column chart": confirm card, then Apply. One undo brings it back.
+  
+  No saves, no page errors.
+- Tokens (estimates): about 2.4k for the first call; 3.5–3.8k per call with `charts` loaded (tools about 1.9k).
+- `wfm-ai-e2e.mjs`: now compares the charts of every sheet too, and supports `[keep] `. Without it, each message was undone before the next one, so "change that chart" had nothing to change.

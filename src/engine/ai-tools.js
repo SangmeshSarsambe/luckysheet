@@ -23,6 +23,7 @@ import { structureTools } from "./ai-tools-structure.js";
 import { dataTools } from "./ai-tools-data.js";
 import { rulesTools } from "./ai-tools-rules.js";
 import { sheetsTools } from "./ai-tools-sheets.js";
+import { chartsTools } from "./ai-tools-charts.js";
 
 export const aiToolCatalog = catalog;
 
@@ -154,6 +155,9 @@ export function buildContext() {
     hiddenColumns.length && (ctx.hiddenColumns = hiddenColumns);
     // hidden sheets (only when there are any), so the model can show them again
     hiddenSheets.length && (ctx.hiddenSheets = hiddenSheets);
+    // charts on the active sheet (only when there are any), so "change the chart title" needs no lookup
+    const activeCharts = charts.contextCharts(active);
+    activeCharts && (ctx.charts = activeCharts);
     return ctx
 }
 
@@ -165,8 +169,10 @@ function findSheet(name) {
         const f = files[sheetPosition(store.currentSheetIndex)];
         return f || fail("There is no active sheet.")
     }
-    const want = String(name).trim();
-    const f = files.find(x => x.name === want) || files.find(x => String(x.name).toLowerCase() === want.toLowerCase());
+    // exact first; then ignoring case and spaces at either end (sheet names can end in a space,
+    // e.g. "Monthly Summary HC ", and the model may or may not keep it)
+    const exact = String(name), want = exact.trim(), key = s => String(s).trim().toLowerCase();
+    const f = files.find(x => x.name === exact) || files.find(x => String(x.name).trim() === want) || files.find(x => key(x.name) === want.toLowerCase());
     if (f)
         return f;
     const names = files.map(x => x.name);
@@ -397,6 +403,7 @@ const structure = structureTools({ fail, findSheet, sheetSize, onSheet });
 const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 const sheetOps = sheetsTools({ fail, findSheet });
+const charts = chartsTools({ fail, findSheet, sheetReader });
 
 const HANDLERS = {
     get_sheet_overview: () => buildContext(),
@@ -406,7 +413,8 @@ const HANDLERS = {
     ...structure.handlers,
     ...data.handlers,
     ...rules.handlers,
-    ...sheetOps.handlers
+    ...sheetOps.handlers,
+    ...charts.handlers
 };
 
 // the catalog entry (null for an unknown name)
@@ -421,7 +429,7 @@ export function toolConfirm(name, args) {
     args = args || {};
     const entry = entryOf(name);
     if (entry && entry.destructive)
-        return structure.confirmText(name, args) || sheetOps.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
+        return structure.confirmText(name, args) || sheetOps.confirmText(name, args) || charts.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
     return entry ? data.confirmText(name, args) : null
 }
 
@@ -497,7 +505,8 @@ export function toolSummary(name, args, done) {
             return structure.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
                 || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
                 || rules.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
-                || sheetOps.summary(name, args, done) || (done ? "" : "Running ") + name
+                || sheetOps.summary(name, args, done)
+                || charts.summary(name, args, done) || (done ? "" : "Running ") + name
     }
 }
 

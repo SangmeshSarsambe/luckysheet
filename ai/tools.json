@@ -1005,5 +1005,236 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "insert_chart",
+    "group": "charts",
+    "kind": "write",
+    "destructive": false,
+    "description": "Insert a chart of a data range. Include the header row and the label column: the first row/column become series names and categories. The result lists the series found; check them.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet to put the chart on. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "Data, e.g. \"A1:D13\" or \"Data!A1:D13\"."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "column",
+            "column-stacked",
+            "column-percent",
+            "bar",
+            "bar-stacked",
+            "bar-percent",
+            "line",
+            "line-smooth",
+            "line-stacked",
+            "area",
+            "area-stacked",
+            "area-percent",
+            "pie",
+            "doughnut",
+            "rose",
+            "scatter",
+            "radar"
+          ],
+          "description": "Default column."
+        },
+        "title": {
+          "type": "string",
+          "description": "Chart title."
+        },
+        "xTitle": {
+          "type": "string",
+          "description": "Category axis title."
+        },
+        "yTitle": {
+          "type": "string",
+          "description": "Value axis title."
+        },
+        "legend": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom",
+            "left",
+            "right",
+            "none"
+          ]
+        },
+        "dataLabels": {
+          "type": "boolean",
+          "description": "Show the values on the chart."
+        },
+        "seriesIn": {
+          "type": "string",
+          "enum": [
+            "columns",
+            "rows"
+          ],
+          "description": "Where the series are. Default: decided from the data."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Top-left cell of the chart, e.g. \"H2\". Default: right of the data."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 200,
+          "maximum": 2000,
+          "description": "Pixels, default 480."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 150,
+          "maximum": 1500,
+          "description": "Pixels, default 288."
+        }
+      },
+      "required": [
+        "range"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_chart",
+    "group": "charts",
+    "kind": "write",
+    "destructive": false,
+    "description": "Change a chart: give only what changes.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chartId": {
+          "type": "string",
+          "description": "From list_charts, the context or insert_chart."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "column",
+            "column-stacked",
+            "column-percent",
+            "bar",
+            "bar-stacked",
+            "bar-percent",
+            "line",
+            "line-smooth",
+            "line-stacked",
+            "area",
+            "area-stacked",
+            "area-percent",
+            "pie",
+            "doughnut",
+            "rose",
+            "scatter",
+            "radar"
+          ]
+        },
+        "range": {
+          "type": "string",
+          "description": "New data range."
+        },
+        "title": {
+          "type": "string",
+          "description": "Chart title."
+        },
+        "xTitle": {
+          "type": "string",
+          "description": "Category axis title."
+        },
+        "yTitle": {
+          "type": "string",
+          "description": "Value axis title."
+        },
+        "legend": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom",
+            "left",
+            "right",
+            "none"
+          ]
+        },
+        "dataLabels": {
+          "type": "boolean",
+          "description": "Show the values on the chart."
+        },
+        "seriesIn": {
+          "type": "string",
+          "enum": [
+            "columns",
+            "rows"
+          ],
+          "description": "Where the series are. Default: decided from the data."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "Top-left cell of the chart, e.g. \"H2\". Default: right of the data."
+        },
+        "width": {
+          "type": "number",
+          "minimum": 200,
+          "maximum": 2000,
+          "description": "Pixels, default 480."
+        },
+        "height": {
+          "type": "number",
+          "minimum": 150,
+          "maximum": 1500,
+          "description": "Pixels, default 288."
+        }
+      },
+      "required": [
+        "chartId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_chart",
+    "group": "charts",
+    "kind": "write",
+    "destructive": true,
+    "description": "Delete a chart. The user is asked to confirm first.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "chartId": {
+          "type": "string",
+          "description": "From list_charts, the context or insert_chart."
+        }
+      },
+      "required": [
+        "chartId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_charts",
+    "group": "charts",
+    "kind": "read",
+    "destructive": false,
+    "description": "List charts (id, type, title, data range, top-left cell). The context already lists the active sheet's charts.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Default: all sheets."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
   }
 ]

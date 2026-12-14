@@ -4,6 +4,8 @@
 // plan is never saved. For each message (all in one chat): clicks Apply on confirm cards, records
 // the panel's tool lines and reply, and when the sheet changed presses Ctrl+Z once and checks
 // that the sheet is exactly as before. Freezing is not undoable, so it is reset instead.
+// A message starting with "[keep] " is not undone, so the next message can build on it
+// (e.g. "[keep] make a chart ..." then "change that chart's title").
 //   node tools/wfm-ai-e2e.mjs inspect                                    sheets + top rows of plan 3
 //   node tools/wfm-ai-e2e.mjs run tools/wfm-ai-e2e-messages.json [out]   default out: data/wfm-ai-e2e.json
 import fs from 'node:fs';
@@ -53,7 +55,9 @@ const snap = name => page.evaluate(name => {
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h };
   // content: the same without formula results (a change can recalculate stale saved values)
   const content = f.data.map(r => (r || []).map(c => c && c.f ? { ...c, v: undefined, m: undefined } : c));
-  return { sheet: f.name, rows: f.data.length, cols: f.data[0]?.length, hash: hash(JSON.stringify([f.data, f.config, f.name, fsel])), content: hash(JSON.stringify([content, f.config, f.name, fsel])), frozen: JSON.stringify(f.frozen || null), all: files.map(x => x.name).join('|'), active: luckysheet.getSheet().name };
+  return { sheet: f.name, rows: f.data.length, cols: f.data[0]?.length, hash: hash(JSON.stringify([f.data, f.config, f.name, fsel])), content: hash(JSON.stringify([content, f.config, f.name, fsel])), frozen: JSON.stringify(f.frozen || null), all: files.map(x => x.name).join('|'),
+    // charts of every sheet (id, sheet, type, title, range, box)
+    charts: JSON.stringify(files.map(x => (x.chart || []).map(c => [c.chart_id, c.left, c.top, c.width, c.height, c.chartOptions && [c.chartOptions.type, c.chartOptions.title, c.chartOptions.range]]))), active: luckysheet.getSheet().name };
 }, name);
 const panel = () => page.evaluate(() => {
   const p = document.getElementById('luckysheet-ai-panel');
@@ -63,7 +67,8 @@ const panel = () => page.evaluate(() => {
 await page.evaluate(() => luckysheet.openAiPanel());
 await page.waitForSelector('#luckysheet-ai-panel textarea');
 const results = [];
-for (const text of messages) {
+for (const message of messages) {
+  const keep = message.startsWith('[keep] '), text = keep ? message.slice(7) : message;
   const before = await snap();
   const p0 = await panel();
   log('SEND ' + text);
@@ -89,13 +94,14 @@ for (const text of messages) {
   const p1 = await panel();
   const after = await snap(before.sheet);
   const r = { text, sheetBefore: before.sheet, tools: p1.tools.slice(p0.tools.length), msgs: p1.msgs.slice(p0.msgs.length + 1), confirms,
-    changed: after.hash !== before.hash || after.all !== before.all, size: `${before.rows}x${before.cols} -> ${after.rows}x${after.cols}`, frozen: after.frozen !== before.frozen ? after.frozen : undefined };
-  if (r.changed) {
+    changed: after.hash !== before.hash || after.all !== before.all || after.charts !== before.charts, size: `${before.rows}x${before.cols} -> ${after.rows}x${after.cols}`, frozen: after.frozen !== before.frozen ? after.frozen : undefined };
+  keep && (r.kept = true);
+  if (r.changed && !keep) {
     await page.evaluate(() => luckysheet.undo());
     await new Promise(res => setTimeout(res, 800));
     const u = await snap(before.sheet);
-    r.oneUndoRestores = u.hash === before.hash && u.all === before.all;
-    if (!r.oneUndoRestores) r.oneUndoRestoresContent = u.content === before.content && u.all === before.all;
+    r.oneUndoRestores = u.hash === before.hash && u.all === before.all && u.charts === before.charts;
+    if (!r.oneUndoRestores) r.oneUndoRestoresContent = u.content === before.content && u.all === before.all && u.charts === before.charts;
     if (u.active !== before.sheet) r.note = 'active sheet after undo: ' + u.active;
   }
   if (r.frozen) { await page.evaluate(() => luckysheet.cancelFrozen()); r.frozenReset = true; }
@@ -103,7 +109,7 @@ for (const text of messages) {
   log('  tools: ' + JSON.stringify(r.tools));
   log('  reply: ' + JSON.stringify(r.msgs).slice(0, 400));
   r.note && log('  note: ' + r.note);
-  log(`  changed=${r.changed} ${r.size}${r.changed ? ' oneUndoRestores=' + r.oneUndoRestores + (r.oneUndoRestoresContent != null ? ' (all but formula results: ' + r.oneUndoRestoresContent + ')' : '') : ''}${r.frozen ? ' frozen=' + r.frozen : ''}`);
+  log(`  changed=${r.changed} ${r.size}${r.kept ? ' (kept for the next message)' : r.changed ? ' oneUndoRestores=' + r.oneUndoRestores + (r.oneUndoRestoresContent != null ? ' (all but formula results: ' + r.oneUndoRestoresContent + ')' : '') : ''}${r.frozen ? ' frozen=' + r.frozen : ''}`);
   fs.writeFileSync(out, JSON.stringify({ results, blocked, pageErrors }, null, 1));
 }
 log('blocked non-GET: ' + (blocked.length ? blocked.join(', ') : 'none'));

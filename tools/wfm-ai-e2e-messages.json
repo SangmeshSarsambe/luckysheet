@@ -24,5 +24,9 @@
  "Move the Assumptions sheet to the front",
  "Colour the Rider_IND tab green",
  "Delete the Bug Validation sheet",
- "Show the hidden Ride_XP_IND sheet"
+ "Show the hidden Ride_XP_IND sheet",
+ "On the Monthly Summary HC sheet, make a line chart of Forecasted Hours to HC Available by month",
+ "[keep] Make a column chart of Chat, Phone and Email for the first 6 weeks of Weekly Requirements, next to the table",
+ "[keep] Change that chart title to Weekly requirements and move the legend to the top",
+ "Delete the column chart"
 ]

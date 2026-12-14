@@ -18,5 +18,9 @@
   {
     "name": "sheets",
     "description": "Add, rename, delete, copy, move, activate, colour and hide/show sheets."
+  },
+  {
+    "name": "charts",
+    "description": "Insert, change, delete and list charts (column, bar, line, area, pie, scatter, radar)."
   }
 ]
