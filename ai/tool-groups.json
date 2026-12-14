@@ -10,5 +10,9 @@
   {
     "name": "data",
     "description": "Clear, merge/unmerge, find and replace, sort and filter cells."
+  },
+  {
+    "name": "rules",
+    "description": "Conditional formatting (highlight cells by value or formula, colour scales, data bars) and data validation (dropdown lists, checkboxes, number/date/length limits)."
   }
 ]

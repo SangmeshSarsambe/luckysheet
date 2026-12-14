@@ -97,7 +97,7 @@
     "group": "core",
     "kind": "write",
     "destructive": false,
-    "description": "Change the look of cells: font style, colours, size, alignment, wrap and number format. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\" or \"yyyy-MM-dd\".",
+    "description": "Change the look of cells: font style, colours, size, alignment, wrap, number format and borders. Give only the properties to change. Colours are #rrggbb. Number formats use Excel codes such as \"0.00\", \"#,##0\", \"0%\" or \"yyyy-MM-dd\".",
     "input_schema": {
       "type": "object",
       "properties": {
@@ -160,6 +160,43 @@
         },
         "numberFormat": {
           "type": "string"
+        },
+        "border": {
+          "type": "object",
+          "description": "Borders: where (outer = around the range, inner = between its cells, none removes all), style (default thin), color (default #000000).",
+          "properties": {
+            "where": {
+              "type": "string",
+              "enum": [
+                "all",
+                "outer",
+                "inner",
+                "top",
+                "bottom",
+                "left",
+                "right",
+                "none"
+              ]
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "thin",
+                "medium",
+                "thick",
+                "dashed",
+                "dotted",
+                "double"
+              ]
+            },
+            "color": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "where"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -597,6 +634,173 @@
       },
       "required": [
         "action"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "conditional_format",
+    "group": "rules",
+    "kind": "write",
+    "destructive": false,
+    "description": "Add a conditional formatting rule. Highlight rules colour the matching cells with style (default: light red fill, dark red text). For formula, write it for the top-left cell of range: range A2:F50 with =$D2=\"Late\" colours whole rows. color_scale and data_bar shade numbers.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"B2:B200\" or \"C:C\"."
+        },
+        "rule": {
+          "type": "string",
+          "enum": [
+            "greater_than",
+            "less_than",
+            "between",
+            "equal",
+            "text_contains",
+            "duplicate",
+            "top_n",
+            "bottom_n",
+            "formula",
+            "color_scale",
+            "data_bar"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "The number or text to compare with; the count for top_n/bottom_n (default 10)."
+        },
+        "value2": {
+          "type": "number",
+          "description": "Upper bound for between."
+        },
+        "formula": {
+          "type": "string",
+          "description": "For rule formula: true for the cells to colour."
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "fontColor": {
+              "type": "string",
+              "description": "#rrggbb"
+            },
+            "bgColor": {
+              "type": "string",
+              "description": "#rrggbb"
+            }
+          },
+          "additionalProperties": false
+        },
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "color_scale: 2 or 3 colours, lowest value first. data_bar: 1 colour."
+        }
+      },
+      "required": [
+        "range",
+        "rule"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "remove_conditional_format",
+    "group": "rules",
+    "kind": "write",
+    "destructive": false,
+    "description": "Remove the conditional formatting rules that apply to any cell of range (each whole rule), or every rule on the sheet when range is left out.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "data_validation",
+    "group": "rules",
+    "kind": "write",
+    "destructive": false,
+    "description": "Limit what can be entered in cells. list: a dropdown of values, or of the cells in source. number and text_length: min and/or max. date: min/max as yyyy-mm-dd. checkbox: TRUE/FALSE checkboxes (cells must be empty or TRUE/FALSE). none removes validation. Invalid input is refused unless reject is false.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sheet": {
+          "type": "string",
+          "description": "Sheet name. Default: the active sheet."
+        },
+        "range": {
+          "type": "string",
+          "description": "A1 range such as \"D2:D100\" or \"D:D\"."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "list",
+            "number",
+            "date",
+            "text_length",
+            "checkbox",
+            "none"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "list: the choices (no commas)."
+        },
+        "source": {
+          "type": "string",
+          "description": "list: a range holding the choices, e.g. \"H2:H10\" or \"Lists!A1:A5\"."
+        },
+        "min": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "integer": {
+          "type": "boolean",
+          "description": "number: whole numbers only."
+        },
+        "message": {
+          "type": "string",
+          "description": "A hint shown when the cell is selected."
+        },
+        "reject": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "range",
+        "type"
       ],
       "additionalProperties": false
     }

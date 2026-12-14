@@ -249,3 +249,41 @@ Local run on plan 3 (Rider_IND), answered by hand through `tools/local-llm-recei
 - "how many ... across all sheets" needed counts per sheet (`bySheet`)
 
 Note: on plan 3, inserting a row recalculates 28 formulas whose saved values were stale (for example `=EA150/EA149` saved as 1.0646, recalculated as 1). One undo restores every cell's content; the e2e marks such cases "all but formula results: true". The same happens with the session 5 bundle.
+
+## Session 7: conditional formatting, data validation, borders
+
+Group `rules` (`ai/tool-groups.json`), `src/engine/ai-tools-rules.js`. Borders went into `format_range` (core).
+
+| Tool | Notes |
+|---|---|
+| `conditional_format {sheet?, range, rule, value?, value2?, formula?, style?, colors?}` | Rules: `greater_than`, `less_than`, `between`, `equal`, `text_contains`, `duplicate`, `top_n`, `bottom_n` (`value` = count, default 10), `formula`, `color_scale`, `data_bar`. Highlight rules use `style {fontColor, bgColor}`, by default Excel's light red fill and dark red text. A `formula` is written for the range's top-left cell (`A2:F50` with `=$D2="Late"` colours whole rows). `colors`: 2-3 for a colour scale (lowest value first), 1 for data bars. The result says how many cells the rule colours now (`cells`), and gives a `warning` when the formula errors in the top-left cell. Whole columns are capped at 20 000 cells. |
+| `remove_conditional_format {sheet?, range?}` | Removes every rule that touches the range, whole (also its cells outside the range); without a range, every rule on the sheet. It returns the removed rules ("formula A2:E11"). Excel would trim the rules instead. Splitting a formula rule would move its anchor cell, so whole rules are removed. |
+| `data_validation {sheet?, range, type, values?, source?, min?, max?, integer?, message?, reject?}` | `list` (dropdown from `values`, or from the cells in `source`, also on another sheet), `number` (min/max, `integer`), `date` (min/max as yyyy-mm-dd), `text_length`, `checkbox`, `none` (removes). `reject` (default true, like Excel) refuses invalid typing; `message` is shown when the cell is selected. The result counts values already there that break the rule (`invalidValues`, `firstInvalid`) and `replaced` validation. Checkbox cells must be empty or hold the two values (default TRUE/FALSE): empty ones get FALSE, existing TRUE comes out checked; any other value or a formula is refused. |
+| `format_range ... border {where, style?, color?}` | `where`: all, outer, inner, top, bottom, left, right, none. `style`: thin (default), medium, thick, dashed, dotted, double. Goes through `setRangeFormat("bd")`, which stores it in `config.borderInfo` with a config undo. |
+
+- The engine's API methods (`setRangeConditionalFormatDefault`, `setRangeConditionalFormat`, `deleteRangeConditionalFormat`, `setDataVerification`) are **not** used:
+  - They show tooltips/dialogs on bad input.
+  - They deep-copy the whole workbook for every undo entry.
+  - They have bugs: the duplicate rule is always refused (`S != "0" || S != "1"`), and deleting a rule saves an undefined variable (`ruleArr`).
+  - Instead the tools build the rule objects in the shapes `067-mr.condition-format.js` / `046-pr.data-verification.js` read. They record the engine's own undo entries: `updateCF` (only the changed sheet, plus `sheetIndex`, so undo shows that sheet) and `updateDataVerification` (through `dataVerificationCtrl.ref`).
+- Checkboxes write their values with `setRangeValue` first (recalculation, a datachange), then set the validation; `runTool` makes them one undo step.
+- Not in the engine, so not offered: `allowBlank` (from the plan), Excel's "trim rule to range", icon sets (the engine has them; not asked for).
+- Protection: conditional formats and borders follow `formatCells`; a protected sheet refuses validation changes (as in Excel).
+- Panel lines: `Highlighted cells where =$C2="Late" in A2:E11 (15 cells)`, `Added data bars to E2:E11`, `Removed 12 conditional formats`, `Added a dropdown (Open, Closed, Late) to C2:C11`, `Added checkboxes to F8:F11`, `Allowed numbers 0–100 in E2:E11`, `Made A1:E11 thin borders`.
+- Tool text (char/4 estimate): the `rules` group adds about 690 tokens when loaded; the border option adds about 100 to core.
+
+Tests:
+- `npm test`: 132 (catalog; nested `border` / `style` validation)
+- `node tools/ai-rules-test.mjs`: 72 (every rule kind with its cell count, undo/redo, remove, every validation type including checkboxes, another sheet, borders, 21 argument errors, protection, a mixed 6-tool turn with one undo and one redo)
+- The earlier browser suites still pass (ai-tools 41, ai-structure 55, ai-data 77, ai-chat 17, ai-panel 25); WFM `dotnet test` 37 (group tests now expect `structure, data, rules`)
+
+WFM runs on plan 3 (2026-12-14):
+- Fake: `hello` and `insert a row at the top` both ok. No page errors.
+- Local (`Ai__Provider=Local` for the process, Claude Code answering through `tools/local-llm-receiver.mjs`), Rider_IND, 4 instructions. All 4 are now in `tools/wfm-ai-e2e-messages.json`:
+  - "Highlight the cells in row 1 that say Locked with a light red fill": `load_tool_group rules`, then `conditional_format 1:1 equal "Locked"`. It coloured 94 cells. The sheet already had 2054 rules.
+  - "Add a dropdown with Locked and Unlocked to C1:N1": `data_validation list`, 12 cells.
+  - "Put a thin border around A3:N5": `format_range border outer`. One undo restores it.
+  - "Remove the conditional formatting from row 1": removed only the new rule (`equal A1:FR1`).
+  - No saves, no page errors. Columns C:CK are hidden on Rider_IND, and the replies said so.
+  - `wfm-ai-e2e` compares cell values only, so it shows `changed=false` for rules and validation. Their undo is covered by `ai-rules-test`.
+- Tokens (char/4 estimate): about 2.3k for the first call (core tools about 1.0k). With `rules` loaded it was 3.1–3.6k per call, of which tools are about 1.7k.

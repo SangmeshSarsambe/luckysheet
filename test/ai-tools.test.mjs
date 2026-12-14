@@ -20,7 +20,7 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     assert.match(t.name, /^[a-z][a-z0-9_]*$/);
     assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
     assert.ok(['read', 'write'].includes(t.kind));
-    assert.ok(['core', 'structure', 'data'].includes(t.group), t.name + ' group');
+    assert.ok(['core', 'structure', 'data', 'rules'].includes(t.group), t.name + ' group');
     assert.equal(typeof t.destructive, 'boolean');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length < 400, t.name + ' description too long');
@@ -30,7 +30,8 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
   }
   assert.deepEqual([...names], ['get_sheet_overview', 'read_range', 'write_range', 'format_range',
     'insert_rows_columns', 'delete_rows_columns', 'hide_show_rows_columns', 'set_size', 'freeze', 'group_rows_columns',
-    'clear_range', 'merge_cells', 'find_replace', 'sort_range', 'filter_range']);
+    'clear_range', 'merge_cells', 'find_replace', 'sort_range', 'filter_range',
+    'conditional_format', 'remove_conditional_format', 'data_validation']);
   // every group has a line in ai/tool-groups.json
   const groups = JSON.parse(fs.readFileSync('ai/tool-groups.json', 'utf8')).map(g => g.name);
   for (const t of catalog) assert.ok(groups.includes(t.group), t.name + ' group line');
@@ -48,7 +49,7 @@ test('validateArgs: good arguments pass', () => {
 test('validateArgs: one clear message per problem', () => {
   assert.equal(validateArgs(schema('write_range'), { values: [[1]] }), 'Missing "range".');
   assert.equal(validateArgs(schema('format_range'), { range: 'A1', colour: '#fff' }),
-    'Unknown argument "colour". Allowed: sheet, range, bold, italic, underline, strikethrough, fontColor, bgColor, fontSize, fontFamily, hAlign, vAlign, wrap, numberFormat.');
+    'Unknown argument "colour". Allowed: sheet, range, bold, italic, underline, strikethrough, fontColor, bgColor, fontSize, fontFamily, hAlign, vAlign, wrap, numberFormat, border.');
   assert.equal(validateArgs(schema('format_range'), { range: 'A1', hAlign: 'middle' }), 'hAlign must be one of "left", "center", "right", not "middle".');
   assert.equal(validateArgs(schema('format_range'), { range: 'A1', bold: 'yes' }), 'bold must be boolean, not string.');
   assert.equal(validateArgs(schema('format_range'), { range: 'A1', fontSize: 400 }), 'fontSize must be at most 72.');
@@ -116,4 +117,21 @@ test('validateArgs: sort keys are checked item by item', () => {
   assert.match(validateArgs(sort, { range: 'A1:D9', hasHeader: true, keys: [{ column: 'D', order: 'down' }] }), /keys\[0\]\.order must be one of/);
   assert.match(validateArgs(sort, { range: 'A1:D9', keys: [] }), /Missing "hasHeader"/);
   assert.match(validateArgs(schema('clear_range'), { range: 'A1', what: 'everything' }), /what must be one of/);
+});
+
+test('validateArgs: nested border, style and the rules tools', () => {
+  const fr = schema('format_range'), cf = schema('conditional_format'), dv = schema('data_validation');
+  assert.equal(validateArgs(fr, { range: 'A1:D9', border: { where: 'outer', style: 'medium', color: '#333333' } }), null);
+  assert.match(validateArgs(fr, { range: 'A1', border: { style: 'thin' } }), /Missing "border\.where"/);
+  assert.match(validateArgs(fr, { range: 'A1', border: { where: 'around' } }), /border\.where must be one of/);
+  assert.match(validateArgs(fr, { range: 'A1', border: { where: 'all', width: 2 } }), /Unknown argument "border\.width"/);
+  assert.equal(validateArgs(cf, { range: 'B2:B9', rule: 'greater_than', value: 100, style: { bgColor: '#ff0000' } }), null);
+  assert.equal(validateArgs(cf, { range: 'A2:F9', rule: 'formula', formula: '=$D2="Late"' }), null);
+  assert.match(validateArgs(cf, { range: 'B2', rule: 'bigger' }), /rule must be one of/);
+  assert.match(validateArgs(cf, { range: 'B2', rule: 'equal', value: true }), /value must be number or string/);
+  assert.match(validateArgs(cf, { range: 'B2', rule: 'equal', value: 1, style: { color: '#fff' } }), /Unknown argument "style\.color"/);
+  assert.equal(validateArgs(dv, { range: 'D2:D9', type: 'list', values: ['Open', 'Closed'], message: 'Pick one' }), null);
+  assert.equal(validateArgs(dv, { range: 'D2:D9', type: 'date', min: '2026-01-01' }), null);
+  assert.match(validateArgs(dv, { range: 'D2', type: 'dropdown' }), /type must be one of/);
+  assert.match(validateArgs(dv, { range: 'D2', type: 'list', values: [1] }), /values\[0\] must be string/);
 });

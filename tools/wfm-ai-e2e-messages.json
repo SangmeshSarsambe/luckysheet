@@ -14,5 +14,9 @@
  "Turn on the filter with row 4 as the header row",
  "Clear the formats in column G",
  "Merge A1:B1",
- "Sort rows 7 to 12 by column A, Z to A"
+ "Sort rows 7 to 12 by column A, Z to A",
+ "Highlight the cells in row 1 that say Locked with a light red fill",
+ "Add a dropdown with Locked and Unlocked to C1:N1",
+ "Put a thin border around A3:N5",
+ "Remove the conditional formatting from row 1"
 ]

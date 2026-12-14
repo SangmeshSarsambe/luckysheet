@@ -21,6 +21,7 @@ import { Wc as api } from "../modules/092-pa.js";
 import { validateArgs, parseA1, splitSheet, rangeText, a1Of, isColor, spansText } from "./ai-args.js";
 import { structureTools } from "./ai-tools-structure.js";
 import { dataTools } from "./ai-tools-data.js";
+import { rulesTools } from "./ai-tools-rules.js";
 
 export const aiToolCatalog = catalog;
 
@@ -340,6 +341,10 @@ const FORMAT_ATTRS = {
     numberFormat: v => ["ct", { fa: v, t: formatKind(v) }]
 };
 
+// format_range's border -> the engine's borderInfo entry (setRangeFormat "bd")
+const BORDER_WHERE = { all: "border-all", outer: "border-outside", inner: "border-inside", top: "border-top", bottom: "border-bottom", left: "border-left", right: "border-right", none: "border-none" };
+const BORDER_STYLE = { thin: "1", medium: "8", thick: "13", dashed: "4", dotted: "3", double: "7" };
+
 // the cell type for a number format: "d" date/time, "s" text, "n" number, "g" General
 function formatKind(fa) {
     if (fa === "@")
@@ -354,8 +359,12 @@ function formatKind(fa) {
 function formatRange(args) {
     const { file, rg: parsed } = target(args);
     const changes = Object.keys(FORMAT_ATTRS).filter(k => args[k] !== undefined);
+    args.border !== undefined && changes.push("border");
     if (!changes.length)
-        fail("Nothing to change: give at least one of " + Object.keys(FORMAT_ATTRS).join(", ") + ".");
+        fail("Nothing to change: give at least one of " + Object.keys(FORMAT_ATTRS).join(", ") + ", border.");
+    const border = args.border;
+    if (border && border.color !== undefined && !isColor(border.color))
+        fail(`border.color must be a colour like "#000000", not ${JSON.stringify(border.color)}.`);
     for (const k of ["fontColor", "bgColor"])
         if (args[k] != null && !isColor(args[k]))
             fail(`${k} must be a colour like "#ff0000", not ${JSON.stringify(args[k])}.`);
@@ -370,7 +379,9 @@ function formatRange(args) {
     onSheet(file, () => {
         const opts = () => ({ range: { row: rg.row.slice(), column: rg.column.slice() }, order: sheetPosition(file.index) });
         for (const k of changes) {
-            const [attr, value] = FORMAT_ATTRS[k](args[k]);
+            const [attr, value] = k === "border"
+                ? ["bd", { borderType: BORDER_WHERE[border.where], style: BORDER_STYLE[border.style || "thin"], color: border.color || "#000000" }]
+                : FORMAT_ATTRS[k](args[k]);
             if (api.setRangeFormat(attr, value, opts()) === !1)
                 fail(`Could not set ${k}.`)
         }
@@ -381,6 +392,7 @@ function formatRange(args) {
 // tools of the other groups get the shared helpers (no circular import)
 const structure = structureTools({ fail, findSheet, sheetSize, onSheet });
 const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
+const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 
 const HANDLERS = {
     get_sheet_overview: () => buildContext(),
@@ -388,7 +400,8 @@ const HANDLERS = {
     write_range: writeRange,
     format_range: formatRange,
     ...structure.handlers,
-    ...data.handlers
+    ...data.handlers,
+    ...rules.handlers
 };
 
 // the catalog entry (null for an unknown name)
@@ -454,7 +467,8 @@ const FORMAT_WORDS = {
     hAlign: v => "aligned " + v,
     vAlign: v => "aligned " + v,
     wrap: v => v ? "wrapped" : "not wrapped",
-    numberFormat: v => "format " + v
+    numberFormat: v => "format " + v,
+    border: v => v.where === "none" ? "without borders" : `${v.style || "thin"} ${v.where === "all" ? "" : v.where + " "}borders`
 };
 
 // running: toolSummary(name, args); finished: toolSummary(name, args, { ok, result, error })
@@ -476,7 +490,8 @@ export function toolSummary(name, args, done) {
         }
         default:
             return structure.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
-                || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet))) || (done ? "" : "Running ") + name
+                || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
+                || rules.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet))) || (done ? "" : "Running ") + name
     }
 }
 
