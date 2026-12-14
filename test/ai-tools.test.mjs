@@ -20,7 +20,7 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     assert.match(t.name, /^[a-z][a-z0-9_]*$/);
     assert.ok(!names.has(t.name), 'duplicate ' + t.name); names.add(t.name);
     assert.ok(['read', 'write'].includes(t.kind));
-    assert.ok(['core', 'structure', 'data', 'rules', 'sheets', 'charts'].includes(t.group), t.name + ' group');
+    assert.ok(['core', 'structure', 'data', 'rules', 'sheets', 'charts', 'more'].includes(t.group), t.name + ' group');
     assert.equal(typeof t.destructive, 'boolean');
     assert.equal(typeof t.description, 'string');
     assert.ok(t.description.length < 400, t.name + ' description too long');
@@ -33,7 +33,7 @@ test('catalog: snake_case unique names, A3 fields, only the allowed schema keywo
     'clear_range', 'merge_cells', 'find_replace', 'sort_range', 'filter_range',
     'conditional_format', 'remove_conditional_format', 'data_validation',
     'add_sheet', 'rename_sheet', 'delete_sheet', 'copy_sheet', 'move_sheet', 'activate_sheet', 'set_sheet_color', 'hide_show_sheet',
-    'insert_chart', 'update_chart', 'delete_chart', 'list_charts']);
+    'insert_chart', 'update_chart', 'delete_chart', 'list_charts', 'call_sheet_api']);
   // every group has a line in ai/tool-groups.json
   const groups = JSON.parse(fs.readFileSync('ai/tool-groups.json', 'utf8')).map(g => g.name);
   for (const t of catalog) assert.ok(groups.includes(t.group), t.name + ' group line');
@@ -157,4 +157,13 @@ test('validateArgs: the charts tools', () => {
   assert.equal(validateArgs(schema('update_chart'), { chartId: 'chart_1', title: 'Q1' }), null);
   assert.match(validateArgs(schema('update_chart'), { title: 'Q1' }), /Missing "chartId"/);
   assert.equal(validateArgs(schema('list_charts'), {}), null);
+});
+
+test('validateArgs: call_sheet_api only takes allowed methods', () => {
+  assert.equal(validateArgs(schema('call_sheet_api'), { method: 'scroll', args: ['A500'] }), null);
+  assert.equal(validateArgs(schema('call_sheet_api'), { method: 'setSheetZoom', args: [1.5], sheet: 'Data' }), null);
+  for (const m of ['destroy', 'setConfig', 'create', 'refresh', 'insertImage', 'setCellValue', 'toJson'])
+    assert.match(validateArgs(schema('call_sheet_api'), { method: m, args: [] }), /method must be one of/, m);
+  assert.match(validateArgs(schema('call_sheet_api'), { method: 'scroll' }), /Missing "args"/);
+  assert.match(validateArgs(schema('call_sheet_api'), { method: 'scroll', args: [{ targetRow: 5 }] }), /args\[0\]/);
 });

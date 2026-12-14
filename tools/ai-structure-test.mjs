@@ -212,7 +212,7 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('#luckysheet-ai-panel .lsai-confirm [data-c="0"]')].pop().click());
   await idle();
   s = await state();
-  check('Cancel: nothing deleted, the model is told', s.rows === 40 && /cancelled/.test(await lastMsg()), await lastMsg());
+  check('Cancel: nothing deleted, the model is told', s.rows === 40 && /declined/.test(await lastMsg()), await lastMsg());
 
   await send('/run delete_rows_columns {"type":"rows","range":"2:3"}');
   await card();

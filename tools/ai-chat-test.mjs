@@ -40,6 +40,13 @@ async function server(req) {
       conversationId: 'c_1', text: null, done: false,
       toolCalls: [{ id: 'call_1', name: 'get_sheet_overview', args: {} }, { id: 'call_2', name: 'no_such_tool', args: { x: 1 } }],
     });
+  if (m === 'delete row 3')
+    return json(req, 200, {
+      conversationId: body.conversationId || 'c_del', text: null, done: false,
+      toolCalls: [{ id: 'call_d', name: 'delete_rows_columns', args: { type: 'rows', range: '3' } }],
+    });
+  if (m === 'too fast')
+    return json(req, 429, { error: 'Too many messages. Wait 20 seconds and try again.' });
   if (m === 'over budget')
     return json(req, 429, { error: "You have used today's AI allowance. It resets at midnight UTC." });
   if (m === 'slow') {
@@ -118,6 +125,21 @@ try {
   await idle();
   p = await panel();
   check('server error message shown in the panel', p.msgs[p.msgs.length - 1] === "error:You have used today's AI allowance. It resets at midnight UTC.", p.msgs[p.msgs.length - 1]);
+
+  // 3b. a declined action goes back to the model as a failed call, and nothing changes
+  const rows0 = await page.evaluate(() => luckysheet.getSheetData().length);
+  const b3 = await page.evaluate(() => luckysheet.getCellValue(2, 0));
+  await send('delete row 3');
+  await page.waitForFunction(() => { const c = [...document.querySelectorAll('#luckysheet-ai-panel .lsai-confirm')].pop(); return c && !c.querySelector('button').disabled; }, { timeout: 10000 });
+  await page.evaluate(() => [...document.querySelectorAll('#luckysheet-ai-panel .lsai-confirm [data-c="0"]')].pop().click());
+  await idle();
+  const declined = requests[requests.length - 1];
+  check('Cancel on the confirm card: the model gets "The user declined this action"', declined.toolResults && declined.toolResults[0].id === 'call_d' && declined.toolResults[0].ok === false && declined.toolResults[0].error === 'The user declined this action; nothing was changed.', JSON.stringify(declined.toolResults));
+  check('... and the row is still there', await page.evaluate(() => luckysheet.getCellValue(2, 0)) === b3 && await page.evaluate(() => luckysheet.getSheetData().length) === rows0);
+  await send('too fast');
+  await idle();
+  p = await panel();
+  check('rate limit message shown in the panel', p.msgs[p.msgs.length - 1] === 'error:Too many messages. Wait 20 seconds and try again.', p.msgs[p.msgs.length - 1]);
 
   // 4. Stop aborts the request and ends the loop
   const before = requests.length;

@@ -386,3 +386,69 @@ WFM runs on plan 3 (2026-12-14):
   No saves, no page errors.
 - Tokens (estimates): about 2.4k for the first call; 3.5–3.8k per call with `charts` loaded (tools about 1.9k).
 - `wfm-ai-e2e.mjs`: now compares the charts of every sheet too, and supports `[keep] `. Without it, each message was undone before the next one, so "change that chart" had nothing to change.
+
+## Session 10: safety and scale
+
+**Confirmations** (the panel's confirm card from session 1):
+- They now cover:
+  - the destructive tools (delete rows/columns, sheet, chart);
+  - `clear_range` of 500+ values;
+  - a merge that deletes values;
+  - new: `write_range` over **500+ filled cells** ("Overwrite 600 filled cells in A1:T30?", Overwrite / Cancel). Writing into empty cells never asks.
+- A call that is going to fail (bad arguments, wrong size, outside the sheet) does not ask; the error goes to the model.
+- Setting `ai.confirmDestructive` (default `true`) in `luckysheet.create({ ai: { ... } })`: `false` runs everything without cards.
+- Cancel tells the model `"The user declined this action; nothing was changed."`. The system prompt gained: "If the user declines an action, stop: do not retry it or do it another way. Ask what they want instead."
+
+**`call_sheet_api {method, args[], sheet?}`**, group `more` (`src/engine/ai-tools-api.js`): a last resort for features with no tool of their own. Only these methods run:
+
+| Method | args | Does |
+|---|---|---|
+| `showGridLines` / `hideGridLines` | `[]` | grid lines of the sheet |
+| `setSheetZoom` | `[ratio]` 0.1–4 | zoom |
+| `scroll` | `["A200"]` | bring a cell into view (shows its sheet) |
+| `setRangeShow` | `["B2:D9"]` | select a range (shows its sheet) |
+| `refreshFormula` | `[]` | recalculate every formula |
+| `matrixOperation` | `["flipUpDown" \| "flipLeftRight", range]` | reverse the rows/columns of a range of plain values (undoable) |
+
+- The method name is an enum in the schema, and the handler checks its own table too. So `destroy`, `create`, `setConfig`, `refresh`, `insertImage` and everything else that loads URLs or resets the workbook are refused, as is any method not listed (`__proto__` too).
+- Each method checks its arguments before calling the API. The API itself answers bad arguments with a dialog for the user (`tooltip.info`), not an error the model could read.
+- Flips refuse ranges with formulas (their references would not follow), merged cells, and protected cells.
+- Left out on purpose:
+  - `matrixCalculation` rounds `/` and root results to 4 decimals.
+  - `matrixOperation removeDuplicate*` drops **every** copy of a repeated value, and the column variant writes the wrong block.
+  - `transpose`/rotate change the shape and leave the old cells behind.
+
+**Rate limit** (WFM, `Ai/Services/MessageRateLimiter.cs`):
+- `Ai:MessagesPerMinutePerUser` (default 10, 0 = off) counts new messages per user in a sliding minute.
+- Tool-result requests don't count: a turn is capped by `Ai:MaxRounds` and must not be cut off halfway.
+- Over the limit: 429, a `Retry-After` header, and "Too many messages. Wait N seconds and try again." No model call is made, and the message is not kept.
+- In memory, like the token counters; session 11 moves those to the database. Not added to `appsettings.json` (the default applies).
+
+**Budget UI**: the daily-allowance 429 ("You have used today's AI allowance. It resets at midnight UTC.") and the rate-limit text show as the panel's error line. `ai-chat-test` checks both.
+
+**Tokens** (char/4 estimates):
+- Tool text per group: core 846, structure 933, data 834, rules 748, sheets 772, charts 879, more 220 (all groups about 5.2k).
+- system.md about 330, group lines about 230.
+- No description needed trimming: the longest is 363 characters, and the unit test caps them at 400.
+- Local run: about 2.4k for a first call, 2.7k with `more` loaded.
+
+Tests:
+- `npm test`: 135.
+- New `tools/ai-safety-test.mjs`: 51 checks:
+  - overwrite cards (600 / 500 / 480 cells, empty cells, a call that will fail, Cancel, Overwrite + undo);
+  - `clear_range` still asks;
+  - 9 refused methods;
+  - each allowed method;
+  - 13 argument errors with no engine dialog;
+  - flips with undo, also on another sheet;
+  - panel lines and one undo per turn;
+  - `confirmDestructive:false`.
+- `ai-chat-test` 23: Cancel sends "declined" to the model and nothing changes; the rate-limit message.
+- Wording updates in ai-structure (55) and ai-data (77). ai-panel 25, ai-tools 41, ai-rules 72, ai-sheets 67, ai-charts 41.
+- WFM `dotnet test` 43: the rate limit, per user, tool results not counted, the window; 429 + Retry-After over HTTP; the prompt line; 6 groups.
+
+WFM Local run on plan 3 (2026-12-14), with `Ai__MessagesPerMinutePerUser=1`:
+1. "Hide the grid lines and zoom to 125%": `load_tool_group more`, then `call_sheet_api` hideGridLines and setSheetZoom 1.25 in one response.
+2. "Scroll down to row 200", sent right after: "Too many messages. Wait 46 seconds and try again." in the panel. No model call.
+
+No saves, no page errors.

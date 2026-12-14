@@ -24,10 +24,11 @@ import { dataTools } from "./ai-tools-data.js";
 import { rulesTools } from "./ai-tools-rules.js";
 import { sheetsTools } from "./ai-tools-sheets.js";
 import { chartsTools } from "./ai-tools-charts.js";
+import { apiTools } from "./ai-tools-api.js";
 
 export const aiToolCatalog = catalog;
 
-const READ_DEFAULT_CELLS = 500, READ_MAX_CELLS = 2000, WRITE_MAX_CELLS = 10000, FORMAT_MAX_CELLS = 20000;
+const CONFIRM_CELLS = 500, READ_DEFAULT_CELLS = 500, READ_MAX_CELLS = 2000, WRITE_MAX_CELLS = 10000, FORMAT_MAX_CELLS = 20000;
 const CTX_MAX_COLS = 30, CTX_SAMPLE_ROWS = 5, CELL_CHARS = 60;
 
 class ToolError extends Error { }
@@ -308,7 +309,8 @@ function formatOf(cell) {
     return Object.keys(f).length ? f : null
 }
 
-function writeRange(args) {
+// write_range's target cells: a single cell grows to the size of values
+function writeTarget(args) {
     const { file, rg: parsed } = target(args);
     if (!parsed.row || !parsed.column)
         fail(`write_range needs a cell or a cell range such as "A1" or "A1:C3", not whole rows or columns ("${args.range}").`);
@@ -324,6 +326,27 @@ function writeRange(args) {
     const h = rg.row[1] - rg.row[0] + 1, cw = rg.column[1] - rg.column[0] + 1;
     if (h !== values.length || cw !== w)
         fail(`${rangeText(rg)} is ${h}x${cw} cells but values is ${values.length}x${w}. Give just the top-left cell, or a range of the same size.`);
+    return { file, rg }
+}
+
+// non-empty cells (a value or a formula) in rg
+function filledCells(file, rg) {
+    const d = file.data || [];
+    let n = 0;
+    for (let r = rg.row[0]; r <= rg.row[1]; r++) {
+        const row = d[r];
+        if (row)
+            for (let c = rg.column[0]; c <= rg.column[1]; c++) {
+                const cell = row[c];
+                cell != null && (typeof cell !== "object" || cell.f || cell.v != null && cell.v !== "") && n++
+            }
+    }
+    return n
+}
+
+function writeRange(args) {
+    const { file, rg } = writeTarget(args);
+    const values = args.values, w = values[0].length;
     if (cellCount(rg) > WRITE_MAX_CELLS)
         fail(`Too many cells (${cellCount(rg)}); write at most ${WRITE_MAX_CELLS} per call.`);
     checkInside(file, rg);
@@ -404,6 +427,7 @@ const data = dataTools({ fail, findSheet, target, sheetSize, sheetReader, cellVa
 const rules = rulesTools({ fail, findSheet, target, sheetSize, sheetReader, cellValue, onSheet, checkInside, checkWritable, cellCount });
 const sheetOps = sheetsTools({ fail, findSheet });
 const charts = chartsTools({ fail, findSheet, sheetReader });
+const apiOps = apiTools({ fail, findSheet, onSheet, checkInside, checkWritable });
 
 const HANDLERS = {
     get_sheet_overview: () => buildContext(),
@@ -414,7 +438,8 @@ const HANDLERS = {
     ...data.handlers,
     ...rules.handlers,
     ...sheetOps.handlers,
-    ...charts.handlers
+    ...charts.handlers,
+    ...apiOps.handlers
 };
 
 // the catalog entry (null for an unknown name)
@@ -424,13 +449,35 @@ export function toolEntry(name) {
 
 // { title, detail, applyLabel } for the panel's confirm card, or null when the call needs no
 // confirmation: tools marked destructive always ask; some others ask depending on the
-// arguments (clear_range of 500+ values, a merge that deletes values)
+// arguments (write_range over 500+ filled cells, clear_range of 500+ values, a merge that
+// deletes values). A call that is going to fail does not ask: runTool reports the problem.
 export function toolConfirm(name, args) {
     args = args || {};
     const entry = entryOf(name);
-    if (entry && entry.destructive)
+    if (!entry || validateArgs(entry.input_schema, args))
+        return null;
+    if (entry.destructive)
         return structure.confirmText(name, args) || sheetOps.confirmText(name, args) || charts.confirmText(name, args) || { title: "Run " + name + "?", detail: "" };
-    return entry ? data.confirmText(name, args) : null
+    return writeConfirm(name, args) || data.confirmText(name, args)
+}
+
+function writeConfirm(name, args) {
+    if (name !== "write_range")
+        return null;
+    try {
+        const { file, rg } = writeTarget(args);
+        if (cellCount(rg) > WRITE_MAX_CELLS)
+            return null;
+        checkInside(file, rg);
+        const n = filledCells(file, rg);
+        if (n >= CONFIRM_CELLS)
+            return {
+                title: `Overwrite ${n} filled cells in ${rangeText(rg)}${args.sheet || splitSheet(args.range).sheet ? " on " + file.name : ""}?`,
+                detail: "Their current values and formulas are replaced. Ctrl+Z undoes it.",
+                applyLabel: "Overwrite"
+            }
+    } catch (e) { /* runTool reports it */ }
+    return null
 }
 
 function entryOf(name) {
@@ -506,7 +553,7 @@ export function toolSummary(name, args, done) {
                 || data.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
                 || rules.summary(name, args, done, sheet => sheetPrefix(findSafe(sheet)))
                 || sheetOps.summary(name, args, done)
-                || charts.summary(name, args, done) || (done ? "" : "Running ") + name
+                || charts.summary(name, args, done) || apiOps.summary(name, args, done) || (done ? "" : "Running ") + name
     }
 }
 

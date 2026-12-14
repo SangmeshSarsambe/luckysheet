@@ -286,7 +286,7 @@ try {
   check('clearing 600 values asks first', /^Clear 600 cells in A1:T30 on Big\?$/.test(await cardTitle()), await cardTitle());
   await click(0);
   await idle();
-  check('Cancel: nothing cleared, the model is told', (await state(2)).v[0][0] === 1 && /cancelled/.test(await lastMsg()), await lastMsg());
+  check('Cancel: nothing cleared, the model is told', (await state(2)).v[0][0] === 1 && /declined/.test(await lastMsg()), await lastMsg());
   await send('/run clear_range {"sheet":"Big","range":"A1:T30","what":"values"}');
   await card();
   await click(1);

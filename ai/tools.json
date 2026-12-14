@@ -1236,5 +1236,48 @@
       "required": [],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "call_sheet_api",
+    "group": "more",
+    "kind": "write",
+    "destructive": false,
+    "description": "Last resort for a feature no other tool has. Runs one allowed spreadsheet API method: showGridLines [], hideGridLines [], setSheetZoom [ratio 0.1-4], scroll [cell] (bring a cell into view), setRangeShow [range] (select it), refreshFormula [] (recalculate), matrixOperation [\"flipUpDown\"|\"flipLeftRight\", range] (reverse the order of rows/columns of plain values).",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "showGridLines",
+            "hideGridLines",
+            "setSheetZoom",
+            "scroll",
+            "setRangeShow",
+            "refreshFormula",
+            "matrixOperation"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "description": "The method's arguments, e.g. [] or [\"A500\"]."
+        },
+        "sheet": {
+          "type": "string",
+          "description": "Default: the active sheet."
+        }
+      },
+      "required": [
+        "method",
+        "args"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

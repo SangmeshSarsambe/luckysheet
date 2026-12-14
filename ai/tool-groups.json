@@ -22,5 +22,9 @@
   {
     "name": "charts",
     "description": "Insert, change, delete and list charts (column, bar, line, area, pie, scatter, radar)."
+  },
+  {
+    "name": "more",
+    "description": "Grid lines, zoom, scroll to or select a range, recalculate formulas, flip a range upside down or left to right (call_sheet_api)."
   }
 ]
