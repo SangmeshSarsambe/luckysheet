@@ -22,11 +22,13 @@ import * as pivotModule from "./modules/059-on.pivot-table.js";
 import { Io as chartInit, chartApi } from "./modules/075-Io.js";
 import { outlineHooks } from "./engine/outline-hooks.js";
 import { freeze } from "./modules/053-Hl.freeze.js";
+import { $e as conditionFormat } from "./modules/067-mr.condition-format.js";
+import { compactConditionalFormats } from "./engine/cf-compact.js";
 
 const api = lv();
 api.__internals = {
   get p() { return formula; }, get h() { return store; }, get me() { return settings; }, get ve() { return sheetManage; },
-  get ne() { return server; }, get we() { return editor; }, get dropCell() { return dropCell; }, get selection() { return selection; }, get pivot() { pivotInit(); return pivotModule.Be; }, get chart() { chartInit(); return chartApi; }, get outline() { return outlineHooks; }, get freeze() { return freeze; },
+  get ne() { return server; }, get we() { return editor; }, get dropCell() { return dropCell; }, get selection() { return selection; }, get pivot() { pivotInit(); return pivotModule.Be; }, get chart() { chartInit(); return chartApi; }, get outline() { return outlineHooks; }, get freeze() { return freeze; }, get cf() { return conditionFormat; }, compactConditionalFormats,
   nr: getCellData, Ye: refreshGrid, Ft: getAllSheets, initFunctions: initFunctionList, lsState, lsResetCaches, borderMapWindow: Ks, borderMapAll: Ur, moveRefs: lsMoveRefs, shiftRefsForDeletedCells: lsShiftRefsForDeletedCells,
 };
 export default api;

@@ -35,6 +35,7 @@ import { Vm, qm } from "./114-qm.js";
 import { l1, initFunctionList } from "./119-l1.js";
 import { n1 } from "./120-n1.js";
 import { c1, s1 } from "./121-c1.js";
+import { compactSheets } from "../engine/cf-compact.js";
 
     function h1() {
         lu(),
@@ -101,6 +102,9 @@ import { c1, s1 } from "./121-c1.js";
                 store.exportFileName = n.exportFileName,
  		store.cycleErrorElement = n.cycleErrorElement,
                 store.luckysheetfile = n.data,
+                // copies of the same conditional formatting rule (made by paste and fill-drag) cost
+                // memory and redraw time: merge them (same colours on every cell)
+                compactSheets(store.luckysheetfile),
                 store.defaultcolumnNum = n.column,
                 store.defaultrowNum = n.row,
                 store.defaultFontSize = n.defaultFontSize,

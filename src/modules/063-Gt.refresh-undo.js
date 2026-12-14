@@ -1,4 +1,5 @@
 import { settings } from "./001-Sl.config.js";
+import { compactConditionalFormats } from "../engine/cf-compact.js";
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
 import { chartHooks } from "../engine/chart-hooks.js";
@@ -64,11 +65,15 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             cfg,
             calc,
             RowlChange,
-            cdformat,
+            cdformat: cdformatIn,
             dataVerification,
             dynamicArray,
             hyperlink
         } = t;
+
+        // paste and fill-drag add copies of the same conditional formatting rules: merge them
+        // (same colours on every cell; see engine/cf-compact.js)
+        const cdformat = cdformatIn && (compactConditionalFormats(cdformatIn) || cdformatIn);
 
         const sheet = store.luckysheetfile[sheetPosition(store.currentSheetIndex)];
         /* -------------------------------------------------------------
