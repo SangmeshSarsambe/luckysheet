@@ -452,3 +452,64 @@ WFM Local run on plan 3 (2026-12-14), with `Ai__MessagesPerMinutePerUser=1`:
 2. "Scroll down to row 200", sent right after: "Too many messages. Wait 46 seconds and try again." in the panel. No model call.
 
 No saves, no page errors.
+
+## Session 11: streaming, Stop, saved conversations
+
+**Streaming.**
+- `POST /ai/chat/stream` takes the same request as `/ai/chat` and runs the same round. The answer is Server-Sent Events: `text` `{delta}` while the model writes, then one `result` (the A4 response) or one `error` `{error, status}`.
+- A request refused before anything is streamed (bad input, rate limit, budget, expired chat) gets the plain JSON error and HTTP status, exactly as `/ai/chat`.
+- In the service, `HandleAsync(..., onText)` uses `GetStreamingResponseAsync` and rebuilds the full response from the updates (`ToChatResponse`), so tool calls, usage and the rest of the loop are unchanged.
+- The panel posts to `<url>/stream` (setting `ai.stream`, default true) and shows the text as it grows. The round's final text replaces it if the two differ.
+- A 404/405 from `/stream` (an older server) switches the panel to `/ai/chat` for the rest of the page.
+- `FakeChatClient` streams word by word. `local-llm-receiver.mjs` answers `stream:true` the way OpenAI does: 12-character chunks 40 ms apart, then the tool calls and usage.
+
+**Stop** aborts the fetch. ASP.NET's request-aborted token is passed down to the model call, so the provider request is cancelled too. In the live run, the receiver logged the request as aborted. A stopped turn stays in the chat, and the next message continues it (session 3 behaviour).
+
+**Saved conversations** (WFM):
+- Tables (script `WFM_Solutions.Web/Ai/Sql/ai-chat.sql`, safe to rerun; created on the local `rpdb`):
+  - `AiConversation (Id, UserId, GridKey, Title, LoadedGroups, Created, Updated)`;
+  - `AiMessage (ConversationId, Seq, Role, Content JSON, Created)`, cascade delete;
+  - `AiUsage (UserId, Day, Tokens)`.
+  - New names, separate from the older `ChatMessages` table.
+- **Setup: run `ai-chat.sql` once per database (local, test, UAT, prod). No migrations** (decided 2026-12-14): the app never creates or changes tables itself. Later changes go into new scripts next to it. Steps and permissions: WFM `RUNNING-LOCALLY.md`, "AI assistant tables".
+- `Ai:Storage`: `Database` (default) or `Memory` (tests, or no database). Not added to `appsettings.json`. With missing tables, the error names the script.
+- Access is Dapper on the app's `AppSettings:ConnectionString` (`IDatabaseConfig`). The SQL is inline and parameterised; there are no new stored procedures.
+- `SqlConversationStore` keeps chats that are in use in memory (live state like pending tool calls is never stored). It loads a chat from the database when it isn't in memory, e.g. after a restart or when an old chat is opened.
+- After each request, under the conversation's lock, the new rows are appended, also after Stop. History only grows at the end, so a save never rewrites rows.
+- The **full** history is stored. The model still gets only `HistoryTrimmer`'s copy (the last 6 turns, older tool results on one line), so reopening an old chat doesn't resend it all.
+- A chat whose last turn was cut off mid-way (page closed) gets "stopped" results for its open tool calls when loaded, because the model needs a result for every call.
+- Daily token counters are in `AiUsage` (one transaction per add, so concurrent adds are safe).
+- Endpoints:
+  - `GET /ai/conversations?gridKey=` lists the user's chats of a workbook, newest first, at most 30.
+  - `GET /ai/conversations/{id}` returns user/assistant text plus tool calls with their outcome. `load_tool_group` calls are left out, as the panel never showed them.
+  - `DELETE /ai/conversations/{id}`.
+  - Another user's chat looks missing (404).
+- Panel: a **History** button (server mode only) opens a list for this workbook (`ai.gridKey`; default `gridKey`, then the title). WFM passes `'plan-' + planId`.
+  - Clicking a chat clears the panel and shows its messages, with tool lines rebuilt by `toolSummary` from the stored args and results ("✓Wrote A1:B1", "✗Failed: …"). The next message continues that chat.
+  - × deletes a chat; deleting the open one starts a new chat.
+- The first message of a chat sends `gridKey`.
+
+Tests:
+- `npm test` 135.
+- `ai-chat-test` 30:
+  - stream requests; text in pieces; an error event after text;
+  - the fallback to `/ai/chat`;
+  - `gridKey` on the first message only;
+  - History list, delete, open (messages + tool lines), continue.
+  - (Session 10's write-up said 23 for this suite; it was 20.)
+- All other AI suites pass: panel 25, tools 41, safety 51, sheets 67, charts 41, structure 55, data 77, rules 72.
+- WFM `dotnet test` 56:
+  - streaming (service and HTTP): pieces, tool loop, refusals as JSON;
+  - Stop cancels the model call and the chat goes on;
+  - rows round trip; a cut-off turn is closed on load;
+  - the history items; list per user and workbook; delete; the endpoints.
+  - The 3 SQL Server tests run only with `AI_TEST_SQL` set to a database that has the tables; they ran against the local `rpdb` and clean up after themselves.
+- `tools/wfm-ai-history-check.mjs`: the manual check on WFM, below.
+
+Live check on WFM plan 3, Local provider, Database storage (2026-12-14):
+1. "What is the title in cell A1 of this sheet?": read_range, then a streamed reply. The bubble was seen at 9 growing lengths (0 24 56 … 151).
+2. "Summarise every sheet in this workbook", Stop after 3 s: "Stopped." The receiver marked the request aborted.
+3. Reload → History lists the chat ("now") → open: 3 messages and "✓Read A1" → "Thanks, now make it bold" continues the same id. The model got the earlier turns.
+4. WFM restarted: `GET /ai/conversations/{id}` loads it from the database, and a new message on it continues with the history.
+
+The stored rows: 9 messages, `GridKey` `plan-3`. No page errors, no saves.

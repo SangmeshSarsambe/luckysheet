@@ -21,7 +21,9 @@ import { Ze, store } from "./002-Ze.store.js";
 import { $t, rr } from "./054-rr.js";
 import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBatch, aiToolCatalog } from "../engine/ai-tools.js";
 
-    const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true, confirmDestructive: true };
+    // stream: use <url>/stream (Server-Sent Events, session 11) and fall back to <url> when the
+    // server has no such endpoint
+    const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true, confirmDestructive: true, stream: true };
     const PANEL_ID = "luckysheet-ai-panel";
     const EXAMPLES = [
         "Make the header row bold with a light grey background",
@@ -53,6 +55,16 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
 #${PANEL_ID} .lsai-iconbtn{border:0;background:none;cursor:pointer;color:#5f6368;border-radius:4px;padding:4px 8px;font:inherit;font-size:12px}
 #${PANEL_ID} .lsai-iconbtn:hover{background:#f1f3f4;color:#202124}
 #${PANEL_ID} .lsai-close{font-size:18px;line-height:1;padding:2px 8px}
+#${PANEL_ID} .lsai-history{position:absolute;top:44px;left:8px;right:8px;max-height:60%;overflow:auto;background:#fff;border:1px solid #dadce0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.14);z-index:2;padding:4px 0;display:none}
+#${PANEL_ID} .lsai-history.lsai-show{display:block}
+#${PANEL_ID} .lsai-hitem{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;cursor:pointer}
+#${PANEL_ID} .lsai-hitem:hover{background:#f1f3f4}
+#${PANEL_ID} .lsai-hitem.lsai-current{background:#e8f1fd}
+#${PANEL_ID} .lsai-htitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#${PANEL_ID} .lsai-hwhen{flex:none;font-size:11px;color:#5f6368}
+#${PANEL_ID} .lsai-hdel{flex:none;border:0;background:none;cursor:pointer;color:#80868b;font-size:15px;line-height:1;padding:2px 6px;border-radius:4px}
+#${PANEL_ID} .lsai-hdel:hover{background:#fce8e6;color:#a50e0e}
+#${PANEL_ID} .lsai-hnote{padding:8px 12px;color:#5f6368;font-size:12px}
 #${PANEL_ID} .lsai-list{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 4px}
 #${PANEL_ID} .lsai-empty{color:#5f6368;padding:18px 6px}
 #${PANEL_ID} .lsai-empty h4{margin:0 0 4px;font-size:15px;color:#202124}
@@ -124,8 +136,10 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         p.setAttribute("aria-label", "AI assistant");
         p.innerHTML =
             '<div class="lsai-head"><div class="lsai-title">' + ICON + '<span>AI Assistant</span></div>' +
+            (cfg().mock ? '' : '<button type="button" class="lsai-iconbtn" data-act="history" title="Saved chats of this workbook" aria-haspopup="true">History</button>') +
             '<button type="button" class="lsai-iconbtn" data-act="new" title="Start a new chat">New chat</button>' +
             '<button type="button" class="lsai-iconbtn lsai-close" data-act="close" title="Close" aria-label="Close">×</button></div>' +
+            '<div class="lsai-history" role="menu"></div>' +
             '<div class="lsai-list" aria-live="polite"><div class="lsai-thinking"><i></i><i></i><i></i>Thinking…</div></div>' +
             '<div class="lsai-foot"><div class="lsai-inputbox">' +
             '<textarea class="luckysheet-mousedown-cancel" rows="1" placeholder="Ask AI to change the sheet…" aria-label="Message"></textarea>' +
@@ -144,6 +158,9 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
             if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
                 ev.preventDefault();
                 submit()
+            } else if (ev.key === "Escape" && historyEl().classList.contains("lsai-show")) {
+                ev.preventDefault();
+                hideHistory()
             } else if (ev.key === "Escape" && state.busy) {
                 ev.preventDefault();
                 stop()
@@ -154,8 +171,11 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
             if (!a || !p.contains(a))
                 return;
             const act = a.getAttribute("data-act");
+            act !== "history" && act !== "open-chat" && act !== "delete-chat" && hideHistory();
             act === "close" ? close() : act === "new" ? newChat() : act === "send" ? submit() : act === "stop" ? stop() :
-                act === "example" && (ta.value = a.textContent, autoGrow(ta), submit())
+                act === "history" ? toggleHistory() : act === "open-chat" ? openChat(a.getAttribute("data-id")) :
+                    act === "delete-chat" ? deleteChat(a.getAttribute("data-id"), a.closest(".lsai-hitem")) :
+                        act === "example" && (ta.value = a.textContent, autoGrow(ta), submit())
         });
         renderEmpty();
         return p
@@ -410,6 +430,10 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
             body: JSON.stringify(body),
             signal
         });
+        return readJson(res, signal)
+    }
+
+    async function readJson(res, signal) {
         let data = null;
         try {
             data = await res.json()
@@ -424,17 +448,88 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         return data
     }
 
+    // The streaming variant: the same body to <url>/stream. The answer is Server-Sent Events:
+    // "text" {delta} while the model writes (onText gets the text so far), then "result" (the
+    // same object as postChat returns) or "error" {error}. A refusal before streaming starts is
+    // a plain JSON error. A server without the endpoint (404/405) switches streaming off.
+    let streamMissing = false;
+    async function postChatStream(body, signal, onText) {
+        if (streamMissing || cfg().stream === false)
+            return postChat(body, signal);
+        const res = await fetch(cfg().url.replace(/\/+$/, "") + "/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "text/event-stream, application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify(body),
+            signal
+        });
+        if (res.status === 404 || res.status === 405) {
+            streamMissing = true;
+            return postChat(body, signal)
+        }
+        if (!/text\/event-stream/i.test(res.headers.get("content-type") || ""))
+            return readJson(res, signal);
+        const reader = res.body.getReader(), decoder = new TextDecoder();
+        let buf = "", text = "";
+        try {
+            for (; ;) {
+                const { value, done } = await reader.read();
+                if (done)
+                    break;
+                buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+                let end;
+                while ((end = buf.indexOf("\n\n")) >= 0) {
+                    const block = buf.slice(0, end);
+                    buf = buf.slice(end + 2);
+                    let name = "message", data = "";
+                    block.split("\n").forEach(line => {
+                        line.startsWith("event:") ? name = line.slice(6).trim() : line.startsWith("data:") && (data += line.slice(5).trim())
+                    });
+                    let payload = null;
+                    try {
+                        payload = data ? JSON.parse(data) : null
+                    } catch (e) { }
+                    if (name === "text" && payload && typeof payload.delta === "string")
+                        onText(text += payload.delta);
+                    else if (name === "error")
+                        throw new Error(payload && payload.error ? payload.error : "The AI service answered with an error.");
+                    else if (name === "result") {
+                        if (!payload || !payload.conversationId)
+                            throw new Error("The AI service sent an answer this panel does not understand.");
+                        return payload
+                    }
+                }
+            }
+        } catch (e) {
+            if (signal && signal.aborted)
+                throw abortError();
+            throw e
+        }
+        if (signal && signal.aborted)
+            throw abortError();
+        throw new Error("The AI service stopped before it finished answering.")
+    }
+
     // POST the message and the sheet context; run the tool calls in order; POST all their
     // results (no context); repeat until done. Stop aborts the fetch and ends the loop.
+    // Streamed text shows as it comes; the round's final text replaces it when they differ.
     async function httpTransport(message, onEvent, signal) {
         let context = null;
         try {
             context = buildContext()
         } catch (e) { }
-        let data = await postChat({ conversationId: state.conversationId, message, toolResults: null, context }, signal);
+        let shown = "";
+        const onText = text => {
+            shown = text;
+            onEvent({ type: "text", text })
+        };
+        const first = { conversationId: state.conversationId, message, toolResults: null, context };
+        state.conversationId || (first.gridKey = gridKey());
+        let data = await postChatStream(first, signal, onText);
         for (let round = 0; round < 100; round++) {
             state.conversationId = data.conversationId;
-            data.text && onEvent({ type: "text", text: data.text });
+            data.text && data.text !== shown && onEvent({ type: "text", text: data.text });
+            shown = "";
             const calls = Array.isArray(data.toolCalls) ? data.toolCalls : [];
             if (data.done || !calls.length)
                 break;
@@ -444,7 +539,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
                     throw abortError();
                 results.push(await runCall(call.id, call.name, call.args, onEvent, signal))
             }
-            data = await postChat({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal)
+            data = await postChatStream({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal, onText)
         }
         onEvent({ type: "done" })
     }
@@ -515,6 +610,134 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         state.abort && state.abort.abort()
     }
 
+    // ------------------------------------------------------------ saved chats (session 11)
+    // History lists this user's chats of this workbook (GET <url base>/conversations?gridKey=);
+    // a chat opens with its messages and tool lines and goes on from there. Server mode only.
+
+    function gridKey() {
+        const c = cfg();
+        return String(c.gridKey || settings && (settings.gridKey || settings.title) || "")
+    }
+
+    // "/ai/chat" -> "/ai/conversations"
+    function conversationsUrl(id) {
+        const base = cfg().url.replace(/\/+$/, "").replace(/\/chat$/, "");
+        return base + "/conversations" + (id ? "/" + encodeURIComponent(id) : "?gridKey=" + encodeURIComponent(gridKey()))
+    }
+
+    function historyEl() {
+        return panelEl().querySelector(".lsai-history")
+    }
+
+    function hideHistory() {
+        const h = panel() && historyEl();
+        h && h.classList.remove("lsai-show")
+    }
+
+    function historyNote(text) {
+        const h = historyEl();
+        h.textContent = "";
+        const n = document.createElement("div");
+        n.className = "lsai-hnote";
+        n.textContent = text;
+        h.appendChild(n)
+    }
+
+    function when(iso) {
+        const d = new Date(iso);
+        if (isNaN(d))
+            return "";
+        const mins = Math.round((Date.now() - d.getTime()) / 60000);
+        return mins < 1 ? "now" : mins < 60 ? mins + " min" : mins < 1440 ? Math.round(mins / 60) + " h" :
+            d.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    }
+
+    async function fetchJson(url, method) {
+        const res = await fetch(url, { method: method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" });
+        if (res.status === 204)
+            return null;
+        let data = null;
+        try {
+            data = await res.json()
+        } catch (e) { }
+        if (!res.ok)
+            throw new Error(data && data.error ? data.error : "The AI service answered with an error (HTTP " + res.status + ").");
+        return data
+    }
+
+    async function toggleHistory() {
+        const h = historyEl();
+        if (h.classList.contains("lsai-show"))
+            return hideHistory();
+        h.classList.add("lsai-show");
+        historyNote("Loading…");
+        try {
+            const data = await fetchJson(conversationsUrl());
+            const chats = data && Array.isArray(data.conversations) ? data.conversations : [];
+            if (!chats.length)
+                return historyNote("No saved chats for this workbook yet.");
+            h.textContent = "";
+            for (const c of chats) {
+                const item = document.createElement("div");
+                item.className = "lsai-hitem" + (c.id === state.conversationId ? " lsai-current" : "");
+                item.setAttribute("role", "menuitem");
+                item.setAttribute("data-act", "open-chat");
+                item.setAttribute("data-id", c.id);
+                item.innerHTML = '<span class="lsai-htitle"></span><span class="lsai-hwhen"></span>' +
+                    '<button type="button" class="lsai-hdel" data-act="delete-chat" title="Delete this chat" aria-label="Delete this chat">×</button>';
+                item.querySelector(".lsai-htitle").textContent = c.title || "(untitled)";
+                item.querySelector(".lsai-htitle").title = c.title || "";
+                item.querySelector(".lsai-hwhen").textContent = when(c.updated);
+                item.querySelector(".lsai-hdel").setAttribute("data-id", c.id);
+                h.appendChild(item)
+            }
+        } catch (e) {
+            historyNote(e && e.message ? e.message : "The saved chats could not be loaded.")
+        }
+    }
+
+    // the panel line of a stored tool call, as it looked when it ran
+    function storedToolLine(m) {
+        const args = m.args || {};
+        let start = m.name, end = m.name;
+        try {
+            start = toolSummary(m.name, args);
+            end = m.ok === false ? "Failed: " + (m.error || start) : m.ok ? toolSummary(m.name, args, { ok: !0, result: m.result || {} }) : start + " (stopped)"
+        } catch (e) { }
+        addToolLine(start).done(m.ok === true, end)
+    }
+
+    async function openChat(id) {
+        if (!id || state.busy)
+            return;
+        hideHistory();
+        let chat;
+        try {
+            chat = await fetchJson(conversationsUrl(id))
+        } catch (e) {
+            addMessage("error", e && e.message ? e.message : "The chat could not be opened.");
+            return
+        }
+        newChat();
+        state.conversationId = chat.conversationId;
+        for (const m of chat.messages || [])
+            m.role === "user" || m.role === "assistant" ? addMessage(m.role, m.text || "") : m.role === "tool" && storedToolLine(m)
+    }
+
+    async function deleteChat(id, item) {
+        if (!id)
+            return;
+        try {
+            await fetchJson(conversationsUrl(id), "DELETE")
+        } catch (e) {
+            if (!/no longer exists/.test(e && e.message || ""))
+                return historyNote(e && e.message ? e.message : "The chat could not be deleted.")
+        }
+        item && item.remove();
+        historyEl().querySelector(".lsai-hitem") || historyNote("No saved chats for this workbook yet.");
+        id === state.conversationId && newChat()
+    }
+
     function newChat() {
         stop();
         const l = list();
@@ -573,6 +796,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         toggle,
         isOpen,
         newChat,
+        openChat,
         // install the real client loop (session 3); null goes back to mock / not connected
         setTransport(fn) { customTransport = typeof fn === "function" ? fn : null },
         confirm: confirmAction,

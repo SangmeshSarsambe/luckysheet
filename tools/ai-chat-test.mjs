@@ -1,5 +1,6 @@
 // AI assistant client loop (session 3, modules/126-ai-assistant.js, ai.mock false) in headless
-// Edge against a scripted /ai/chat (request interception, no real server): the message goes
+// Edge against a scripted /ai/chat and /ai/chat/stream (request interception, no real server; the
+// stream answers come as one SSE body: text pieces, then the result; session 11): the message goes
 // out with a compact sheet context; tool calls run in order and ALL results go back in one
 // request without a context; the conversationId is reused; server errors show in the panel;
 // Stop aborts; New chat forgets the conversation.
@@ -27,11 +28,48 @@ const check = (name, ok, info = '') => { n++; if (!ok) failures++; console.log((
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- the scripted server: answers by the message text; records every request body
-const requests = [];
-const json = (req, status, body) => req.respond({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => { });
+const requests = [], urls = [];
+let streamGone = false;   // true: /ai/chat/stream answers 404 (an older server)
+const sse = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+const json = (req, status, body) => {
+  // the stream endpoint: a 200 answer becomes text pieces + the result; errors stay JSON
+  if (req.url().endsWith('/stream') && status === 200) {
+    const pieces = body.text ? body.text.match(/\S+\s*/g) : [];
+    return req.respond({ status, contentType: 'text/event-stream', body: pieces.map(p => sse('text', { delta: p })).join('') + sse('result', body) }).catch(() => { });
+  }
+  return req.respond({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => { });
+};
+// saved chats (session 11): GET list, GET one, DELETE
+const history = [];   // [method, url]
+const CHATS = [{ id: 'c_old1', title: 'Make the header bold', updated: new Date(Date.now() - 3 * 60000).toISOString() },
+  { id: 'c_old2', title: 'Sort by revenue', updated: '2026-12-01T10:00:00Z' }];
+function historyServer(req) {
+  const url = req.url().replace(/^.*\/ai\//, '/ai/');
+  history.push([req.method(), url]);
+  if (req.method() === 'GET' && url.startsWith('/ai/conversations?'))
+    return json(req, 200, { conversations: CHATS });
+  if (req.method() === 'GET' && url === '/ai/conversations/c_old1')
+    return json(req, 200, {
+      conversationId: 'c_old1', title: 'Make the header bold', messages: [
+        { role: 'user', text: 'Make the header bold' },
+        { role: 'assistant', text: 'Doing it.' },
+        { role: 'tool', name: 'write_range', args: { range: 'A1', values: [['Region', 'Rep']] }, ok: true, result: { sheet: 'Sales', changed: 'A1:B1', cells: 2 } },
+        { role: 'tool', name: 'format_range', args: { range: 'A1:B1', bold: true }, ok: false, error: 'Sheet "Sales" is protected.' },
+        { role: 'assistant', text: 'The sheet is protected.' },
+      ]
+    });
+  if (req.method() === 'DELETE' && url === '/ai/conversations/c_old2')
+    return req.respond({ status: 204, body: '' }).catch(() => { });
+  return json(req, 404, { error: 'This chat no longer exists.' });
+}
 async function server(req) {
+  if (req.url().endsWith('/stream') && streamGone)
+    return req.respond({ status: 404, contentType: 'text/plain', body: 'Not found' }).catch(() => { });
   const body = JSON.parse(req.postData() || '{}');
   requests.push(body);
+  urls.push(req.url().replace(/^.*\/ai\//, '/ai/'));
+  if (body.message === 'stream error')
+    return req.respond({ status: 200, contentType: 'text/event-stream', body: sse('text', { delta: 'Working on it' }) + sse('error', { error: 'The AI provider returned an error.', status: 502 }) }).catch(() => { });
   if (body.toolResults)
     return json(req, 200, { conversationId: body.conversationId, text: 'Made row 2 bold.', toolCalls: [], done: true });
   const m = body.message || '';
@@ -65,7 +103,8 @@ try {
   page.on('dialog', d => d.dismiss());
   await page.setRequestInterception(true);
   page.on('request', req => {
-    if (req.url().endsWith('/ai/chat') && req.method() === 'POST') server(req);
+    if (/\/ai\/chat(\/stream)?$/.test(req.url()) && req.method() === 'POST') server(req);
+    else if (/\/ai\/conversations/.test(req.url())) historyServer(req);
     else req.continue().catch(() => { });
   });
   await page.goto('http://127.0.0.1:8765/devpage/index.html?engine=new&data=../data/ai-chat-fixture.json', { timeout: 0 });
@@ -156,6 +195,44 @@ try {
   await send('fresh start');
   await idle();
   check('New chat: the next request has no conversationId', requests[requests.length - 1].conversationId == null);
+
+  // 6. streaming: every request so far went to /ai/chat/stream; text came in pieces
+  check('streaming: requests go to /ai/chat/stream', urls.length > 5 && urls.every(u => u === '/ai/chat/stream'), JSON.stringify([...new Set(urls)]));
+  p = await panel();
+  check('streamed answer shown once, whole', p.msgs[p.msgs.length - 1] === 'assistant:Answer to: fresh start' && p.msgs.filter(m => m.includes('fresh start')).length === 2, JSON.stringify(p.msgs.slice(-2)));
+  await send('stream error');
+  await idle();
+  p = await panel();
+  check('an error event after some text: the text stays, the error shows', p.msgs[p.msgs.length - 2] === 'assistant:Working on it' && p.msgs[p.msgs.length - 1] === 'error:The AI provider returned an error.', JSON.stringify(p.msgs.slice(-2)));
+
+  // 7. a server without the stream endpoint: falls back to /ai/chat and stays there
+  streamGone = true;
+  await send('old server');
+  await idle();
+  await send('old server again');
+  await idle();
+  p = await panel();
+  check('no stream endpoint (404): falls back to /ai/chat', urls.slice(-2).join() === '/ai/chat,/ai/chat' && p.msgs[p.msgs.length - 1] === 'assistant:Answer to: old server again', JSON.stringify([urls.slice(-3), p.msgs.slice(-1)]));
+
+  // 8. saved chats: the first message of a chat carries the workbook key; History lists, opens, deletes
+  check('the first message of a chat sends gridKey (default: the workbook title); later ones do not',
+    requests[0].gridKey === 'Sales 2026' && requests[2].gridKey === undefined && requests[requests.length - 1].gridKey === undefined && requests.filter(r => r.gridKey).length >= 2, JSON.stringify(requests.map(r => r.gridKey || null)));
+  await page.evaluate(() => document.querySelector('#luckysheet-ai-panel [data-act="history"]').click());
+  await page.waitForFunction(() => document.querySelectorAll('#luckysheet-ai-panel .lsai-hitem').length === 2, { timeout: 5000 });
+  const items = await page.evaluate(() => [...document.querySelectorAll('#luckysheet-ai-panel .lsai-hitem')].map(e => e.querySelector('.lsai-htitle').textContent + '|' + e.querySelector('.lsai-hwhen').textContent));
+  check('History lists the workbook\'s chats', items[0] === 'Make the header bold|3 min' && items[1].startsWith('Sort by revenue|') && history[0][1] === '/ai/conversations?gridKey=Sales%202026', JSON.stringify([items, history[0]]));
+  await page.evaluate(() => document.querySelector('#luckysheet-ai-panel .lsai-hitem[data-id="c_old2"] .lsai-hdel').click());
+  await page.waitForFunction(() => document.querySelectorAll('#luckysheet-ai-panel .lsai-hitem').length === 1, { timeout: 5000 });
+  check('delete removes it (DELETE sent)', history.some(h => h[0] === 'DELETE' && h[1] === '/ai/conversations/c_old2'));
+  await page.evaluate(() => document.querySelector('#luckysheet-ai-panel .lsai-hitem[data-id="c_old1"]').click());
+  await page.waitForFunction(() => document.querySelectorAll('#luckysheet-ai-panel .lsai-msg').length === 3, { timeout: 5000 });
+  p = await panel();
+  check('opening a chat shows its messages and tool lines', JSON.stringify(p.msgs) === JSON.stringify(['user:Make the header bold', 'assistant:Doing it.', 'assistant:The sheet is protected.'])
+    && JSON.stringify(p.tools) === JSON.stringify(['lsai-ok:✓Wrote A1:B1', 'lsai-fail:✗Failed: Sheet "Sales" is protected.']), JSON.stringify(p));
+  check('... and the list closes', await page.evaluate(() => !document.querySelector('#luckysheet-ai-panel .lsai-history').classList.contains('lsai-show')));
+  await send('continue it');
+  await idle();
+  check('the next message continues that chat (its id, no gridKey)', requests[requests.length - 1].conversationId === 'c_old1' && requests[requests.length - 1].gridKey === undefined);
 
   check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 } catch (e) {

@@ -14,6 +14,8 @@
 // requests/<id>.json (the raw OpenAI request), responses/<id>.json, and a log. A request whose
 // caller went away (Stop, timeout) is marked requests/<id>.aborted and skipped by "next".
 // Token counts in "usage" are estimates (characters / 4): only a real model reports real ones.
+// "stream": true is answered as OpenAI does (Server-Sent Events of chat.completion.chunk): the text
+// in small pieces a little apart (so streaming can be seen), then the tool calls, then usage.
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -47,7 +49,6 @@ function serve() {
     for await (const chunk of req) raw += chunk;
     let body;
     try { body = JSON.parse(raw); } catch { return send(res, 400, { error: { message: 'Body is not JSON.' } }); }
-    if (body.stream) return send(res, 400, { error: { message: 'Streaming is not supported by the local receiver.' } });
 
     const id = idOf(++n);
     fs.writeFileSync(path.join(reqDir, id + '.json'), JSON.stringify(body, null, 1));
@@ -64,7 +65,8 @@ function serve() {
     }
     if (gone) return;
     const out = completion(id, body, answer);
-    send(res, 200, out);
+    if (body.stream) await sendStream(res, out, body);
+    else send(res, 200, out);
     const m = out.choices[0].message;
     log(`ANSWER  ${id} ${m.tool_calls ? 'calls=' + m.tool_calls.map(c => c.function.name).join(',') : 'text'}${m.content ? ' "' + m.content.slice(0, 60).replace(/\n/g, ' ') + '"' : ''}`);
   }).listen(port, '127.0.0.1', () => log(`local LLM receiver on http://localhost:${port}/v1, folder ${dir}`));
@@ -82,6 +84,24 @@ function completion(id, body, answer) {
     choices: [{ index: 0, message: { role: 'assistant', content: text, ...(calls.length ? { tool_calls: calls } : {}) }, finish_reason: calls.length ? 'tool_calls' : 'stop' }],
     usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens },
   };
+}
+
+async function sendStream(res, out, body) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+  const base = { id: out.id, object: 'chat.completion.chunk', created: out.created, model: out.model };
+  const chunk = (delta, finish = null) => res.write('data: ' + JSON.stringify({ ...base, choices: [{ index: 0, delta, finish_reason: finish }] }) + '\n\n');
+  const m = out.choices[0].message;
+  chunk({ role: 'assistant', content: '' });
+  for (const piece of (m.content || '').match(/[\s\S]{1,12}/g) || []) {
+    if (res.destroyed) return;
+    chunk({ content: piece });
+    await sleep(40);
+  }
+  (m.tool_calls || []).forEach((c, index) => chunk({ tool_calls: [{ index, id: c.id, type: 'function', function: { name: c.function.name, arguments: c.function.arguments } }] }));
+  chunk({}, out.choices[0].finish_reason);
+  if (body.stream_options && body.stream_options.include_usage)
+    res.write('data: ' + JSON.stringify({ ...base, choices: [], usage: out.usage }) + '\n\n');
+  res.end('data: [DONE]\n\n');
 }
 
 function send(res, status, obj) {
