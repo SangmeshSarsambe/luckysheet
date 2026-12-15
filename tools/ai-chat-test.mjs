@@ -29,6 +29,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- the scripted server: answers by the message text; records every request body
 const requests = [], urls = [];
+let offline = 0;   // the next N requests get no connection
 let streamGone = false;   // true: /ai/chat/stream answers 404 (an older server)
 const sse = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 const json = (req, status, body) => {
@@ -68,6 +69,8 @@ async function server(req) {
   const body = JSON.parse(req.postData() || '{}');
   requests.push(body);
   urls.push(req.url().replace(/^.*\/ai\//, '/ai/'));
+  if (offline > 0 && offline--)
+    return req.abort('connectionrefused').catch(() => { });
   if (body.message === 'stream error')
     return req.respond({ status: 200, contentType: 'text/event-stream', body: sse('text', { delta: 'Working on it' }) + sse('error', { error: 'The AI provider returned an error.', status: 502 }) }).catch(() => { });
   if (body.toolResults)
@@ -78,6 +81,8 @@ async function server(req) {
       conversationId: 'c_1', text: null, done: false,
       toolCalls: [{ id: 'call_1', name: 'get_sheet_overview', args: {} }, { id: 'call_2', name: 'no_such_tool', args: { x: 1 } }],
     });
+  if (m === 'write once')
+    return json(req, 200, { conversationId: 'c_w', text: null, done: false, toolCalls: [{ id: 'call_w', name: 'insert_rows_columns', args: { type: 'rows', at: '3', count: 1 } }] });
   if (m === 'delete row 3')
     return json(req, 200, {
       conversationId: body.conversationId || 'c_del', text: null, done: false,
@@ -112,7 +117,7 @@ try {
   // the real client: mock off, same-origin endpoint
   await page.evaluate(async () => {
     const data = await (await fetch('../data/ai-chat-fixture.json')).json();
-    luckysheet.create({ container: 'luckysheet', lang: 'en', showinfobar: false, title: 'Sales 2026', data, ai: { enabled: true, mock: false, url: '/ai/chat' } });
+    luckysheet.create({ container: 'luckysheet', lang: 'en', showinfobar: false, title: 'Sales 2026', data, ai: { enabled: true, mock: false, url: '/ai/chat', timeoutSeconds: 6 } });
     await new Promise(r => setTimeout(r, 1500));
     luckysheet.setRangeShow('B3:C4');
     luckysheet.openAiPanel();
@@ -129,6 +134,10 @@ try {
   });
   const send = async text => { await page.focus('#luckysheet-ai-panel textarea'); await page.keyboard.type(text); await page.keyboard.press('Enter'); };
   const idle = () => page.waitForFunction(() => !document.getElementById('luckysheet-ai-panel').classList.contains('lsai-busy'), { timeout: 20000 });
+
+  // every Ctrl+selected block is in the context
+  const blocks = await page.evaluate(async () => { luckysheet.setRangeShow(['A1:A5', 'C1:C5', 'E2']); const r = await luckysheet.aiRunTool('get_sheet_overview', {}); luckysheet.setRangeShow('B3:C4'); return r.result && r.result.selection; });
+  check('context: all selected blocks', blocks === 'A1:A5, C1:C5, E2', blocks);
 
   // 1. message + context, two tool calls, results, final answer
   await send('make the header bold');
@@ -200,10 +209,35 @@ try {
   check('streaming: requests go to /ai/chat/stream', urls.length > 5 && urls.every(u => u === '/ai/chat/stream'), JSON.stringify([...new Set(urls)]));
   p = await panel();
   check('streamed answer shown once, whole', p.msgs[p.msgs.length - 1] === 'assistant:Answer to: fresh start' && p.msgs.filter(m => m.includes('fresh start')).length === 2, JSON.stringify(p.msgs.slice(-2)));
+  const card = label => page.waitForFunction(() => document.querySelector('#luckysheet-ai-panel .lsai-confirm button:not([disabled])'), { timeout: 15000 })
+    .then(() => page.evaluate(l => { const c = [...document.querySelectorAll('#luckysheet-ai-panel .lsai-confirm')].pop(), t = c.textContent; [...c.querySelectorAll('button')].find(b => b.textContent === l).click(); return t; }, label));
   await send('stream error');
+  await card('Cancel');
   await idle();
   p = await panel();
-  check('an error event after some text: the text stays, the error shows', p.msgs[p.msgs.length - 2] === 'assistant:Working on it' && p.msgs[p.msgs.length - 1] === 'error:The AI provider returned an error.', JSON.stringify(p.msgs.slice(-2)));
+  check('an error event after some text: the text stays, Retry is offered, Cancel ends the turn', p.msgs[p.msgs.length - 2] === 'assistant:Working on it' && p.msgs[p.msgs.length - 1] === 'error:Stopped.', JSON.stringify(p.msgs.slice(-2)));
+
+  // 6b. no connection / no answer: Retry sends the same request again, so the sheet is changed once
+  const rows = () => page.evaluate(() => luckysheet.getSheet().data.length);
+  const had = await rows();
+  offline = 1;
+  await send('write once');
+  const said = [await card('Retry')];
+  await idle();
+  check('no connection: says so, Retry goes on', /could not be reached/.test(said[0]) && await rows() === had + 1, JSON.stringify([said, had, await rows()]));
+  await page.evaluate(() => luckysheet.undo());
+  await wait(800);
+  // the results of the tool get no answer at all
+  const realServer = requests.length;
+  await page.evaluate(() => { const f = window.fetch; window.__n = 0; window.fetch = (u, o) => { if (/ai\/chat/.test(u) && /call_w/.test(o.body) && !window.__n++) return new Promise((_, no) => o.signal.addEventListener('abort', () => no(new DOMException('x', 'AbortError')))); return f(u, o); }; });
+  await send('write once');
+  const quiet = await card('Retry');
+  await idle();
+  const last = requests[requests.length - 1];
+  check('no answer in time: Retry sends the tool results again, not the message', /within 6 seconds/.test(quiet) && last.message == null && last.toolResults.length === 1 && requests.length === realServer + 2, quiet);
+  check('... the sheet was changed once, one undo takes it back', await rows() === had + 1 && await page.evaluate(() => { luckysheet.undo(); return luckysheet.getSheet().data.length; }) === had, String(await rows()));
+
+  await wait(800);   // undo moves the focus to the grid
 
   // 7. a server without the stream endpoint: falls back to /ai/chat and stays there
   streamGone = true;
@@ -233,6 +267,11 @@ try {
   await send('continue it');
   await idle();
   check('the next message continues that chat (its id, no gridKey)', requests[requests.length - 1].conversationId === 'c_old1' && requests[requests.length - 1].gridKey === undefined);
+
+  // 9. a long chat keeps its newest 200 items
+  for (let i = 0; i < 3; i++) { await send('m' + i); await idle(); }
+  check('the panel keeps at most 200 items', await page.evaluate(() => { const l = document.querySelector('#luckysheet-ai-panel .lsai-list'), t = l.querySelector('.lsai-msg'); for (let i = 0; i < 300; i++) l.insertBefore(t.cloneNode(true), l.firstChild); return l.children.length; }) > 300
+    && (await send('one more'), await idle(), await page.evaluate(() => { const l = document.querySelector('#luckysheet-ai-panel .lsai-list'); return l.children.length === 201 && /one more/.test(l.children[199].textContent); })));
 
   check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 } catch (e) {

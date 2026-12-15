@@ -166,6 +166,20 @@ try {
   check('protected sheet: write and format refused with the reason', !r.ok && /protected and A1 is locked/.test(r.error) && !r2.ok && /formatting cells is not allowed/.test(r2.error), r.error + ' | ' + r2.error);
   await page.evaluate(() => { delete luckysheet.getluckysheetfile()[1].config.authority; });
 
+  // ---- formatting keeps the formulas, and they still calculate (active sheet and another one)
+  for (const sheet of ['Sales', 'Notes']) {
+    const i = sheet === 'Sales' ? 0 : 1;
+    await run('write_range', { sheet, range: 'J30:L30', values: [[5, '=J30*2', '="a"&J30']] });
+    const ok = [];
+    for (const f of [{ bold: true }, { bgColor: '#ffff00' }, { numberFormat: '0.00' }, { numberFormat: 'dd-MMM-yy' }, { numberFormat: 'General' }, { border: { where: 'all' } }])
+      ok.push((await run('format_range', { sheet, range: 'K30:L30', ...f })).ok);
+    await run('write_range', { sheet, range: 'J30', values: [[7]] });
+    await settle();
+    const [k, l] = [await cell(29, 10, i), await cell(29, 11, i)];
+    check(`formatting a formula keeps it (${sheet})`, ok.every(Boolean) && k.f === '=J30*2' && k.v == 14 && k.bl == 1 && k.bg === '#ffff00' && l.f === '="a"&J30' && l.v === 'a7', JSON.stringify([k, l]));
+    await run('clear_range', { sheet, range: 'J30:L30' });
+  }
+
   // ---- get_sheet_overview
   r = await run('get_sheet_overview', {});
   check('get_sheet_overview: the context shape', r.ok && r.result.activeSheet === 'Sales' && r.result.sheets.length === 3 && Array.isArray(r.result.headers), JSON.stringify(r.result).slice(0, 160));

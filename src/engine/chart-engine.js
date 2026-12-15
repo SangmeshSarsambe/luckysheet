@@ -159,8 +159,10 @@ const EMPTY = Object.freeze({ t: "e", v: null, s: "" });
 export function typedCell(cell) {
     if (cell == null) return EMPTY;
     const s = pivotCellText(cell);
-    // a date is a label, not a value
-    const isDate = typeof cell === "object" && cell.ct && cell.ct.t === "d";
+    // a date is a label, not a value. A date from a formula has type "n" and only its format tells
+    // (quoted text and [colors] left out; "[h]:mm" is a duration, which is a value)
+    const ct = typeof cell === "object" && cell.ct;
+    const isDate = ct && (ct.t === "d" || ct.t === "n" && /y|d|mmm/i.test(String(ct.fa || "").replace(/"[^"]*"|\[[^\]]*\]|\\./g, "")));
     const v = isDate ? null : pivotCellNumber(cell);
     if (v != null) return { t: "n", v, s };
     if (s === "") return EMPTY;

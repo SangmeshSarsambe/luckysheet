@@ -12,7 +12,8 @@ import { Ea, Fa } from "./041-Ea.js";
 import { Na, Zt } from "./042-Na.alternate-format.js";
 import { Ln, Pa } from "./043-Pa.js";
 import { It, _l } from "./055-_l.js";
-import { Br, bo, ia } from "./056-ia.js";
+import { bo, ia } from "./056-ia.js";
+import { sortRows } from "../engine/sort-rows.js";
 import { Ct, Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { Jt, server } from "./065-Jt.server-sync.js";
 import { tooltip, el } from "./066-el.dialogs.js";
@@ -71,7 +72,7 @@ import { En, ht, sn } from "./099-ht.js";
             de() ? alert(m.mergeError) : tooltip.info(m.mergeError, "");
             return
         }
-        d = Br(d, a - n, o);
+        d = sortRows(d, [{ i: a - n, asc: o }]);
         for (let m = e; m <= t; m++)
             for (let g = n; g <= l; g++)
                 s[m][g] = d[m - e][g - n];

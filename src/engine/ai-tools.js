@@ -31,7 +31,7 @@ import { apiTools } from "./ai-tools-api.js";
 export const aiToolCatalog = catalog;
 
 const CONFIRM_CELLS = 500, READ_DEFAULT_CELLS = 500, READ_MAX_CELLS = 2000, WRITE_MAX_CELLS = 10000, FORMAT_MAX_CELLS = 20000;
-const CTX_MAX_COLS = 30, CTX_SAMPLE_ROWS = 5, CELL_CHARS = 60;
+const CTX_MAX_COLS = 30, CTX_SAMPLE_ROWS = 5, CTX_MAX_BLOCKS = 20, CELL_CHARS = 60;
 
 class ToolError extends Error { }
 const fail = msg => { throw new ToolError(msg) };
@@ -113,10 +113,11 @@ function rowValues(reader, r, cols) {
     return trimRow(out)
 }
 
+// every selected block (Ctrl+click selects several): "A1:A5, C1:C5"
 function selectionText() {
-    const sel = store.luckysheet_select_save;
-    const s = Array.isArray(sel) && sel.length ? sel[sel.length - 1] : null;
-    return s && s.row && s.column ? rangeText(s) : null
+    const blocks = (store.luckysheet_select_save || []).filter(s => s && s.row && s.column).map(rangeText);
+    const more = blocks.length - CTX_MAX_BLOCKS;
+    return blocks.length ? blocks.slice(0, CTX_MAX_BLOCKS).join(", ") + (more > 0 ? ` (+${more} more)` : "") : null
 }
 
 export function buildContext() {

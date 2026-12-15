@@ -25,7 +25,8 @@ import { methods, Pl } from "./049-Pl.js";
 import { Ur, za } from "./051-za.js";
 import { Hl, freeze } from "./053-Hl.freeze.js";
 import { $t, rr } from "./054-rr.js";
-import { Br, ia } from "./056-ia.js";
+import { ia } from "./056-ia.js";
+import { sortRows } from "../engine/sort-rows.js";
 import { Be, on } from "./059-on.pivot-table.js";
 import { Fi, Vl } from "./061-Fi.js";
 import { Ct, Gt, redrawGrid, refreshGrid } from "./063-Gt.refresh-undo.js";
@@ -262,7 +263,14 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
             isRealNull(m[e]) && (m[e] = {}),
                 isRealNull(m[e][n]) && (m[e][n] = {});
             let k = m[e][n];
-            t.f != null && t.v == null ? (v.f = t.f,
+            // (custom fix) a change of format only ({ bl: 1 }, { ct }) leaves the value and the formula
+            // alone, as the toolbar does. The value was written again, which removed the formula and
+            // turned text such as "00100" into a number
+            let _formatOnly = !("v" in t) && !("f" in t), _rich = k.ct && k.ct.t == "inlineStr";
+            if (_formatOnly)
+                t.ct != null && typeof k.v == "number" && (k.m = mt(t.ct.fa, k.v));
+            else
+                t.f != null && t.v == null ? (v.f = t.f,
                 t.ct != null && (v.ct = t.ct),
                 m = formula.updatecell(e, n, v, !1).data) : (t.ct != null && (v.ct = t.ct),
                     t.f != null && (v.f = t.f),
@@ -272,7 +280,8 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
                     setCellValue(e, n, m, v));
             for (let b in t) {
                 let w = t[b];
-                b in y ? be.updateFormatCell(m, b, w, e, e, n, n) : k[b] = w
+                // a number format has no meaning for text with several styles, which is kept in ct
+                _formatOnly && _rich && b == "ct" || (b in y ? be.updateFormatCell(m, b, w, e, e, n, n) : k[b] = w)
             }
             m[e][n] = k
         } else
@@ -2451,7 +2460,7 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
             tooltip.info(getLocale().sort.mergeError, "");
             return
         }
-        w = Br([].concat(w), 0, e === "asc");
+        w = sortRows(w, [{ i: 0, asc: e === "asc" }]);
         for (let C = g; C <= y; C++)
             for (let S = v; S <= k; S++)
                 m[C][S] = w[C - g][S - v];
@@ -2502,12 +2511,7 @@ import { ai1, aiAssistant } from "./126-ai-assistant.js";
             tooltip.info(getLocale().sort.mergeError, "");
             return
         }
-        n.forEach(S => {
-            let _ = S.i;
-            _ -= v,
-                x = Br([].concat(x), _, S.sort === "asc")
-        }
-        );
+        x = sortRows(x, n.map(S => ({ i: S.i - v, asc: S.sort === "asc" })));
         for (let S = b; S <= y; S++)
             for (let _ = v; _ <= k; _++)
                 m[S][_] = x[S - b][_ - v];

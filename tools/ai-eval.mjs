@@ -137,7 +137,7 @@ async function fresh(c) {
     const r = await page.evaluate((n, a) => luckysheet.aiRunTool(n, a), name, args);
     if (!r.ok) throw new Error(`setup ${name}: ${r.error}`);
   }
-  await page.evaluate(() => { luckysheet.setSheetActive(0); luckysheet.openAiPanel(); });
+  await page.evaluate(select => { luckysheet.setSheetActive(0); select && luckysheet.setRangeShow(select); luckysheet.openAiPanel(); }, c.select || null);
   await new Promise(r => setTimeout(r, 300));
 }
 

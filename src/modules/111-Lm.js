@@ -8,7 +8,8 @@ import { Oe, Yt } from "./030-Yt.js";
 import { dr, yl } from "./033-dr.js";
 import { er, zr } from "./036-zr.js";
 import { It, _l } from "./055-_l.js";
-import { Br, ia, sc } from "./056-ia.js";
+import { ia, sc } from "./056-ia.js";
+import { sortRows } from "../engine/sort-rows.js";
 import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { tooltip, el } from "./066-el.dialogs.js";
 import { Hr, tl } from "./069-Hr.js";
@@ -126,13 +127,14 @@ import { ht, columnIndexToLetters, xe } from "./099-ht.js";
                             de() ? alert(t.mergeError) : tooltip.info(t.mergeError, "");
                             return
                         }
+                        let K = [];
                         $($("#luckysheet-sort-dialog table tr").toArray().reverse()).each(function () {
                             let E = $(this).find("select").val()
                                 , P = $(this).find("input:radio:checked").val();
                             E -= T,
-                                P == "asc" ? P = !0 : P = !1,
-                                N = Br([].concat(N), E, P)
+                                K.push({ i: E, asc: P == "asc" })
                         });
+                        N = sortRows(N, K);
                         for (let E = I; E <= _; E++)
                             for (let P = T; P <= A; P++)
                                 x[E][P] = N[E - I][P - T];

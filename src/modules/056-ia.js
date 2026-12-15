@@ -10,6 +10,7 @@ import { It, _l } from "./055-_l.js";
 import { Gt, refreshGrid } from "./063-Gt.refresh-undo.js";
 import { tooltip, el } from "./066-el.dialogs.js";
 import { typeOf, ht } from "./099-ht.js";
+import { sortRows } from "../engine/sort-rows.js";
 
     function Br(e, n, t) {
         t == null && (t = !0);
@@ -149,7 +150,7 @@ import { typeOf, ht } from "./099-ht.js";
             de() ? alert(t.mergeError) : tooltip.info(t.mergeError, "");
             return
         }
-        g = Br(g, 0, e);
+        g = sortRows(g, [{ i: 0, asc: e }]);
         for (let v = d; v <= f; v++)
             for (let k = s; k <= u; k++)
                 l[v][k] = g[v - d][k - s];
@@ -201,7 +202,7 @@ import { typeOf, ht } from "./099-ht.js";
             de() ? alert(l.columnSortMergeError) : tooltip.info(l.columnSortMergeError, "");
             return
         }
-        y = Br(y, e, n);
+        y = sortRows(y, [{ i: e, asc: n }]);
         for (let k = f; k <= m; k++)
             for (let b = u; b <= d; b++)
                 a[k][b] = y[k - f][b - u];

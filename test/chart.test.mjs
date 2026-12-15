@@ -74,6 +74,9 @@ test('header and direction detection', () => {
   // dates are labels
   const dates = readRange((r, c) => c === 0 ? (r === 0 ? cell('Day') : { v: 45000 + r, m: '2023-03-0' + r, ct: { t: 'd', fa: 'yyyy-MM-dd' } }) : cell(r === 0 ? 'Qty' : r * 2), { row: [0, 3], column: [0, 1] });
   assert.deepEqual(detectLayout(dates), { headerRow: true, headerCol: true, seriesIn: 'col' });
+  // ... also from a formula: the type is a number, only the format says it is a date
+  const fa = f => readRange(() => ({ v: 45000, m: 'x', ct: { t: 'n', fa: f } }), { row: [0, 0], column: [0, 0] })[0][0].t;
+  assert.deepEqual(['dd-MMM-yy', 'yyyy-mm-dd', 'General', '0.00', '[Red]0', '[h]:mm', '0 "days"', undefined].map(fa), ['s', 's', 'n', 'n', 'n', 'n', 'n', 'n']);
   assert.deepEqual(detectLayout([]), { headerRow: false, headerCol: false, seriesIn: 'col' });
 });
 

@@ -23,7 +23,8 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
 
     // stream: use <url>/stream (Server-Sent Events, session 11) and fall back to <url> when the
     // server has no such endpoint
-    const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true, confirmDestructive: true, stream: true };
+    const DEFAULTS = { enabled: true, url: "/ai/chat", mock: true, confirmDestructive: true, stream: true, timeoutSeconds: 90 };
+    const MAX_ITEMS = 200;   // messages and tool lines kept in the panel; older ones are dropped
     const PANEL_ID = "luckysheet-ai-panel";
     const EXAMPLES = [
         "Make the header row bold with a light grey background",
@@ -215,6 +216,8 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         const empty = l.querySelector(".lsai-empty");
         empty && empty.remove();
         l.insertBefore(node, l.querySelector(".lsai-thinking"));
+        while (l.children.length > MAX_ITEMS + 1)
+            l.firstElementChild.remove();
         l.scrollTop = l.scrollHeight;
         return node
     }
@@ -297,7 +300,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
                 if (!b)
                     return;
                 const ok = b.getAttribute("data-c") === "1";
-                finish(ok, ok ? "Applied." : "Cancelled.")
+                finish(ok, ok ? opts.doneText || "Applied." : "Cancelled.")
             });
             // Stop (or New chat) while the card is open counts as Cancel
             opts.signal && (opts.signal.aborted ? finish(!1, "Cancelled.") : opts.signal.addEventListener("abort", () => finish(!1, "Cancelled."), { once: true }));
@@ -442,7 +445,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
                 throw abortError()
         }
         if (!res.ok)
-            throw new Error(data && data.error ? data.error : "The AI service answered with an error (HTTP " + res.status + ").");
+            throw serviceError(data && data.error ? data.error : "The AI service answered with an error (HTTP " + res.status + ").", res.status);
         if (!data || !data.conversationId)
             throw new Error("The AI service sent an answer this panel does not understand.");
         return data
@@ -453,7 +456,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
     // same object as postChat returns) or "error" {error}. A refusal before streaming starts is
     // a plain JSON error. A server without the endpoint (404/405) switches streaming off.
     let streamMissing = false;
-    async function postChatStream(body, signal, onText) {
+    async function postChatStream(body, signal, onText, alive) {
         if (streamMissing || cfg().stream === false)
             return postChat(body, signal);
         const res = await fetch(cfg().url.replace(/\/+$/, "") + "/stream", {
@@ -474,6 +477,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         try {
             for (; ;) {
                 const { value, done } = await reader.read();
+                alive();
                 if (done)
                     break;
                 buf += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
@@ -492,7 +496,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
                     if (name === "text" && payload && typeof payload.delta === "string")
                         onText(text += payload.delta);
                     else if (name === "error")
-                        throw new Error(payload && payload.error ? payload.error : "The AI service answered with an error.");
+                        throw serviceError(payload && payload.error ? payload.error : "The AI service answered with an error.", payload && payload.status);
                     else if (name === "result") {
                         if (!payload || !payload.conversationId)
                             throw new Error("The AI service sent an answer this panel does not understand.");
@@ -507,7 +511,48 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         }
         if (signal && signal.aborted)
             throw abortError();
-        throw new Error("The AI service stopped before it finished answering.")
+        throw serviceError("The AI service stopped before it finished answering.", 502)
+    }
+
+    const UNREACHABLE = "The AI service could not be reached. Check your connection.";
+    function serviceError(message, status) {
+        return Object.assign(new Error(message), { status })
+    }
+
+    // One request, given up when nothing arrives for timeoutSeconds. When the service could not be
+    // reached or did not answer, the user can send the SAME request again: the changes the tools
+    // already made are not made twice, and the turn stays one undo step.
+    async function ask(body, signal, onText) {
+        for (; ;) {
+            const ctrl = new AbortController(), seconds = cfg().timeoutSeconds;
+            let timer, timedOut = false;
+            const cancel = () => ctrl.abort();
+            const alive = () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => { timedOut = true; cancel() }, seconds * 1000)
+            };
+            signal.addEventListener("abort", cancel);
+            alive();
+            let problem;
+            try {
+                return await postChatStream(body, ctrl.signal, onText, alive)
+            } catch (e) {
+                if (signal.aborted)
+                    throw abortError();
+                problem = timedOut ? "The AI service did not answer within " + seconds + " seconds."
+                    : e instanceof TypeError ? UNREACHABLE
+                        : e.status === 502 || e.status === 504 ? e.message : null;
+                if (!problem)
+                    throw e
+            } finally {
+                clearTimeout(timer);
+                signal.removeEventListener("abort", cancel)
+            }
+            if (!(await confirmAction({ title: "No answer from the AI", detail: problem, applyLabel: "Retry", doneText: "Trying again.", signal }))) {
+                stop();
+                throw abortError()
+            }
+        }
     }
 
     // POST the message and the sheet context; run the tool calls in order; POST all their
@@ -525,7 +570,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
         };
         const first = { conversationId: state.conversationId, message, toolResults: null, context };
         state.conversationId || (first.gridKey = gridKey());
-        let data = await postChatStream(first, signal, onText);
+        let data = await ask(first, signal, onText);
         for (let round = 0; round < 100; round++) {
             state.conversationId = data.conversationId;
             data.text && data.text !== shown && onEvent({ type: "text", text: data.text });
@@ -539,7 +584,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
                     throw abortError();
                 results.push(await runCall(call.id, call.name, call.args, onEvent, signal))
             }
-            data = await postChatStream({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal, onText)
+            data = await ask({ conversationId: state.conversationId, message: null, toolResults: results, context: null }, signal, onText)
         }
         onEvent({ type: "done" })
     }
@@ -653,7 +698,7 @@ import { runTool, toolSummary, toolConfirm, buildContext, beginAiBatch, endAiBat
     }
 
     async function fetchJson(url, method) {
-        const res = await fetch(url, { method: method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" });
+        const res = await fetch(url, { method: method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" }).catch(() => { throw new Error(UNREACHABLE) });
         if (res.status === 204)
             return null;
         let data = null;

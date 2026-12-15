@@ -3,6 +3,7 @@
 // with Ai:Provider = Local someone (a person or an agent) answers tools/local-llm-receiver.mjs.
 //
 //   node tools/wfm-ai-live-suite.mjs [--plan 3] [--from <step no>] [--only <section,section>]
+//   --only more --plan <id of a COPY>: the steps that end with a real save and a fresh open
 //
 // Prints per step: the tool lines, confirm cards, the reply, errors, and observations (streaming,
 // undo, ...). Full log: data/live-suite-<time>.json. Pass/fail is judged by reading it.
@@ -82,6 +83,15 @@ const STEPS = [
   ['fixes', 'say', 'Highlight values in row 9 greater than 200 in red'],
   ['fixes', 'say', 'Remove the conditional formatting from CL9:CP9 only'],
   ['fixes', 'rules', 'C9:FR9'],
+  // selected cells, sort, merge, sheet switch, a chart over dates from formulas; then save and reopen
+  ['more', 'new'],
+  ['more', 'say', 'Add a sheet called Live, and in A1:C6 write a small table: Name, Team, Score, with five people'],
+  ['more', 'say', 'Sort the table on Live by score, highest first'],
+  ['more', 'say', 'Make these bold with a light blue background', { select: ['A1:A6', 'C1:C6'] }],
+  ['more', 'say', 'Merge A8:C8 on Live and write Summary in it, centered'],
+  ['more', 'say', 'On Live, in E1:F6 make a table: in E the first five weeks from row 4 of Rider_IND starting at CL4, as formulas and formatted as dates, in F their Required FTE (row 9), also as formulas. Then make a line chart of it'],
+  ['more', 'say', 'Go to the Assumptions sheet'],
+  ['more', 'save'],
 ];
 
 const exe = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(p => fs.existsSync(p));
@@ -89,9 +99,10 @@ const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', a
 const page = await browser.newPage();
 await page.setViewport({ width: 1500, height: 900 });
 await page.setRequestInterception(true);
-const blocked = [];
+const blocked = [], realSave = !!only && only.includes('more');
+if (realSave && !(+plan > 3)) throw new Error('--only more saves: give it the id of a copy of plan 3');
 page.on('request', r => {
-  if (r.method() !== 'GET' && !/\/ai\//.test(r.url()) && /Save|Upload|Finalize|Lock|Beacon|AnalyzePlanner|RecoverPlan|MarkReport/i.test(r.url())) {
+  if (!realSave && r.method() !== 'GET' && !/\/ai\//.test(r.url()) && /Save|Upload|Finalize|Lock|Beacon|AnalyzePlanner|RecoverPlan|MarkReport/i.test(r.url())) {
     blocked.push(r.url().replace(/^https:\/\/[^/]+/, ''));
     return r.respond({ status: 200, contentType: 'application/json', body: '{}' });
   }
@@ -154,6 +165,7 @@ for (const [section, kind, text, o = {}] of STEPS) {
   if (kind === 'new') { await page.evaluate(() => { const s = luckysheet.getAllSheets().findIndex(x => x.name === 'Rider_IND'); s >= 0 && luckysheet.setSheetActive(s); }); await click('[data-act="new"]'); await new Promise(r => setTimeout(r, 500)); res = { note: 'new chat' }; }
   else if (kind === 'say') {
     // protect a sheet for this step (in the browser only; saves are blocked anyway)
+    o.select && await page.evaluate(s => luckysheet.setRangeShow(s), o.select);
     o.protect && await page.evaluate(s => { const f = luckysheet.getluckysheetfile().find(x => x.name === s); f.config = f.config || {}; f.config.authority = { sheet: 1, hintText: 'Protected' }; }, o.protect);
     res = await say(text, o);
   }
@@ -165,6 +177,26 @@ for (const [section, kind, text, o = {}] of STEPS) {
     await new Promise(r => setTimeout(r, 500));
     const a = await fmt();
     res = { before: b, afterOneUndo: a };
+  } else if (kind === 'save') {
+    // a real save, then a fresh browser: the AI's changes must be what comes back
+    const snap = p => p.evaluate(() => { const f = luckysheet.getluckysheetfile().find(x => x.name === 'Live'); return JSON.stringify({ active: luckysheet.getSheet().name, cells: f && luckysheet.transToCellData(f.data).map(c => [c.r, c.c, c.v.v, c.v.f, c.v.bl, c.v.bg, c.v.ct && c.v.ct.fa, c.v.mc]), merge: f && f.config.merge, charts: f && (f.chart || []).map(c => [c.chart_id, c.chartOptions.type, c.chartOptions.range]) }); });
+    const want = await snap(page);
+    await page.evaluate(() => { $('#btnSaveSheets').trigger('click'); document.getElementById('confirm-save-btn').click(); });
+    await page.waitForSelector('#btn-diag-save', { visible: true });
+    await new Promise(r => setTimeout(r, 800));
+    const answer = page.waitForResponse(r => /\/SaveSheets$/.test(r.url()), { timeout: 300000 });
+    await page.evaluate(() => $('#btn-diag-save').trigger('click'));
+    const status = (await answer).status();
+    const p2 = await (await browser.createBrowserContext()).newPage();
+    await p2.goto(page.url(), { timeout: 0 });
+    await p2.waitForFunction(() => window.luckysheet && (luckysheet.getluckysheetfile() || []).length > 5, { timeout: 0, polling: 500 });
+    await new Promise(r => setTimeout(r, 6000));
+    const got = await snap(p2);
+    const series = await p2.evaluate(() => { luckysheet.setSheetActive(luckysheet.getluckysheetfile().findIndex(x => x.name === 'Live')); return luckysheet.aiRunTool('list_charts', {}).result; });
+    await p2.setViewport({ width: 1500, height: 900 });
+    await new Promise(r => setTimeout(r, 2500));
+    await p2.screenshot({ path: 'data/live-reopened.png' });
+    res = { status, same: got === want, want, got: got === want ? 'the same' : got, series };
   } else if (kind === 'rules') {
     // the conditional formatting rules on Rider_IND and the sheet size
     res = await page.evaluate(() => {
@@ -189,6 +221,7 @@ for (const [section, kind, text, o = {}] of STEPS) {
   lines.length && console.log(lines.join('\n'));
   kind === 'undo' && console.log('     before ' + JSON.stringify(res.before) + '\n     after one undo ' + JSON.stringify(res.afterOneUndo));
   kind === 'rules' && console.log('     ' + JSON.stringify(res));
+  kind === 'save' && console.log('     ' + JSON.stringify(res));
   kind === 'history' && console.log('     ' + JSON.stringify(res));
   fs.writeFileSync('data/live-suite-last.json', JSON.stringify({ log, blocked, pageErrors }, null, 1));
 }
