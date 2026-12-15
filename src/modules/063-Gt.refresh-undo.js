@@ -1,5 +1,6 @@
 import { settings } from "./001-Sl.config.js";
 import { compactConditionalFormats } from "../engine/cf-compact.js";
+import { trimUndoHistory } from "../engine/undo-limit.js";
 import { lazyInit } from "./000-runtime-header.js";
 import { lsState } from "../engine/state.js";
 import { chartHooks } from "../engine/chart-hooks.js";
@@ -523,7 +524,8 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 curHyperlink: m,
                 range: g.luckysheet_select_save,
                 dataRange: [...g.luckysheet_select_save]
-            }));
+            }),
+            lsState.aiBatchDepth || trimUndoHistory(store.jfredo)); // an AI turn trims once, at its end
         let k = l.index
             , b = l.len
             , w = l.rc;
@@ -756,7 +758,8 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 curHyperlink: u,
                 range: d.luckysheet_select_save,
                 dataRange: [...d.luckysheet_select_save]
-            })),
+            }),
+            lsState.aiBatchDepth || trimUndoHistory(store.jfredo)),
             store.flowdata = e,
             editor.webWorkerFlowDataCache(store.flowdata),
             d.data = e,

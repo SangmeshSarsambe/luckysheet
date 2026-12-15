@@ -12,6 +12,8 @@
 // Writes reuse the public API (setRangeValue / setRangeFormat), which records undo and
 // recalculates only on the ACTIVE sheet. A tool aimed at another sheet therefore switches to
 // it, writes, and switches back; undo of that change shows the sheet it changed.
+import { trimUndoHistory } from "./undo-limit.js";
+import { lsState } from "./state.js";
 import catalog from "../../ai/tools.json";
 import { settings } from "../modules/001-Sl.config.js";
 import { store } from "../modules/002-Ze.store.js";
@@ -592,27 +594,28 @@ function findSafe(name) {
 
 // ------------------------------------------------------------------ one undo per AI turn
 
-let batchDepth = 0, batchStart = 0;
+let batchStart = 0;
 
 export function beginAiBatch() {
-    if (batchDepth++ === 0)
+    if (lsState.aiBatchDepth++ === 0)
         batchStart = store.jfredo.length
 }
 
 // Wrap the undo entries added since beginAiBatch into one { type:"batch" } entry. Nested
 // calls (a tool inside a turn) only count down. Nothing added: nothing changes.
 export function endAiBatch(label) {
-    if (batchDepth === 0 || --batchDepth > 0)
+    if (lsState.aiBatchDepth === 0 || --lsState.aiBatchDepth > 0)
         return;
     const start = Math.min(batchStart, store.jfredo.length);
     const added = store.jfredo.length - start;
-    if (added < 2)
-        return;
-    const items = store.jfredo.splice(start, added);
-    const last = items[items.length - 1];
-    store.jfredo.push({ type: "batch", label: label || "AI", items, sheetIndex: last && last.sheetIndex });
+    if (added > 1) {
+        const items = store.jfredo.splice(start, added);
+        const last = items[items.length - 1];
+        store.jfredo.push({ type: "batch", label: label || "AI", items, sheetIndex: last && last.sheetIndex });
+    }
+    trimUndoHistory(store.jfredo)
 }
 
 export function aiBatchOpen() {
-    return batchDepth > 0
+    return lsState.aiBatchDepth > 0
 }
