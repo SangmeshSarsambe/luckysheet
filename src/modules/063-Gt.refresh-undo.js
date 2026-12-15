@@ -601,6 +601,9 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
             window.luckysheet_calcADPMM = preciseCalc;
             window.luckysheet_getSpecialReference = getSpecialReference;
         }
+        // (custom fix) before recalculating: with the old chain still in place every moved formula
+        // looked new, so it was searched for and added again, and the index was built from old positions
+        g.calcChain = a;
         if (a.length > 0) {
             // (custom) same per-pass range cache as a normal recalculation: ranges are read
             // once for the whole loop and kept in sync as each result is written to the grid.
@@ -637,10 +640,9 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 formula._passRangeCacheEnd()
             }
         }
-        g.calcChain = a,
-            server.saveParam("all", store.currentSheetIndex, a, {
-                k: "calcChain"
-            });
+        server.saveParam("all", store.currentSheetIndex, a, {
+            k: "calcChain"
+        });
         for (let x = 0; x < v.length; x++) {
             let C = v[x].r
                 , S = v[x].c;
@@ -779,6 +781,7 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 c: v
             })
         }
+        d.calcChain = l; // (custom fix) before recalculating, as in refreshAfterRowColChange
         if (l.length > 0)
             for (let g = 0; g < l.length; g++) {
                 let y = l[g]
@@ -793,10 +796,9 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 y.func = x,
                     e[v][k].f == w && setCellValue(v, k, e, x[1])
             }
-        d.calcChain = l,
-            server.saveParam("all", store.currentSheetIndex, l, {
-                k: "calcChain"
-            });
+        server.saveParam("all", store.currentSheetIndex, l, {
+            k: "calcChain"
+        });
         for (let g = 0; g < m.length; g++) {
             let y = m[g].r
                 , v = m[g].c;

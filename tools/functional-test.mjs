@@ -108,6 +108,18 @@ try {
   await step('insert a row on Data above row 2', `window.__go('Data'); luckysheet.insertRow(1);`, BASE);
   await step('type 50 into Data A2', `luckysheet.setCellValue(1, 0, 50);`, { ...BASE, 'Data.d_mix': 715 });
   await step('undo twice', `luckysheet.undo(); await new Promise(r => setTimeout(r, 400)); luckysheet.undo();`, BASE, { wait: 700 });
+  await step('row insert recalculates with the new formula list', `window.__go('Main'); const p = luckysheet.__internals.p, edit = p._depChainEdit; let readded = 0;
+    p._depChainEdit = function (...a) { readded++; return edit.apply(this, a); };
+    try { luckysheet.insertRow(0); } finally { p._depChainEdit = edit; }
+    if (readded) throw new Error(readded + ' formulas were added to the list again');`, BASE);
+  await step('undo', `luckysheet.undo();`, BASE);
+  await step('row insert shifts a sheet whose grid is not built', `const f = luckysheet.__internals.h.luckysheetfile[window.__order('Extra')], p = luckysheet.__internals.p, on = p._dependencyIndexEnabled, { data, celldata } = f;
+    const texts = () => f.celldata.filter(x => x.v && x.v.f).map(x => x.v.f).join(' ; ');
+    f.celldata = JSON.parse(JSON.stringify(luckysheet.transToCellData(data))); f.data = null;
+    const before = texts(), want = '=Data!B1+Main!C2 ; =Data!A2 ; =SUM(Main!B2:B11)/Data!A1';
+    p._dependencyIndexEnabled = () => false; // the index would build the grid first
+    try { luckysheet.insertRow(0); const got = texts(); luckysheet.undo(); if (got !== want || texts() !== before) throw new Error(before + ' -> ' + got + ' -> ' + texts()); }
+    finally { p._dependencyIndexEnabled = on; f.data = data; f.celldata = celldata; }`, BASE);
   // ---- columns ----
   await step('insert a column before A on Main', `window.__go('Main'); luckysheet.insertColumn(0);`, BASE);
   await step('type 7 into old A1 (now B1)', `luckysheet.setCellValue(0, 1, 7);`, { ...BASE, 'Main.sum': 61, 'Main.sumcol': 61, 'Main.chain': 71, 'Main.count': 10, 'Main.avg': 6.1, 'Main.spread': 8, 'Main.sumifs': 410, 'Data.d_vlookup': 10, 'Data.d_sum': 61, 'Data.d_twice': 122, 'Data.d_mix': 671, 'Extra.x_both': 122 });

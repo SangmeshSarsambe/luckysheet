@@ -201,6 +201,347 @@ import { publicApi } from "./122-d1.api-entry.js";
             sheetIndexMap.set(String(allSheets[i].index), allSheets[i]);
         }
 
+        // Rewrites the references of one formula cell. Call it for formula cells only: it
+        // captures its arguments, so every call allocates (a big workbook has ~1M other cells).
+        function shiftCell(sheet, cell, r, c) {
+            if (cell.f.indexOf('!') === -1) return; // no cross-sheet ref possible
+
+            const originalFormula = cell.f;
+            let errorDetected = false;
+
+            const modifiedFormula = originalFormula.replace(referenceRegex, function (match, quotedSheet, unquotedSheet, refPart) {
+                const sheetName = quotedSheet || unquotedSheet;
+                const refSheet = sheetNameMap.get(sheetName);
+                if (!refSheet) return match; // unknown sheet -> leave as is
+
+                // Track cross-sheet dependents of the changed sheet so their
+                // values are refreshed even when the reference text is unchanged.
+                if (String(refSheet.index) === String(sheetIndex) && String(sheet.index) !== String(sheetIndex)) {
+                    crossRefCells.add(r + "_" + c + "_" + sheet.index);
+                }
+
+                // Parse the refPart to determine type
+                // Types: "cell", "range", "rowRange", "colRange"
+                let kind = null;
+                let start = null, end = null; // parsed endpoints
+
+                // Helpers
+                function parseA1(token) {
+                    // token like $A$1, A$1, $A1, A1
+                    const m = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(token);
+                    if (!m) return null;
+                    return {
+                        colIndex: _columnLetterToIndex(m[2]),
+                        rowIndex: parseInt(m[4], 10),
+                        absCol: m[1] === '$',
+                        absRow: m[3] === '$'
+                    };
+                }
+
+                function parseRow(token) {
+                    // token like $1 or 1
+                    const m = /^(\$?)(\d+)$/.exec(token);
+                    if (!m) return null;
+                    return {
+                        rowIndex: parseInt(m[2], 10),
+                        absRow: m[1] === '$'
+                    };
+                }
+
+                function parseCol(token) {
+                    // token like $A or A
+                    const m = /^(\$?)([A-Z]+)$/.exec(token);
+                    if (!m) return null;
+                    return {
+                        colIndex: _columnLetterToIndex(m[2]),
+                        absCol: m[1] === '$'
+                    };
+                }
+
+                function buildA1(p) {
+                    const col = (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex);
+                    const row = (p.absRow ? '$' : '') + String(p.rowIndex);
+                    return col + row;
+                }
+
+                function buildRow(p) {
+                    return (p.absRow ? '$' : '') + String(p.rowIndex);
+                }
+
+                function buildCol(p) {
+                    return (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex);
+                }
+
+                // Determine structure of refPart
+                if (refPart.includes(':')) {
+                    const [left, right] = refPart.split(':');
+
+                    // Try A1:A1 range
+                    const leftA1 = parseA1(left);
+                    const rightA1 = parseA1(right);
+                    if (leftA1 && rightA1) {
+                        kind = "range";
+                        start = leftA1;
+                        end = rightA1;
+                    } else {
+                        // Try row-only range: 1:1 (with optional $)
+                        const leftRow = parseRow(left);
+                        const rightRow = parseRow(right);
+                        if (leftRow && rightRow) {
+                            kind = "rowRange";
+                            start = leftRow;
+                            end = rightRow;
+                        } else {
+                            // Try col-only range: A:A (with optional $)
+                            const leftCol = parseCol(left);
+                            const rightCol = parseCol(right);
+                            if (leftCol && rightCol) {
+                                kind = "colRange";
+                                start = leftCol;
+                                end = rightCol;
+                            } else {
+                                // Unknown form -> leave unchanged
+                                return match;
+                            }
+                        }
+                    }
+                } else {
+                    // Single A1
+                    const singleA1 = parseA1(refPart);
+                    if (singleA1) {
+                        kind = "cell";
+                        start = singleA1;
+                        end = null;
+                    } else {
+                        // Not a recognized single reference (e.g., named ranges): leave unchanged
+                        return match;
+                    }
+                }
+
+                // Shift logic
+                let rowDeleted = false, colDeleted = false;
+
+                // =======================================================
+                // ✅ MOVE RANGE support (for CUT-PASTE)
+                // =======================================================
+                if (type === "moveRange") {
+                    // Validate required params
+                    if (fromSheetIndex == null || toSheetIndex == null ||
+                        fromRowIndex == null || fromColIndex == null ||
+                        toRowIndex == null || toColIndex == null) {
+                        return match;
+                    }
+
+                    // Only rewrite references pointing to the SOURCE sheet
+                    if (refSheet.index !== fromSheetIndex) {
+                        return match;
+                    }
+
+                    // Source moved block bounds (rows 1-based for A1, cols 0-based)
+                    const srcR1 = fromRowIndex + 1;
+                    const srcR2 = fromRowIndex + rowCount;       // inclusive
+                    const srcC1 = fromColIndex;
+                    const srcC2 = fromColIndex + colCount - 1;   // inclusive
+
+                    // Delta movement
+                    const dRow = (toRowIndex - fromRowIndex);
+                    const dCol = (toColIndex - fromColIndex);
+
+                    function inSrcCell(r1based, c0based) {
+                        return r1based >= srcR1 && r1based <= srcR2 && c0based >= srcC1 && c0based <= srcC2;
+                    }
+
+                    function rangeFullyInside(a, b) {
+                        const rMin = Math.min(a.rowIndex, b.rowIndex);
+                        const rMax = Math.max(a.rowIndex, b.rowIndex);
+                        const cMin = Math.min(a.colIndex, b.colIndex);
+                        const cMax = Math.max(a.colIndex, b.colIndex);
+                        return rMin >= srcR1 && rMax <= srcR2 && cMin >= srcC1 && cMax <= srcC2;
+                    }
+
+                    function rangeOverlaps(a, b) {
+                        const rMin = Math.min(a.rowIndex, b.rowIndex);
+                        const rMax = Math.max(a.rowIndex, b.rowIndex);
+                        const cMin = Math.min(a.colIndex, b.colIndex);
+                        const cMax = Math.max(a.colIndex, b.colIndex);
+                        const overlapRow = !(rMax < srcR1 || rMin > srcR2);
+                        const overlapCol = !(cMax < srcC1 || cMin > srcC2);
+                        return overlapRow && overlapCol;
+                    }
+
+                    let shouldRewrite = false;
+                    let partialOverlap = false;
+
+                    if (kind === "cell") {
+                        shouldRewrite = inSrcCell(start.rowIndex, start.colIndex);
+
+                    } else if (kind === "range") {
+                        shouldRewrite = rangeFullyInside(start, end);
+                        partialOverlap = !shouldRewrite && rangeOverlaps(start, end);
+
+                    } else {
+                        // rowRange/colRange => keep unchanged (safe)
+                        return match;
+                    }
+
+                    // Not inside moved rect => unchanged (or #REF if partialPolicy says so)
+                    if (!shouldRewrite) {
+                        if (partialOverlap && partialPolicy === "ref") {
+                            errorDetected = true;
+                            return "#REF!";
+                        }
+                        return match;
+                    }
+
+                    // Shift coordinates
+                    if (kind === "cell") {
+                        start.rowIndex += dRow;
+                        start.colIndex += dCol;
+                    } else {
+                        start.rowIndex += dRow;
+                        start.colIndex += dCol;
+                        end.rowIndex += dRow;
+                        end.colIndex += dCol;
+                    }
+
+                    // Update sheet prefix if moved across sheets
+                    const dstSheet = sheetNameMap.get(toSheetIndex) || sheetIndexMap.get(String(toSheetIndex));
+                    const newSheetName = dstSheet ? dstSheet.name : (quotedSheet || unquotedSheet);
+
+                    const sheetPrefix = quotedSheet ? `'${newSheetName}'!` : `${newSheetName}!`;
+
+                    // Rebuild ref
+                    if (kind === "cell") return sheetPrefix + buildA1(start);
+                    return sheetPrefix + buildA1(start) + ":" + buildA1(end);
+                }
+
+
+                if (type === "insertRow" && refSheet.index === sheetIndex) {
+                    const insertAt = rowIndex + 1; // incoming is 0-based; refs are 1-based
+                    if (kind === "cell" || kind === "range") {
+                        if (start.rowIndex >= insertAt) start.rowIndex += rowCount;
+                        if (end && end.rowIndex >= insertAt) end.rowIndex += rowCount;
+                    } else if (kind === "rowRange") {
+                        if (start.rowIndex >= insertAt) start.rowIndex += rowCount;
+                        if (end.rowIndex >= insertAt) end.rowIndex += rowCount;
+                    }
+                    // colRange unaffected by row inserts
+                } else if (type === "deleteRow" && refSheet.index === sheetIndex) {
+                    const delStart = rowIndex + 1;
+                    const delEnd = rowIndex + rowCount;
+
+                    function overlapsRow(row) {
+                        return row >= delStart && row <= delEnd;
+                    }
+
+                    if (kind === "cell") {
+                        if (overlapsRow(start.rowIndex)) {
+                            rowDeleted = true;
+                            errorDetected = true;
+                        } else if (start.rowIndex > delEnd) {
+                            start.rowIndex -= rowCount;
+                        }
+                    } else if (kind === "range") {
+                        if (overlapsRow(start.rowIndex) || overlapsRow(end.rowIndex)) {
+                            rowDeleted = true;
+                            errorDetected = true;
+                        } else {
+                            if (start.rowIndex > delEnd) start.rowIndex -= rowCount;
+                            if (end.rowIndex > delEnd) end.rowIndex -= rowCount;
+                        }
+                    } else if (kind === "rowRange") {
+                        // If deletion intersects the row range, mark #REF!
+                        const overlaps = !(end.rowIndex < delStart || start.rowIndex > delEnd);
+                        if (overlaps) {
+                            rowDeleted = true;
+                            errorDetected = true;
+                        } else {
+                            if (start.rowIndex > delEnd) start.rowIndex -= rowCount;
+                            if (end.rowIndex > delEnd) end.rowIndex -= rowCount;
+                        }
+                    }
+                    // colRange unaffected by row deletes
+                }
+
+                if (type === "insertCol" && refSheet.index === sheetIndex) {
+                    const insertAt = colIndex; // 0-based in both index and our colIndex
+                    if (kind === "cell" || kind === "range") {
+                        if (start.colIndex >= insertAt) start.colIndex += colCount;
+                        if (end && end.colIndex >= insertAt) end.colIndex += colCount;
+                    } else if (kind === "colRange") {
+                        if (start.colIndex >= insertAt) start.colIndex += colCount;
+                        if (end.colIndex >= insertAt) end.colIndex += colCount;
+                    }
+                    // rowRange unaffected by col inserts
+                } else if (type === "deleteCol" && refSheet.index === sheetIndex) {
+                    const delStart = colIndex;
+                    const delEnd = colIndex + colCount - 1;
+
+                    function overlapsCol(col) {
+                        return col >= delStart && col <= delEnd;
+                    }
+
+                    if (kind === "cell") {
+                        if (overlapsCol(start.colIndex)) {
+                            colDeleted = true;
+                            errorDetected = true;
+                        } else if (start.colIndex > delEnd) {
+                            start.colIndex -= colCount;
+                        }
+                    } else if (kind === "range") {
+                        if (overlapsCol(start.colIndex) || overlapsCol(end.colIndex)) {
+                            colDeleted = true;
+                            errorDetected = true;
+                        } else {
+                            if (start.colIndex > delEnd) start.colIndex -= colCount;
+                            if (end.colIndex > delEnd) end.colIndex -= colCount;
+                        }
+                    } else if (kind === "colRange") {
+                        const overlaps = !(end.colIndex < delStart || start.colIndex > delEnd);
+                        if (overlaps) {
+                            colDeleted = true;
+                            errorDetected = true;
+                        } else {
+                            if (start.colIndex > delEnd) start.colIndex -= colCount;
+                            if (end.colIndex > delEnd) end.colIndex -= colCount;
+                        }
+                    }
+                    // rowRange unaffected by col deletes
+                }
+
+                if (rowDeleted || colDeleted) {
+                    return `#REF!`;
+                }
+
+                // Rebuild reference preserving original quoting style
+                const sheetPrefix = quotedSheet ? `'${sheetName}'!` : `${sheetName}!`;
+
+                if (kind === "cell") {
+                    return sheetPrefix + buildA1(start);
+                } else if (kind === "range") {
+                    return sheetPrefix + buildA1(start) + ":" + buildA1(end);
+                } else if (kind === "rowRange") {
+                    return sheetPrefix + buildRow(start) + ":" + buildRow(end);
+                } else if (kind === "colRange") {
+                    return sheetPrefix + buildCol(start) + ":" + buildCol(end);
+                }
+
+                // Fallback (shouldn't hit)
+                return match;
+            });
+
+            if (modifiedFormula !== originalFormula) {
+                if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
+                textChanged.push([r, c, sheet.index]);
+                cell.f = modifiedFormula;
+                sheetChanged = true;
+                if (errorDetected) {
+                    cell.v = "#REF!";
+                    cell.ct = { fa: "General", t: "e" };
+                }
+            }
+        }
+
         for (let s = 0; s < allSheets.length; s++) {
             const sheet = allSheets[s];
             // Level 2 (safe): skip ONLY when a sheet is provably empty of cells —
@@ -218,95 +559,7 @@ import { publicApi } from "./122-d1.api-entry.js";
                 const cd = sheet.celldata;
                 for (let i = 0; i < cd.length; i++) {
                     const ce = cd[i];
-                    const cell = ce && ce.v;
-                    if (!cell || !cell.f) continue;
-                    if (cell.f.indexOf('!') === -1) continue; // no cross-sheet ref possible
-                    const r = ce.r, c = ce.c;
-                    const originalFormula = cell.f;
-                    let errorDetected = false;
-
-                    const modifiedFormula = originalFormula.replace(referenceRegex, function (match, quotedSheet, unquotedSheet, refPart) {
-                        const sheetName = quotedSheet || unquotedSheet;
-                        const refSheet = sheetNameMap.get(sheetName);
-                        if (!refSheet) return match;
-                        if (String(refSheet.index) === String(sheetIndex) && String(sheet.index) !== String(sheetIndex)) {
-                            crossRefCells.add(r + "_" + c + "_" + sheet.index);
-                        }
-                        let kind = null;
-                        let start = null, end = null;
-                        function parseA1(token) {
-                            const m = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(token);
-                            if (!m) return null;
-                            return { colIndex: _columnLetterToIndex(m[2]), rowIndex: parseInt(m[4], 10), absCol: m[1] === '$', absRow: m[3] === '$' };
-                        }
-                        function parseRow(token) {
-                            const m = /^(\$?)(\d+)$/.exec(token);
-                            if (!m) return null;
-                            return { rowIndex: parseInt(m[2], 10), absRow: m[1] === '$' };
-                        }
-                        function parseCol(token) {
-                            const m = /^(\$?)([A-Z]+)$/.exec(token);
-                            if (!m) return null;
-                            return { colIndex: _columnLetterToIndex(m[2]), absCol: m[1] === '$' };
-                        }
-                        function buildA1(p) { return (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex) + (p.absRow ? '$' : '') + String(p.rowIndex); }
-                        function buildRow(p) { return (p.absRow ? '$' : '') + String(p.rowIndex); }
-                        function buildCol(p) { return (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex); }
-                        if (refPart.includes(':')) {
-                            const [left, right] = refPart.split(':');
-                            const leftA1 = parseA1(left), rightA1 = parseA1(right);
-                            if (leftA1 && rightA1) { kind = "range"; start = leftA1; end = rightA1; }
-                            else { const leftRow = parseRow(left), rightRow = parseRow(right); if (leftRow && rightRow) { kind = "rowRange"; start = leftRow; end = rightRow; } else { const leftCol = parseCol(left), rightCol = parseCol(right); if (leftCol && rightCol) { kind = "colRange"; start = leftCol; end = rightCol; } else { return match; } } }
-                        } else { const singleA1 = parseA1(refPart); if (singleA1) { kind = "cell"; start = singleA1; end = null; } else { return match; } }
-                        let rowDeleted = false, colDeleted = false;
-                        if (type === "moveRange") {
-                            if (fromSheetIndex == null || toSheetIndex == null || fromRowIndex == null || fromColIndex == null || toRowIndex == null || toColIndex == null) return match;
-                            if (refSheet.index !== fromSheetIndex) return match;
-                            const srcR1 = fromRowIndex + 1, srcR2 = fromRowIndex + rowCount, srcC1 = fromColIndex, srcC2 = fromColIndex + colCount - 1;
-                            const dRow = (toRowIndex - fromRowIndex), dCol = (toColIndex - fromColIndex);
-                            function inSrcCell(r1based, c0based) { return r1based >= srcR1 && r1based <= srcR2 && c0based >= srcC1 && c0based <= srcC2; }
-                            function rangeFullyInside(a, b) { const rMin = Math.min(a.rowIndex, b.rowIndex), rMax = Math.max(a.rowIndex, b.rowIndex), cMin = Math.min(a.colIndex, b.colIndex), cMax = Math.max(a.colIndex, b.colIndex); return rMin >= srcR1 && rMax <= srcR2 && cMin >= srcC1 && cMax <= srcC2; }
-                            function rangeOverlaps(a, b) { const rMin = Math.min(a.rowIndex, b.rowIndex), rMax = Math.max(a.rowIndex, b.rowIndex), cMin = Math.min(a.colIndex, b.colIndex), cMax = Math.max(a.colIndex, b.colIndex); return !(rMax < srcR1 || rMin > srcR2) && !(cMax < srcC1 || cMin > srcC2); }
-                            let shouldRewrite = false, partialOverlap = false;
-                            if (kind === "cell") { shouldRewrite = inSrcCell(start.rowIndex, start.colIndex); } else if (kind === "range") { shouldRewrite = rangeFullyInside(start, end); partialOverlap = !shouldRewrite && rangeOverlaps(start, end); } else { return match; }
-                            if (!shouldRewrite) { if (partialOverlap && partialPolicy === "ref") { errorDetected = true; return "#REF!"; } return match; }
-                            if (kind === "cell") { start.rowIndex += dRow; start.colIndex += dCol; } else { start.rowIndex += dRow; start.colIndex += dCol; end.rowIndex += dRow; end.colIndex += dCol; }
-                            const dstSheet = sheetNameMap.get(toSheetIndex) || sheetIndexMap.get(String(toSheetIndex));
-                            const newSheetName = dstSheet ? dstSheet.name : (quotedSheet || unquotedSheet);
-                            const sheetPrefix = quotedSheet ? `'${newSheetName}'!` : `${newSheetName}!`;
-                            if (kind === "cell") return sheetPrefix + buildA1(start);
-                            return sheetPrefix + buildA1(start) + ":" + buildA1(end);
-                        }
-                        if (type === "insertRow" && refSheet.index === sheetIndex) {
-                            const insertAt = rowIndex + 1;
-                            if (kind === "cell" || kind === "range") { if (start.rowIndex >= insertAt) start.rowIndex += rowCount; if (end && end.rowIndex >= insertAt) end.rowIndex += rowCount; } else if (kind === "rowRange") { if (start.rowIndex >= insertAt) start.rowIndex += rowCount; if (end.rowIndex >= insertAt) end.rowIndex += rowCount; }
-                        } else if (type === "deleteRow" && refSheet.index === sheetIndex) {
-                            const delStart = rowIndex + 1, delEnd = rowIndex + rowCount;
-                            function overlapsRow(row) { return row >= delStart && row <= delEnd; }
-                            if (kind === "cell") { if (overlapsRow(start.rowIndex)) { rowDeleted = true; errorDetected = true; } else if (start.rowIndex > delEnd) { start.rowIndex -= rowCount; } } else if (kind === "range") { if (overlapsRow(start.rowIndex) || overlapsRow(end.rowIndex)) { rowDeleted = true; errorDetected = true; } else { if (start.rowIndex > delEnd) start.rowIndex -= rowCount; if (end.rowIndex > delEnd) end.rowIndex -= rowCount; } } else if (kind === "rowRange") { const overlaps = !(end.rowIndex < delStart || start.rowIndex > delEnd); if (overlaps) { rowDeleted = true; errorDetected = true; } else { if (start.rowIndex > delEnd) start.rowIndex -= rowCount; if (end.rowIndex > delEnd) end.rowIndex -= rowCount; } }
-                        } else if (type === "insertCol" && refSheet.index === sheetIndex) {
-                            const insertAt = colIndex;
-                            if (kind === "cell" || kind === "range") { if (start.colIndex >= insertAt) start.colIndex += colCount; if (end && end.colIndex >= insertAt) end.colIndex += colCount; } else if (kind === "colRange") { if (start.colIndex >= insertAt) start.colIndex += colCount; if (end.colIndex >= insertAt) end.colIndex += colCount; }
-                        } else if (type === "deleteCol" && refSheet.index === sheetIndex) {
-                            const delStart = colIndex, delEnd = colIndex + colCount - 1;
-                            function overlapsCol(col) { return col >= delStart && col <= delEnd; }
-                            if (kind === "cell") { if (overlapsCol(start.colIndex)) { colDeleted = true; errorDetected = true; } else if (start.colIndex > delEnd) { start.colIndex -= colCount; } } else if (kind === "range") { if (overlapsCol(start.colIndex) || overlapsCol(end.colIndex)) { colDeleted = true; errorDetected = true; } else { if (start.colIndex > delEnd) start.colIndex -= colCount; if (end.colIndex > delEnd) end.colIndex -= colCount; } } else if (kind === "colRange") { const overlaps = !(end.colIndex < delStart || start.colIndex > delEnd); if (overlaps) { colDeleted = true; errorDetected = true; } else { if (start.colIndex > delEnd) start.colIndex -= colCount; if (end.colIndex > delEnd) end.colIndex -= colCount; } }
-                        }
-                        if (rowDeleted || colDeleted) return "#REF!";
-                        const sheetPrefix = quotedSheet ? `'${sheetName}'!` : `${sheetName}!`;
-                        if (kind === "cell") return sheetPrefix + buildA1(start);
-                        else if (kind === "range") return sheetPrefix + buildA1(start) + ":" + buildA1(end);
-                        else if (kind === "rowRange") return sheetPrefix + buildRow(start) + ":" + buildRow(end);
-                        else if (kind === "colRange") return sheetPrefix + buildCol(start) + ":" + buildCol(end);
-                        return match;
-                    });
-                    if (modifiedFormula !== originalFormula) {
-                        if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
-                        textChanged.push([r, c, sheet.index]);
-                        cell.f = modifiedFormula;
-                        sheetChanged = true;
-                        if (errorDetected) { cell.v = "#REF!"; cell.ct = { fa: "General", t: "e" }; }
-                    }
+                    if (ce && ce.v && ce.v.f) shiftCell(sheet, ce.v, ce.r, ce.c);
                 }
                 if (!sheet.data) sheet.data = null; // keep sheet in celldata-only mode
                 continue;
@@ -315,346 +568,9 @@ import { publicApi } from "./122-d1.api-entry.js";
 
             for (let r = 0; r < data.length; r++) {
                 if (!data[r]) continue;
-
                 for (let c = 0; c < data[r].length; c++) {
                     const cell = data[r][c];
-                    if (!cell || !cell.f) continue;
-                    if (cell.f.indexOf('!') === -1) continue; // no cross-sheet ref possible
-
-                    const originalFormula = cell.f;
-                    let errorDetected = false;
-
-                    const modifiedFormula = originalFormula.replace(referenceRegex, function (match, quotedSheet, unquotedSheet, refPart) {
-                        const sheetName = quotedSheet || unquotedSheet;
-                        const refSheet = sheetNameMap.get(sheetName);
-                        if (!refSheet) return match; // unknown sheet -> leave as is
-
-                        // Track cross-sheet dependents of the changed sheet so their
-                        // values are refreshed even when the reference text is unchanged.
-                        if (String(refSheet.index) === String(sheetIndex) && String(sheet.index) !== String(sheetIndex)) {
-                            crossRefCells.add(r + "_" + c + "_" + sheet.index);
-                        }
-
-                        // Parse the refPart to determine type
-                        // Types: "cell", "range", "rowRange", "colRange"
-                        let kind = null;
-                        let start = null, end = null; // parsed endpoints
-
-                        // Helpers
-                        function parseA1(token) {
-                            // token like $A$1, A$1, $A1, A1
-                            const m = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(token);
-                            if (!m) return null;
-                            return {
-                                colIndex: _columnLetterToIndex(m[2]),
-                                rowIndex: parseInt(m[4], 10),
-                                absCol: m[1] === '$',
-                                absRow: m[3] === '$'
-                            };
-                        }
-
-                        function parseRow(token) {
-                            // token like $1 or 1
-                            const m = /^(\$?)(\d+)$/.exec(token);
-                            if (!m) return null;
-                            return {
-                                rowIndex: parseInt(m[2], 10),
-                                absRow: m[1] === '$'
-                            };
-                        }
-
-                        function parseCol(token) {
-                            // token like $A or A
-                            const m = /^(\$?)([A-Z]+)$/.exec(token);
-                            if (!m) return null;
-                            return {
-                                colIndex: _columnLetterToIndex(m[2]),
-                                absCol: m[1] === '$'
-                            };
-                        }
-
-                        function buildA1(p) {
-                            const col = (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex);
-                            const row = (p.absRow ? '$' : '') + String(p.rowIndex);
-                            return col + row;
-                        }
-
-                        function buildRow(p) {
-                            return (p.absRow ? '$' : '') + String(p.rowIndex);
-                        }
-
-                        function buildCol(p) {
-                            return (p.absCol ? '$' : '') + _columnIndexToLetter(p.colIndex);
-                        }
-
-                        // Determine structure of refPart
-                        if (refPart.includes(':')) {
-                            const [left, right] = refPart.split(':');
-
-                            // Try A1:A1 range
-                            const leftA1 = parseA1(left);
-                            const rightA1 = parseA1(right);
-                            if (leftA1 && rightA1) {
-                                kind = "range";
-                                start = leftA1;
-                                end = rightA1;
-                            } else {
-                                // Try row-only range: 1:1 (with optional $)
-                                const leftRow = parseRow(left);
-                                const rightRow = parseRow(right);
-                                if (leftRow && rightRow) {
-                                    kind = "rowRange";
-                                    start = leftRow;
-                                    end = rightRow;
-                                } else {
-                                    // Try col-only range: A:A (with optional $)
-                                    const leftCol = parseCol(left);
-                                    const rightCol = parseCol(right);
-                                    if (leftCol && rightCol) {
-                                        kind = "colRange";
-                                        start = leftCol;
-                                        end = rightCol;
-                                    } else {
-                                        // Unknown form -> leave unchanged
-                                        return match;
-                                    }
-                                }
-                            }
-                        } else {
-                            // Single A1
-                            const singleA1 = parseA1(refPart);
-                            if (singleA1) {
-                                kind = "cell";
-                                start = singleA1;
-                                end = null;
-                            } else {
-                                // Not a recognized single reference (e.g., named ranges): leave unchanged
-                                return match;
-                            }
-                        }
-
-                        // Shift logic
-                        let rowDeleted = false, colDeleted = false;
-
-                        // =======================================================
-                        // ✅ MOVE RANGE support (for CUT-PASTE)
-                        // =======================================================
-                        if (type === "moveRange") {
-                            // Validate required params
-                            if (fromSheetIndex == null || toSheetIndex == null ||
-                                fromRowIndex == null || fromColIndex == null ||
-                                toRowIndex == null || toColIndex == null) {
-                                return match;
-                            }
-
-                            // Only rewrite references pointing to the SOURCE sheet
-                            if (refSheet.index !== fromSheetIndex) {
-                                return match;
-                            }
-
-                            // Source moved block bounds (rows 1-based for A1, cols 0-based)
-                            const srcR1 = fromRowIndex + 1;
-                            const srcR2 = fromRowIndex + rowCount;       // inclusive
-                            const srcC1 = fromColIndex;
-                            const srcC2 = fromColIndex + colCount - 1;   // inclusive
-
-                            // Delta movement
-                            const dRow = (toRowIndex - fromRowIndex);
-                            const dCol = (toColIndex - fromColIndex);
-
-                            function inSrcCell(r1based, c0based) {
-                                return r1based >= srcR1 && r1based <= srcR2 && c0based >= srcC1 && c0based <= srcC2;
-                            }
-
-                            function rangeFullyInside(a, b) {
-                                const rMin = Math.min(a.rowIndex, b.rowIndex);
-                                const rMax = Math.max(a.rowIndex, b.rowIndex);
-                                const cMin = Math.min(a.colIndex, b.colIndex);
-                                const cMax = Math.max(a.colIndex, b.colIndex);
-                                return rMin >= srcR1 && rMax <= srcR2 && cMin >= srcC1 && cMax <= srcC2;
-                            }
-
-                            function rangeOverlaps(a, b) {
-                                const rMin = Math.min(a.rowIndex, b.rowIndex);
-                                const rMax = Math.max(a.rowIndex, b.rowIndex);
-                                const cMin = Math.min(a.colIndex, b.colIndex);
-                                const cMax = Math.max(a.colIndex, b.colIndex);
-                                const overlapRow = !(rMax < srcR1 || rMin > srcR2);
-                                const overlapCol = !(cMax < srcC1 || cMin > srcC2);
-                                return overlapRow && overlapCol;
-                            }
-
-                            let shouldRewrite = false;
-                            let partialOverlap = false;
-
-                            if (kind === "cell") {
-                                shouldRewrite = inSrcCell(start.rowIndex, start.colIndex);
-
-                            } else if (kind === "range") {
-                                shouldRewrite = rangeFullyInside(start, end);
-                                partialOverlap = !shouldRewrite && rangeOverlaps(start, end);
-
-                            } else {
-                                // rowRange/colRange => keep unchanged (safe)
-                                return match;
-                            }
-
-                            // Not inside moved rect => unchanged (or #REF if partialPolicy says so)
-                            if (!shouldRewrite) {
-                                if (partialOverlap && partialPolicy === "ref") {
-                                    errorDetected = true;
-                                    return "#REF!";
-                                }
-                                return match;
-                            }
-
-                            // Shift coordinates
-                            if (kind === "cell") {
-                                start.rowIndex += dRow;
-                                start.colIndex += dCol;
-                            } else {
-                                start.rowIndex += dRow;
-                                start.colIndex += dCol;
-                                end.rowIndex += dRow;
-                                end.colIndex += dCol;
-                            }
-
-                            // Update sheet prefix if moved across sheets
-                            const dstSheet = sheetNameMap.get(toSheetIndex) || sheetIndexMap.get(String(toSheetIndex));
-                            const newSheetName = dstSheet ? dstSheet.name : (quotedSheet || unquotedSheet);
-
-                            const sheetPrefix = quotedSheet ? `'${newSheetName}'!` : `${newSheetName}!`;
-
-                            // Rebuild ref
-                            if (kind === "cell") return sheetPrefix + buildA1(start);
-                            return sheetPrefix + buildA1(start) + ":" + buildA1(end);
-                        }
-
-
-                        if (type === "insertRow" && refSheet.index === sheetIndex) {
-                            const insertAt = rowIndex + 1; // incoming is 0-based; refs are 1-based
-                            if (kind === "cell" || kind === "range") {
-                                if (start.rowIndex >= insertAt) start.rowIndex += rowCount;
-                                if (end && end.rowIndex >= insertAt) end.rowIndex += rowCount;
-                            } else if (kind === "rowRange") {
-                                if (start.rowIndex >= insertAt) start.rowIndex += rowCount;
-                                if (end.rowIndex >= insertAt) end.rowIndex += rowCount;
-                            }
-                            // colRange unaffected by row inserts
-                        } else if (type === "deleteRow" && refSheet.index === sheetIndex) {
-                            const delStart = rowIndex + 1;
-                            const delEnd = rowIndex + rowCount;
-
-                            function overlapsRow(row) {
-                                return row >= delStart && row <= delEnd;
-                            }
-
-                            if (kind === "cell") {
-                                if (overlapsRow(start.rowIndex)) {
-                                    rowDeleted = true;
-                                    errorDetected = true;
-                                } else if (start.rowIndex > delEnd) {
-                                    start.rowIndex -= rowCount;
-                                }
-                            } else if (kind === "range") {
-                                if (overlapsRow(start.rowIndex) || overlapsRow(end.rowIndex)) {
-                                    rowDeleted = true;
-                                    errorDetected = true;
-                                } else {
-                                    if (start.rowIndex > delEnd) start.rowIndex -= rowCount;
-                                    if (end.rowIndex > delEnd) end.rowIndex -= rowCount;
-                                }
-                            } else if (kind === "rowRange") {
-                                // If deletion intersects the row range, mark #REF!
-                                const overlaps = !(end.rowIndex < delStart || start.rowIndex > delEnd);
-                                if (overlaps) {
-                                    rowDeleted = true;
-                                    errorDetected = true;
-                                } else {
-                                    if (start.rowIndex > delEnd) start.rowIndex -= rowCount;
-                                    if (end.rowIndex > delEnd) end.rowIndex -= rowCount;
-                                }
-                            }
-                            // colRange unaffected by row deletes
-                        }
-
-                        if (type === "insertCol" && refSheet.index === sheetIndex) {
-                            const insertAt = colIndex; // 0-based in both index and our colIndex
-                            if (kind === "cell" || kind === "range") {
-                                if (start.colIndex >= insertAt) start.colIndex += colCount;
-                                if (end && end.colIndex >= insertAt) end.colIndex += colCount;
-                            } else if (kind === "colRange") {
-                                if (start.colIndex >= insertAt) start.colIndex += colCount;
-                                if (end.colIndex >= insertAt) end.colIndex += colCount;
-                            }
-                            // rowRange unaffected by col inserts
-                        } else if (type === "deleteCol" && refSheet.index === sheetIndex) {
-                            const delStart = colIndex;
-                            const delEnd = colIndex + colCount - 1;
-
-                            function overlapsCol(col) {
-                                return col >= delStart && col <= delEnd;
-                            }
-
-                            if (kind === "cell") {
-                                if (overlapsCol(start.colIndex)) {
-                                    colDeleted = true;
-                                    errorDetected = true;
-                                } else if (start.colIndex > delEnd) {
-                                    start.colIndex -= colCount;
-                                }
-                            } else if (kind === "range") {
-                                if (overlapsCol(start.colIndex) || overlapsCol(end.colIndex)) {
-                                    colDeleted = true;
-                                    errorDetected = true;
-                                } else {
-                                    if (start.colIndex > delEnd) start.colIndex -= colCount;
-                                    if (end.colIndex > delEnd) end.colIndex -= colCount;
-                                }
-                            } else if (kind === "colRange") {
-                                const overlaps = !(end.colIndex < delStart || start.colIndex > delEnd);
-                                if (overlaps) {
-                                    colDeleted = true;
-                                    errorDetected = true;
-                                } else {
-                                    if (start.colIndex > delEnd) start.colIndex -= colCount;
-                                    if (end.colIndex > delEnd) end.colIndex -= colCount;
-                                }
-                            }
-                            // rowRange unaffected by col deletes
-                        }
-
-                        if (rowDeleted || colDeleted) {
-                            return `#REF!`;
-                        }
-
-                        // Rebuild reference preserving original quoting style
-                        const sheetPrefix = quotedSheet ? `'${sheetName}'!` : `${sheetName}!`;
-
-                        if (kind === "cell") {
-                            return sheetPrefix + buildA1(start);
-                        } else if (kind === "range") {
-                            return sheetPrefix + buildA1(start) + ":" + buildA1(end);
-                        } else if (kind === "rowRange") {
-                            return sheetPrefix + buildRow(start) + ":" + buildRow(end);
-                        } else if (kind === "colRange") {
-                            return sheetPrefix + buildCol(start) + ":" + buildCol(end);
-                        }
-
-                        // Fallback (shouldn't hit)
-                        return match;
-                    });
-
-                    if (modifiedFormula !== originalFormula) {
-                        if (errorDetected && String(sheet.index) !== String(sheetIndex)) lostFormulas.push({ sheetIndex: sheet.index, r: r, c: c, f: originalFormula, v: cell.v, m: cell.m, ct: cell.ct });
-                        textChanged.push([r, c, sheet.index]);
-                        cell.f = modifiedFormula;
-                        sheetChanged = true;
-                        if (errorDetected) {
-                            cell.v = "#REF!";
-                            cell.ct = { fa: "General", t: "e" };
-                        }
-                    }
+                    if (cell && cell.f) shiftCell(sheet, cell, r, c);
                 }
             }
         }

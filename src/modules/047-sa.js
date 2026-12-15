@@ -930,11 +930,8 @@ import { lsShiftRefsForDeletedCells } from "./099-ht.js";
                 }
                 d.borderInfo = D
             }
-            for (let D = 0; D < s.length; D++) {
-                let E = [].concat(JSON.parse(JSON.stringify(s[D])));
-                E.splice(n, u),
-                    s[D] = E
-            }
+            for (let D = 0; D < s.length; D++)
+                s[D].splice(n, u)
         }
         // (custom) row/column groups move with the rows/columns
         outlineHooks.shiftConfig(d, {
