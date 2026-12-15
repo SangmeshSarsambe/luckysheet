@@ -113,6 +113,10 @@ try {
     try { luckysheet.insertRow(0); } finally { p._depChainEdit = edit; }
     if (readded) throw new Error(readded + ' formulas were added to the list again');`, BASE);
   await step('undo', `luckysheet.undo();`, BASE);
+  await step('row insert ignores results left from the last calculation', `const p = luckysheet.__internals.p;
+    p.execFunctionExist = [{ r: 0, c: 0, i: luckysheet.getSheet().index }]; p.execFunctionGroup(null, null, null, null); p.groupValuesRefresh();
+    luckysheet.insertRow(0);`, BASE);
+  await step('undo', `luckysheet.undo();`, BASE);
   await step('row insert shifts a sheet whose grid is not built', `const f = luckysheet.__internals.h.luckysheetfile[window.__order('Extra')], p = luckysheet.__internals.p, on = p._dependencyIndexEnabled, { data, celldata } = f;
     const texts = () => f.celldata.filter(x => x.v && x.v.f).map(x => x.v.f).join(' ; ');
     f.celldata = JSON.parse(JSON.stringify(luckysheet.transToCellData(data))); f.data = null;

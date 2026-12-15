@@ -604,6 +604,9 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
         // (custom fix) before recalculating: with the old chain still in place every moved formula
         // looked new, so it was searched for and added again, and the index was built from old positions
         g.calcChain = a;
+        // (custom fix) results of the last calculation are kept by cell position; after the shift they
+        // belong to other cells, and formulas read them instead of the grid
+        formula.execFunctionGlobalData = null;
         if (a.length > 0) {
             // (custom) same per-pass range cache as a normal recalculation: ranges are read
             // once for the whole loop and kept in sync as each result is written to the grid.
@@ -781,7 +784,8 @@ import { Lt, Vn, Xt, showSelectionHighlight } from "./093-Xt.js";
                 c: v
             })
         }
-        d.calcChain = l; // (custom fix) before recalculating, as in refreshAfterRowColChange
+        d.calcChain = l;
+        formula.execFunctionGlobalData = null; // (custom fix) before recalculating, as in refreshAfterRowColChange
         if (l.length > 0)
             for (let g = 0; g < l.length; g++) {
                 let y = l[g]
